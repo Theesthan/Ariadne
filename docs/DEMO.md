@@ -12,7 +12,10 @@ Off-script questions from judges still run live (and that is worth showing — s
 
 ---
 
-### 0:00 — The hook (say this over the portfolio board)
+### 0:00 — The hook (open on the landing page at `/`)
+
+Let the hero play once in silence — the CVE ignites at a buried node and three crimson threads
+draw out to the exposed applications. That animation *is* the pitch. Then, over it:
 
 > "In December 2021, Log4Shell hit. The hard part wasn't patching log4j — it was that no bank could
 > answer *which* of its applications actually contained it, because it was never in anyone's lockfile.
@@ -20,8 +23,8 @@ Off-script questions from judges still run live (and that is worth showing — s
 > DORA has been in force since January 2025, and the EU Cyber Resilience Act starts demanding
 > 24-hour reporting of exploited vulnerabilities from September 2026. This question is now regulated."
 
-**Screen:** the portfolio board. 500 components, 10 applications, deepest vulnerable path **3 hops**.
-Point at the KPI row: 3 KEV, 115 above the EPSS act-now threshold, 50 transitive.
+Hit **Open the console** → the dashboard. 500 components, 10 applications, deepest vulnerable path
+**3 hops**. Point at the KPI row: 3 KEV, 119 above the EPSS act-now threshold, 50 transitive.
 
 ### 0:30 — Depth (click `payments-api`)
 
