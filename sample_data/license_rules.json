@@ -1,0 +1,86 @@
+[
+  {
+    "license": "MIT",
+    "category": "permissive",
+    "proprietary_conflict": false,
+    "risk_level": "none",
+    "note": "Compatible with proprietary distribution."
+  },
+  {
+    "license": "Apache-2.0",
+    "category": "permissive",
+    "proprietary_conflict": false,
+    "risk_level": "none",
+    "note": "Compatible with proprietary distribution."
+  },
+  {
+    "license": "BSD-3-Clause",
+    "category": "permissive",
+    "proprietary_conflict": false,
+    "risk_level": "none",
+    "note": "Compatible with proprietary distribution."
+  },
+  {
+    "license": "ISC",
+    "category": "permissive",
+    "proprietary_conflict": false,
+    "risk_level": "none",
+    "note": "Compatible with proprietary distribution."
+  },
+  {
+    "license": "BSD-2-Clause",
+    "category": "permissive",
+    "proprietary_conflict": false,
+    "risk_level": "none",
+    "note": "Compatible with proprietary distribution."
+  },
+  {
+    "license": "LGPL-2.1",
+    "category": "weak-copyleft",
+    "proprietary_conflict": false,
+    "risk_level": "review",
+    "note": "OK for dynamic linking; review if modified/static."
+  },
+  {
+    "license": "LGPL-3.0",
+    "category": "weak-copyleft",
+    "proprietary_conflict": false,
+    "risk_level": "review",
+    "note": "OK for dynamic linking; review if modified/static."
+  },
+  {
+    "license": "MPL-2.0",
+    "category": "weak-copyleft",
+    "proprietary_conflict": false,
+    "risk_level": "review",
+    "note": "OK for dynamic linking; review if modified/static."
+  },
+  {
+    "license": "GPL-2.0-only",
+    "category": "strong-copyleft",
+    "proprietary_conflict": true,
+    "risk_level": "critical",
+    "note": "Viral copyleft \u2014 conflicts with proprietary code."
+  },
+  {
+    "license": "GPL-3.0-only",
+    "category": "strong-copyleft",
+    "proprietary_conflict": true,
+    "risk_level": "critical",
+    "note": "Viral copyleft \u2014 conflicts with proprietary code."
+  },
+  {
+    "license": "AGPL-3.0-only",
+    "category": "strong-copyleft",
+    "proprietary_conflict": true,
+    "risk_level": "critical",
+    "note": "Viral copyleft \u2014 conflicts with proprietary code."
+  },
+  {
+    "license": "NOASSERTION",
+    "category": "unknown",
+    "proprietary_conflict": true,
+    "risk_level": "high",
+    "note": "No license declared \u2014 unknown legal status."
+  }
+]

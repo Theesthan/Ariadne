@@ -1,0 +1,72 @@
+[
+  {
+    "app_id": "app-01",
+    "name": "payments-api",
+    "business_criticality": "critical",
+    "owner": "Payments Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-02",
+    "name": "auth-service",
+    "business_criticality": "critical",
+    "owner": "IAM Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-03",
+    "name": "customer-portal",
+    "business_criticality": "high",
+    "owner": "Digital Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-04",
+    "name": "mobile-gateway",
+    "business_criticality": "high",
+    "owner": "Mobile Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-05",
+    "name": "reporting-svc",
+    "business_criticality": "medium",
+    "owner": "Data Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-06",
+    "name": "ledger-core",
+    "business_criticality": "critical",
+    "owner": "Core Banking Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-07",
+    "name": "notif-service",
+    "business_criticality": "medium",
+    "owner": "Platform Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-08",
+    "name": "kyc-onboarding",
+    "business_criticality": "high",
+    "owner": "Compliance Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-09",
+    "name": "internal-tools",
+    "business_criticality": "low",
+    "owner": "IT Team",
+    "distribution": "proprietary"
+  },
+  {
+    "app_id": "app-10",
+    "name": "fraud-engine",
+    "business_criticality": "high",
+    "owner": "Risk Team",
+    "distribution": "proprietary"
+  }
+]
