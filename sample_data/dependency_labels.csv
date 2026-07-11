@@ -128,149 +128,149 @@ app-03,d126,lib-maven-27,0.20.14,clean,none,none,No issues detected.
 app-03,d127,lib-npm-9,3.3.4,clean,none,none,No issues detected.
 app-03,d128,lodash,2.15.3,clean,none,none,No issues detected.
 app-03,d129,lib-maven-31,4.4.12,clean,none,none,No issues detected.
-app-03,d130,lib-npm-26,4.13.4,transitive_vuln,transitive_vulnerability,medium,"lib-npm-26@4.13.4 has CVE-2026-1037 (CVSS 5.3, EPSS 0.0384) as a buried transitive dependency at depth 1."
-app-03,d131,lib-npm-38,0.15.13,license_conflict,license_conflict,high,lib-npm-38 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-03,d132,lib-npm-3,0.11.6,license_conflict,license_conflict,critical,lib-npm-3 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-03,d130,lib-npm-26,4.13.4,license_conflict,license_conflict,critical,lib-npm-26 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-03,d131,lib-npm-38,0.15.13,unmaintained,unmaintained,medium,lib-npm-38 last updated 2.5 years ago (>2y) — maintenance risk.
+app-03,d132,log4j-core,2.14.1,transitive_vuln,transitive_vulnerability,critical,"log4j-core@2.14.1 has CVE-2021-44228 (CVSS 10.0, EPSS 0.8538, CISA KEV) as a buried transitive dependency at depth 3."
 app-03,d133,lib-pypi-6,1.11.3,clean,none,none,No issues detected.
 app-03,d134,lib-pypi-32,2.1.12,clean,none,none,No issues detected.
-app-03,d135,lib-maven-19,0.14.2,unmaintained,unmaintained,medium,lib-maven-19 last updated 4.9 years ago (>2y) — maintenance risk.
+app-03,d135,lib-maven-19,0.14.2,clean,none,none,No issues detected.
 app-03,d136,snakeyaml,0.10.7,clean,none,none,No issues detected.
 app-03,d137,lib-pypi-37,1.2.6,clean,none,none,No issues detected.
-app-03,d138,lib-maven-30,2.4.0,transitive_vuln,transitive_vulnerability,high,"lib-maven-30@2.4.0 has CVE-2026-1038 (CVSS 8.8, EPSS 0.0196) as a buried transitive dependency at depth 1."
-app-03,d139,lib-maven-8,1.17.8,unmaintained,unmaintained,medium,lib-maven-8 last updated 5.0 years ago (>2y) — maintenance risk.
-app-03,d140,werkzeug,0.4.0,license_conflict,license_conflict,critical,werkzeug is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-03,d141,lib-maven-31,4.10.0,transitive_vuln,transitive_vulnerability,high,"lib-maven-31@4.10.0 has CVE-2026-1039 (CVSS 8.1, EPSS 0.3394) as a buried transitive dependency at depth 2."
-app-03,d142,lib-maven-38,0.4.13,license_conflict,license_conflict,critical,lib-maven-38 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-03,d138,lib-maven-30,2.4.0,transitive_vuln,transitive_vulnerability,high,"lib-maven-30@2.4.0 has CVE-2026-1037 (CVSS 8.8, EPSS 0.4789) as a buried transitive dependency at depth 1."
+app-03,d139,lib-maven-8,1.17.8,unmaintained,unmaintained,medium,lib-maven-8 last updated 4.9 years ago (>2y) — maintenance risk.
+app-03,d140,werkzeug,0.4.0,license_conflict,license_conflict,critical,werkzeug is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-03,d141,lib-maven-31,4.10.0,transitive_vuln,transitive_vulnerability,high,"lib-maven-31@4.10.0 has CVE-2026-1038 (CVSS 8.8, EPSS 0.1819) as a buried transitive dependency at depth 2."
+app-03,d142,lib-maven-38,0.4.13,license_conflict,license_conflict,critical,lib-maven-38 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
 app-03,d143,sqlalchemy,0.15.14,clean,none,none,No issues detected.
-app-03,d144,lib-pypi-24,4.3.14,transitive_vuln,transitive_vulnerability,high,"lib-pypi-24@4.3.14 has CVE-2026-1040 (CVSS 7.5, EPSS 0.3283) as a buried transitive dependency at depth 2."
-app-03,d145,lib-maven-27,4.1.9,license_conflict,license_conflict,critical,lib-maven-27 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-03,d146,guava,0.15.12,clean,none,none,No issues detected.
-app-03,d147,numpy,3.14.2,transitive_vuln,transitive_vulnerability,high,"numpy@3.14.2 has CVE-2026-1041 (CVSS 8.8, EPSS 0.0424) as a buried transitive dependency at depth 2."
+app-03,d144,lib-pypi-24,4.3.14,transitive_vuln,transitive_vulnerability,high,"lib-pypi-24@4.3.14 has CVE-2026-1039 (CVSS 8.8, EPSS 0.1421) as a buried transitive dependency at depth 2."
+app-03,d145,lib-maven-27,4.1.9,license_conflict,license_conflict,critical,lib-maven-27 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-03,d146,guava,0.15.12,license_conflict,license_conflict,critical,guava is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-03,d147,numpy,3.14.2,transitive_vuln,transitive_vulnerability,critical,"numpy@3.14.2 has CVE-2026-1040 (CVSS 9.1, EPSS 0.196) as a buried transitive dependency at depth 2."
 app-03,d148,lib-npm-14,4.4.2,clean,none,none,No issues detected.
 app-03,d149,lib-npm-2,4.20.10,clean,none,none,No issues detected.
 app-03,d150,lib-pypi-28,2.14.13,clean,none,none,No issues detected.
-app-04,d151,lib-npm-24,0.11.9,clean,none,none,No issues detected.
-app-04,d152,lib-maven-17,1.10.15,clean,none,none,No issues detected.
-app-04,d153,lib-maven-20,1.4.4,clean,none,none,No issues detected.
-app-04,d154,ejs,2.3.1,clean,none,none,No issues detected.
-app-04,d155,lib-npm-18,4.4.12,unmaintained,unmaintained,medium,lib-npm-18 last updated 3.2 years ago (>2y) — maintenance risk.
-app-04,d156,lib-maven-10,1.5.5,clean,none,none,No issues detected.
-app-04,d157,lib-pypi-5,0.13.11,vulnerable,known_vulnerability,high,"lib-pypi-5@0.13.11 has CVE-2026-1042 (CVSS 7.5, EPSS 0.0467) as a direct dependency at depth 0."
-app-04,d158,lib-maven-31,3.19.9,vulnerable,known_vulnerability,medium,"lib-maven-31@3.19.9 has CVE-2026-1043 (CVSS 6.5, EPSS 0.4213) as a direct dependency at depth 0."
-app-04,d159,lib-pypi-7,1.17.7,vulnerable,known_vulnerability,medium,"lib-pypi-7@1.17.7 has CVE-2026-1044 (CVSS 5.3, EPSS 0.3855) as a direct dependency at depth 0."
-app-04,d160,lib-npm-11,3.6.11,vulnerable,known_vulnerability,high,"lib-npm-11@3.6.11 has CVE-2026-1045 (CVSS 8.1, EPSS 0.0151) as a direct dependency at depth 0."
-app-04,d161,lib-pypi-39,3.14.9,clean,none,none,No issues detected.
-app-04,d162,lib-npm-29,4.16.13,unmaintained,unmaintained,medium,lib-npm-29 last updated 3.5 years ago (>2y) — maintenance risk.
-app-04,d163,lib-maven-12,1.19.4,vulnerable,known_vulnerability,high,"lib-maven-12@1.19.4 has CVE-2026-1046 (CVSS 8.1, EPSS 0.079) as a direct dependency at depth 0."
-app-04,d164,lib-maven-35,0.20.15,vulnerable,known_vulnerability,high,"lib-maven-35@0.20.15 has CVE-2026-1047 (CVSS 7.5, EPSS 0.1563) as a direct dependency at depth 0."
-app-04,d165,lib-npm-27,4.3.3,clean,none,none,No issues detected.
-app-04,d166,lib-npm-4,0.5.8,unmaintained,unmaintained,medium,lib-npm-4 last updated 5.0 years ago (>2y) — maintenance risk.
-app-04,d167,lib-pypi-8,4.4.13,clean,none,none,No issues detected.
-app-04,d168,jinja2,1.14.11,vulnerable,known_vulnerability,high,"jinja2@1.14.11 has CVE-2026-1048 (CVSS 8.1, EPSS 0.124) as a direct dependency at depth 0."
-app-04,d169,netty-handler,3.1.12,vulnerable,known_vulnerability,critical,"netty-handler@3.1.12 has CVE-2026-1049 (CVSS 9.8, EPSS 0.1241) as a direct dependency at depth 0."
-app-04,d170,lib-pypi-21,2.7.12,license_conflict,license_conflict,critical,lib-pypi-21 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-04,d171,requests,2.7.0,vulnerable,known_vulnerability,high,"requests@2.7.0 has CVE-2026-1050 (CVSS 8.8, EPSS 0.2487) as a direct dependency at depth 0."
-app-04,d172,lib-npm-13,0.20.10,clean,none,none,No issues detected.
-app-04,d173,lib-maven-6,0.9.15,clean,none,none,No issues detected.
-app-04,d174,lib-maven-6,3.14.0,unmaintained,unmaintained,medium,lib-maven-6 last updated 2.4 years ago (>2y) — maintenance risk.
-app-04,d175,commons-collections,2.6.4,clean,none,none,No issues detected.
-app-04,d176,lib-pypi-28,3.3.9,license_conflict,license_conflict,high,lib-pypi-28 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-04,d177,lib-npm-9,0.1.7,unmaintained,unmaintained,medium,lib-npm-9 last updated 2.1 years ago (>2y) — maintenance risk.
-app-04,d178,lib-pypi-10,0.3.15,clean,none,none,No issues detected.
-app-04,d179,lib-pypi-30,0.20.7,license_conflict,license_conflict,critical,lib-pypi-30 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-04,d180,lib-maven-7,2.13.0,unmaintained,unmaintained,medium,lib-maven-7 last updated 2.3 years ago (>2y) — maintenance risk.
-app-04,d181,lib-npm-22,1.18.13,clean,none,none,No issues detected.
-app-04,d182,urllib3,4.11.2,unmaintained,unmaintained,medium,urllib3 last updated 3.2 years ago (>2y) — maintenance risk.
-app-04,d183,lib-npm-31,3.1.12,clean,none,none,No issues detected.
-app-04,d184,lib-maven-35,0.11.2,license_conflict,license_conflict,high,lib-maven-35 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-04,d185,lib-maven-32,0.18.10,clean,none,none,No issues detected.
-app-04,d186,express,2.17.10,clean,none,none,No issues detected.
-app-04,d187,lib-pypi-11,3.20.5,license_conflict,license_conflict,critical,lib-pypi-11 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-04,d188,semver,3.1.9,transitive_vuln,transitive_vulnerability,high,"semver@3.1.9 has CVE-2026-1051 (CVSS 8.1, EPSS 0.2789) as a buried transitive dependency at depth 1."
-app-04,d189,express,1.1.10,clean,none,none,No issues detected.
-app-04,d190,lib-pypi-24,3.17.15,transitive_vuln,transitive_vulnerability,high,"lib-pypi-24@3.17.15 has CVE-2026-1052 (CVSS 8.1, EPSS 0.0195) as a buried transitive dependency at depth 1."
-app-04,d191,lodash,1.9.11,clean,none,none,No issues detected.
-app-04,d192,lib-npm-16,2.3.11,clean,none,none,No issues detected.
-app-04,d193,lib-npm-34,3.12.10,unmaintained,unmaintained,medium,lib-npm-34 last updated 2.9 years ago (>2y) — maintenance risk.
-app-04,d194,lib-pypi-20,3.11.8,transitive_vuln,transitive_vulnerability,high,"lib-pypi-20@3.11.8 has CVE-2026-1053 (CVSS 7.5, EPSS 0.2969) as a buried transitive dependency at depth 1."
-app-04,d195,lib-pypi-1,0.13.5,license_conflict,license_conflict,critical,lib-pypi-1 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-04,d196,lib-npm-7,2.3.2,transitive_vuln,transitive_vulnerability,high,"lib-npm-7@2.3.2 has CVE-2026-1054 (CVSS 7.5, EPSS 0.4899) as a buried transitive dependency at depth 2."
-app-04,d197,lib-npm-7,2.14.13,clean,none,none,No issues detected.
-app-04,d198,lib-pypi-6,2.14.1,clean,none,none,No issues detected.
-app-04,d199,lib-npm-22,4.13.8,transitive_vuln,transitive_vulnerability,medium,"lib-npm-22@4.13.8 has CVE-2026-1055 (CVSS 6.5, EPSS 0.2918) as a buried transitive dependency at depth 2."
-app-04,d200,moment,0.20.12,clean,none,none,No issues detected.
-app-05,d201,lib-maven-8,1.1.3,license_conflict,license_conflict,critical,lib-maven-8 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-05,d202,lib-maven-19,0.14.10,clean,none,none,No issues detected.
-app-05,d203,lib-npm-39,1.13.6,unmaintained,unmaintained,medium,lib-npm-39 last updated 4.4 years ago (>2y) — maintenance risk.
-app-05,d204,lib-npm-37,4.19.15,vulnerable,known_vulnerability,high,"lib-npm-37@4.19.15 has CVE-2026-1056 (CVSS 8.8, EPSS 0.1275) as a direct dependency at depth 0."
-app-05,d205,ws,1.16.6,vulnerable,known_vulnerability,critical,"ws@1.16.6 has CVE-2026-1057 (CVSS 9.8, EPSS 0.0258) as a direct dependency at depth 0."
-app-05,d206,lib-pypi-36,2.15.12,clean,none,none,No issues detected.
-app-05,d207,lib-npm-12,1.14.10,license_conflict,license_conflict,critical,lib-npm-12 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-05,d208,lib-pypi-32,2.20.8,vulnerable,known_vulnerability,medium,"lib-pypi-32@2.20.8 has CVE-2026-1058 (CVSS 6.5, EPSS 0.1516) as a direct dependency at depth 0."
-app-05,d209,lib-pypi-16,1.7.8,clean,none,none,No issues detected.
-app-05,d210,lib-pypi-35,2.7.9,vulnerable,known_vulnerability,critical,"lib-pypi-35@2.7.9 has CVE-2026-1059 (CVSS 9.1, EPSS 0.1023) as a direct dependency at depth 0."
-app-05,d211,lib-npm-5,1.15.10,vulnerable,known_vulnerability,high,"lib-npm-5@1.15.10 has CVE-2026-1060 (CVSS 8.1, EPSS 0.1542) as a direct dependency at depth 0."
-app-05,d212,lib-pypi-15,2.17.8,unmaintained,unmaintained,medium,lib-pypi-15 last updated 2.6 years ago (>2y) — maintenance risk.
-app-05,d213,lib-npm-5,0.18.12,unmaintained,unmaintained,medium,lib-npm-5 last updated 3.2 years ago (>2y) — maintenance risk.
-app-05,d214,lib-npm-33,2.4.9,license_conflict,license_conflict,high,lib-npm-33 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-05,d215,axios,2.2.11,vulnerable,known_vulnerability,critical,"axios@2.2.11 has CVE-2026-1061 (CVSS 9.8, EPSS 0.0081) as a direct dependency at depth 0."
-app-05,d216,lib-pypi-6,2.15.6,vulnerable,known_vulnerability,high,"lib-pypi-6@2.15.6 has CVE-2026-1062 (CVSS 7.5, EPSS 0.115) as a direct dependency at depth 0."
-app-05,d217,lib-maven-22,4.8.8,clean,none,none,No issues detected.
-app-05,d218,lib-maven-6,0.19.7,vulnerable,known_vulnerability,critical,"lib-maven-6@0.19.7 has CVE-2026-1063 (CVSS 9.8, EPSS 0.4833) as a direct dependency at depth 0."
-app-05,d219,lib-maven-33,0.16.7,clean,none,none,No issues detected.
-app-05,d220,lib-maven-30,0.3.13,vulnerable,known_vulnerability,medium,"lib-maven-30@0.3.13 has CVE-2026-1064 (CVSS 6.5, EPSS 0.092) as a direct dependency at depth 0."
-app-05,d221,lib-npm-16,3.3.4,clean,none,none,No issues detected.
-app-05,d222,jackson-databind,4.5.13,unmaintained,unmaintained,medium,jackson-databind last updated 5.8 years ago (>2y) — maintenance risk.
-app-05,d223,lib-pypi-14,3.20.6,license_conflict,license_conflict,high,lib-pypi-14 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-05,d224,lib-npm-14,2.20.1,transitive_vuln,transitive_vulnerability,medium,"lib-npm-14@2.20.1 has CVE-2026-1065 (CVSS 6.5, EPSS 0.0046) as a buried transitive dependency at depth 1."
-app-05,d225,lib-pypi-39,1.17.1,clean,none,none,No issues detected.
-app-05,d226,lib-npm-38,1.1.12,clean,none,none,No issues detected.
-app-05,d227,lib-pypi-19,1.9.1,unmaintained,unmaintained,medium,lib-pypi-19 last updated 5.8 years ago (>2y) — maintenance risk.
-app-05,d228,lib-npm-8,4.19.3,clean,none,none,No issues detected.
-app-05,d229,lib-npm-4,3.20.15,clean,none,none,No issues detected.
-app-05,d230,lib-maven-5,4.14.8,clean,none,none,No issues detected.
-app-05,d231,werkzeug,2.5.14,clean,none,none,No issues detected.
-app-05,d232,lib-maven-36,1.0.10,transitive_vuln,transitive_vulnerability,high,"lib-maven-36@1.0.10 has CVE-2026-1066 (CVSS 8.8, EPSS 0.0086) as a buried transitive dependency at depth 1."
-app-05,d233,lib-pypi-38,1.5.12,clean,none,none,No issues detected.
-app-05,d234,lib-pypi-24,2.2.12,clean,none,none,No issues detected.
-app-05,d235,lib-maven-18,1.15.10,clean,none,none,No issues detected.
-app-05,d236,jackson-databind,2.12.7,transitive_vuln,transitive_vulnerability,high,"jackson-databind@2.12.7 has CVE-2026-1067 (CVSS 8.8, EPSS 0.1337) as a buried transitive dependency at depth 1."
-app-05,d237,lib-maven-39,2.9.0,clean,none,none,No issues detected.
-app-05,d238,lib-npm-24,1.1.3,transitive_vuln,transitive_vulnerability,medium,"lib-npm-24@1.1.3 has CVE-2026-1068 (CVSS 6.5, EPSS 0.1129) as a buried transitive dependency at depth 1."
-app-05,d239,lib-npm-10,1.12.9,clean,none,none,No issues detected.
-app-05,d240,lib-npm-7,2.19.7,clean,none,none,No issues detected.
-app-05,d241,lib-maven-5,3.4.14,unmaintained,unmaintained,medium,lib-maven-5 last updated 4.8 years ago (>2y) — maintenance risk.
-app-05,d242,lib-npm-27,3.17.15,clean,none,none,No issues detected.
-app-05,d243,lib-maven-26,1.19.2,license_conflict,license_conflict,critical,lib-maven-26 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-05,d244,lib-pypi-7,4.11.2,clean,none,none,No issues detected.
-app-05,d245,werkzeug,0.17.6,license_conflict,license_conflict,critical,werkzeug is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-05,d246,lib-pypi-30,1.5.10,unmaintained,unmaintained,medium,lib-pypi-30 last updated 3.4 years ago (>2y) — maintenance risk.
-app-05,d247,lib-pypi-6,0.6.15,clean,none,none,No issues detected.
-app-05,d248,lib-pypi-23,3.1.14,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-23@3.1.14 has CVE-2026-1069 (CVSS 5.3, EPSS 0.3422) as a buried transitive dependency at depth 1."
-app-05,d249,lib-pypi-24,3.14.1,unmaintained,unmaintained,medium,lib-pypi-24 last updated 2.3 years ago (>2y) — maintenance risk.
-app-05,d250,lib-pypi-11,2.0.12,clean,none,none,No issues detected.
-app-06,d251,commons-collections,1.18.4,vulnerable,known_vulnerability,medium,"commons-collections@1.18.4 has CVE-2026-1070 (CVSS 5.3, EPSS 0.3876) as a direct dependency at depth 0."
-app-06,d252,lib-npm-33,0.9.5,vulnerable,known_vulnerability,high,"lib-npm-33@0.9.5 has CVE-2026-1071 (CVSS 8.8, EPSS 0.0512) as a direct dependency at depth 0."
+app-04,d151,lib-pypi-27,0.20.13,vulnerable,known_vulnerability,critical,"lib-pypi-27@0.20.13 has CVE-2026-1041 (CVSS 9.1, EPSS 0.2163) as a direct dependency at depth 0."
+app-04,d152,lib-pypi-23,2.0.11,clean,none,none,No issues detected.
+app-04,d153,lib-npm-11,1.6.10,license_conflict,license_conflict,critical,lib-npm-11 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-04,d154,lib-pypi-17,1.7.4,vulnerable,known_vulnerability,high,"lib-pypi-17@1.7.4 has CVE-2026-1042 (CVSS 7.5, EPSS 0.2594) as a direct dependency at depth 0."
+app-04,d155,lib-maven-10,0.9.3,vulnerable,known_vulnerability,critical,"lib-maven-10@0.9.3 has CVE-2026-1043 (CVSS 9.1, EPSS 0.1372) as a direct dependency at depth 0."
+app-04,d156,lib-pypi-22,4.16.1,license_conflict,license_conflict,critical,lib-pypi-22 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-04,d157,lib-npm-18,4.4.12,vulnerable,known_vulnerability,medium,"lib-npm-18@4.4.12 has CVE-2026-1044 (CVSS 6.5, EPSS 0.0856) as a direct dependency at depth 0."
+app-04,d158,lib-maven-10,1.5.5,vulnerable,known_vulnerability,critical,"lib-maven-10@1.5.5 has CVE-2026-1045 (CVSS 9.8, EPSS 0.0206) as a direct dependency at depth 0."
+app-04,d159,lib-pypi-5,0.13.11,clean,none,none,No issues detected.
+app-04,d160,lib-maven-31,3.19.9,vulnerable,known_vulnerability,critical,"lib-maven-31@3.19.9 has CVE-2026-1046 (CVSS 9.1, EPSS 0.3091) as a direct dependency at depth 0."
+app-04,d161,lib-pypi-7,1.17.7,clean,none,none,No issues detected.
+app-04,d162,lib-npm-11,3.6.11,clean,none,none,No issues detected.
+app-04,d163,lib-pypi-39,3.14.9,unmaintained,unmaintained,medium,lib-pypi-39 last updated 3.8 years ago (>2y) — maintenance risk.
+app-04,d164,lib-npm-29,4.16.13,license_conflict,license_conflict,critical,lib-npm-29 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-04,d165,lib-maven-12,1.19.4,vulnerable,known_vulnerability,high,"lib-maven-12@1.19.4 has CVE-2026-1047 (CVSS 8.1, EPSS 0.1701) as a direct dependency at depth 0."
+app-04,d166,lib-maven-35,0.20.15,clean,none,none,No issues detected.
+app-04,d167,lib-npm-27,4.3.3,license_conflict,license_conflict,critical,lib-npm-27 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-04,d168,lib-npm-4,0.5.8,vulnerable,known_vulnerability,medium,"lib-npm-4@0.5.8 has CVE-2026-1048 (CVSS 5.3, EPSS 0.0613) as a direct dependency at depth 0."
+app-04,d169,lib-pypi-8,4.4.13,clean,none,none,No issues detected.
+app-04,d170,jinja2,1.14.11,clean,none,none,No issues detected.
+app-04,d171,netty-handler,3.1.12,vulnerable,known_vulnerability,high,"netty-handler@3.1.12 has CVE-2026-1049 (CVSS 8.1, EPSS 0.4067) as a direct dependency at depth 0."
+app-04,d172,lib-pypi-21,2.7.12,unmaintained,unmaintained,medium,lib-pypi-21 last updated 3.0 years ago (>2y) — maintenance risk.
+app-04,d173,lib-npm-27,1.0.10,transitive_vuln,transitive_vulnerability,high,"lib-npm-27@1.0.10 has CVE-2026-1050 (CVSS 8.1, EPSS 0.2487) as a buried transitive dependency at depth 1."
+app-04,d174,lib-npm-17,1.4.1,unmaintained,unmaintained,medium,lib-npm-17 last updated 3.4 years ago (>2y) — maintenance risk.
+app-04,d175,lib-pypi-13,1.15.14,clean,none,none,No issues detected.
+app-04,d176,jackson-databind,0.0.8,transitive_vuln,transitive_vulnerability,medium,"jackson-databind@0.0.8 has CVE-2026-1051 (CVSS 5.3, EPSS 0.1429) as a buried transitive dependency at depth 1."
+app-04,d177,lib-maven-9,4.19.13,clean,none,none,No issues detected.
+app-04,d178,lib-npm-5,1.9.3,unmaintained,unmaintained,medium,lib-npm-5 last updated 4.3 years ago (>2y) — maintenance risk.
+app-04,d179,lib-maven-32,3.20.14,clean,none,none,No issues detected.
+app-04,d180,werkzeug,3.19.0,clean,none,none,No issues detected.
+app-04,d181,lib-pypi-24,4.7.4,clean,none,none,No issues detected.
+app-04,d182,lib-pypi-2,0.19.11,license_conflict,license_conflict,critical,lib-pypi-2 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-04,d183,lib-pypi-39,3.5.2,clean,none,none,No issues detected.
+app-04,d184,json5,4.17.0,unmaintained,unmaintained,medium,json5 last updated 5.2 years ago (>2y) — maintenance risk.
+app-04,d185,lib-pypi-13,0.20.12,clean,none,none,No issues detected.
+app-04,d186,lib-maven-35,0.11.2,transitive_vuln,transitive_vulnerability,medium,"lib-maven-35@0.11.2 has CVE-2026-1052 (CVSS 6.5, EPSS 0.197) as a buried transitive dependency at depth 2."
+app-04,d187,lib-maven-32,0.18.10,clean,none,none,No issues detected.
+app-04,d188,express,2.17.10,unmaintained,unmaintained,medium,express last updated 4.9 years ago (>2y) — maintenance risk.
+app-04,d189,lib-pypi-11,3.20.5,clean,none,none,No issues detected.
+app-04,d190,semver,3.1.9,transitive_vuln,transitive_vulnerability,medium,"semver@3.1.9 has CVE-2026-1053 (CVSS 5.3, EPSS 0.402) as a buried transitive dependency at depth 1."
+app-04,d191,express,1.1.10,unmaintained,unmaintained,medium,express last updated 5.0 years ago (>2y) — maintenance risk.
+app-04,d192,lib-pypi-24,3.17.15,clean,none,none,No issues detected.
+app-04,d193,lodash,1.9.11,clean,none,none,No issues detected.
+app-04,d194,lib-npm-16,2.3.11,transitive_vuln,transitive_vulnerability,high,"lib-npm-16@2.3.11 has CVE-2026-1054 (CVSS 8.8, EPSS 0.1496) as a buried transitive dependency at depth 1."
+app-04,d195,lib-npm-34,3.12.10,clean,none,none,No issues detected.
+app-04,d196,lib-pypi-20,3.11.8,unmaintained,unmaintained,medium,lib-pypi-20 last updated 3.8 years ago (>2y) — maintenance risk.
+app-04,d197,lib-pypi-1,0.13.5,license_conflict,license_conflict,critical,lib-pypi-1 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-04,d198,lib-npm-7,2.3.2,clean,none,none,No issues detected.
+app-04,d199,lib-npm-7,2.14.13,clean,none,none,No issues detected.
+app-04,d200,lib-pypi-6,2.14.1,clean,none,none,No issues detected.
+app-05,d201,netty-handler,4.15.8,clean,none,none,No issues detected.
+app-05,d202,lib-maven-29,0.18.15,clean,none,none,No issues detected.
+app-05,d203,lib-maven-14,4.20.12,vulnerable,known_vulnerability,high,"lib-maven-14@4.20.12 has CVE-2026-1055 (CVSS 8.1, EPSS 0.1504) as a direct dependency at depth 0."
+app-05,d204,lib-maven-8,1.1.3,unmaintained,unmaintained,medium,lib-maven-8 last updated 5.2 years ago (>2y) — maintenance risk.
+app-05,d205,lib-maven-19,0.14.10,clean,none,none,No issues detected.
+app-05,d206,lib-npm-39,1.13.6,vulnerable,known_vulnerability,medium,"lib-npm-39@1.13.6 has CVE-2026-1056 (CVSS 6.5, EPSS 0.1017) as a direct dependency at depth 0."
+app-05,d207,lib-npm-37,4.19.15,license_conflict,license_conflict,critical,lib-npm-37 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-05,d208,ws,1.16.6,vulnerable,known_vulnerability,medium,"ws@1.16.6 has CVE-2026-1057 (CVSS 5.3, EPSS 0.4368) as a direct dependency at depth 0."
+app-05,d209,lib-pypi-36,2.15.12,vulnerable,known_vulnerability,medium,"lib-pypi-36@2.15.12 has CVE-2026-1058 (CVSS 6.5, EPSS 0.1516) as a direct dependency at depth 0."
+app-05,d210,lib-npm-12,1.14.10,unmaintained,unmaintained,medium,lib-npm-12 last updated 6.3 years ago (>2y) — maintenance risk.
+app-05,d211,lib-pypi-32,2.20.8,vulnerable,known_vulnerability,critical,"lib-pypi-32@2.20.8 has CVE-2026-1059 (CVSS 9.1, EPSS 0.1023) as a direct dependency at depth 0."
+app-05,d212,lib-pypi-16,1.7.8,clean,none,none,No issues detected.
+app-05,d213,lib-pypi-35,2.7.9,vulnerable,known_vulnerability,high,"lib-pypi-35@2.7.9 has CVE-2026-1060 (CVSS 8.8, EPSS 0.1542) as a direct dependency at depth 0."
+app-05,d214,lib-npm-5,1.15.10,clean,none,none,No issues detected.
+app-05,d215,lib-pypi-15,2.17.8,clean,none,none,No issues detected.
+app-05,d216,lib-npm-5,0.18.12,vulnerable,known_vulnerability,high,"lib-npm-5@0.18.12 has CVE-2026-1061 (CVSS 7.5, EPSS 0.2813) as a direct dependency at depth 0."
+app-05,d217,lib-npm-33,2.4.9,clean,none,none,No issues detected.
+app-05,d218,axios,2.2.11,vulnerable,known_vulnerability,high,"axios@2.2.11 has CVE-2026-1062 (CVSS 8.8, EPSS 0.1476) as a direct dependency at depth 0."
+app-05,d219,lib-pypi-6,2.15.6,clean,none,none,No issues detected.
+app-05,d220,lib-maven-22,4.8.8,license_conflict,license_conflict,high,lib-maven-22 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-05,d221,lib-maven-6,0.19.7,vulnerable,known_vulnerability,critical,"lib-maven-6@0.19.7 has CVE-2026-1063 (CVSS 9.1, EPSS 0.4833) as a direct dependency at depth 0."
+app-05,d222,lib-maven-33,0.16.7,unmaintained,unmaintained,medium,lib-maven-33 last updated 3.0 years ago (>2y) — maintenance risk.
+app-05,d223,lib-maven-30,0.3.13,transitive_vuln,transitive_vulnerability,medium,"lib-maven-30@0.3.13 has CVE-2026-1064 (CVSS 6.5, EPSS 0.2442) as a buried transitive dependency at depth 1."
+app-05,d224,lib-pypi-13,0.4.0,clean,none,none,No issues detected.
+app-05,d225,lib-maven-11,3.20.15,license_conflict,license_conflict,critical,lib-maven-11 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-05,d226,lib-maven-22,2.10.9,clean,none,none,No issues detected.
+app-05,d227,ws,0.20.7,license_conflict,license_conflict,critical,ws is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-05,d228,lodash,1.13.5,unmaintained,unmaintained,medium,lodash last updated 2.1 years ago (>2y) — maintenance risk.
+app-05,d229,lib-npm-33,3.5.9,transitive_vuln,transitive_vulnerability,high,"lib-npm-33@3.5.9 has CVE-2026-1065 (CVSS 8.1, EPSS 0.3296) as a buried transitive dependency at depth 1."
+app-05,d230,lodash,0.9.3,transitive_vuln,transitive_vulnerability,high,"lodash@0.9.3 has CVE-2026-1066 (CVSS 8.1, EPSS 0.2679) as a buried transitive dependency at depth 2."
+app-05,d231,lib-npm-17,2.14.15,clean,none,none,No issues detected.
+app-05,d232,lib-maven-5,4.14.8,unmaintained,unmaintained,medium,lib-maven-5 last updated 2.6 years ago (>2y) — maintenance risk.
+app-05,d233,werkzeug,2.5.14,clean,none,none,No issues detected.
+app-05,d234,lib-maven-18,0.10.9,clean,none,none,No issues detected.
+app-05,d235,lib-maven-15,4.20.12,clean,none,none,No issues detected.
+app-05,d236,lib-pypi-24,2.2.12,clean,none,none,No issues detected.
+app-05,d237,lib-maven-18,1.15.10,unmaintained,unmaintained,medium,lib-maven-18 last updated 2.5 years ago (>2y) — maintenance risk.
+app-05,d238,jackson-databind,2.12.7,clean,none,none,No issues detected.
+app-05,d239,lib-maven-39,2.9.0,unmaintained,unmaintained,medium,lib-maven-39 last updated 3.4 years ago (>2y) — maintenance risk.
+app-05,d240,lib-npm-24,1.1.3,unmaintained,unmaintained,medium,lib-npm-24 last updated 5.9 years ago (>2y) — maintenance risk.
+app-05,d241,lib-npm-10,1.12.9,license_conflict,license_conflict,critical,lib-npm-10 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-05,d242,lib-npm-7,2.19.7,transitive_vuln,transitive_vulnerability,high,"lib-npm-7@2.19.7 has CVE-2026-1067 (CVSS 8.1, EPSS 0.0281) as a buried transitive dependency at depth 1."
+app-05,d243,lib-maven-5,3.4.14,clean,none,none,No issues detected.
+app-05,d244,lib-npm-27,3.17.15,clean,none,none,No issues detected.
+app-05,d245,lib-maven-26,1.19.2,clean,none,none,No issues detected.
+app-05,d246,lib-pypi-7,4.11.2,clean,none,none,No issues detected.
+app-05,d247,werkzeug,0.17.6,clean,none,none,No issues detected.
+app-05,d248,lib-pypi-30,1.5.10,license_conflict,license_conflict,high,lib-pypi-30 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-05,d249,lib-pypi-6,0.6.15,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-6@0.6.15 has CVE-2026-1068 (CVSS 5.3, EPSS 0.1402) as a buried transitive dependency at depth 2."
+app-05,d250,lib-pypi-23,3.1.14,clean,none,none,No issues detected.
+app-06,d251,lib-npm-12,0.6.4,vulnerable,known_vulnerability,medium,"lib-npm-12@0.6.4 has CVE-2026-1069 (CVSS 5.3, EPSS 0.3876) as a direct dependency at depth 0."
+app-06,d252,lib-npm-33,0.9.5,vulnerable,known_vulnerability,high,"lib-npm-33@0.9.5 has CVE-2026-1070 (CVSS 8.8, EPSS 0.0512) as a direct dependency at depth 0."
 app-06,d253,lib-pypi-37,1.18.12,clean,none,none,No issues detected.
 app-06,d254,lib-pypi-31,2.12.4,clean,none,none,No issues detected.
-app-06,d255,requests,4.11.1,vulnerable,known_vulnerability,critical,"requests@4.11.1 has CVE-2026-1072 (CVSS 9.8, EPSS 0.2195) as a direct dependency at depth 0."
+app-06,d255,requests,4.11.1,vulnerable,known_vulnerability,critical,"requests@4.11.1 has CVE-2026-1071 (CVSS 9.8, EPSS 0.2195) as a direct dependency at depth 0."
 app-06,d256,pillow,3.7.2,clean,none,none,No issues detected.
 app-06,d257,lib-npm-19,4.19.12,clean,none,none,No issues detected.
-app-06,d258,lib-npm-15,0.20.8,vulnerable,known_vulnerability,high,"lib-npm-15@0.20.8 has CVE-2026-1073 (CVSS 8.8, EPSS 0.4068) as a direct dependency at depth 0."
-app-06,d259,lib-pypi-8,3.7.11,vulnerable,known_vulnerability,high,"lib-pypi-8@3.7.11 has CVE-2026-1074 (CVSS 7.5, EPSS 0.1618) as a direct dependency at depth 0."
-app-06,d260,lib-pypi-34,3.13.5,vulnerable,known_vulnerability,high,"lib-pypi-34@3.13.5 has CVE-2026-1075 (CVSS 7.5, EPSS 0.2572) as a direct dependency at depth 0."
+app-06,d258,lib-npm-15,0.20.8,vulnerable,known_vulnerability,high,"lib-npm-15@0.20.8 has CVE-2026-1072 (CVSS 8.8, EPSS 0.4068) as a direct dependency at depth 0."
+app-06,d259,lib-pypi-8,3.7.11,vulnerable,known_vulnerability,high,"lib-pypi-8@3.7.11 has CVE-2026-1073 (CVSS 7.5, EPSS 0.1618) as a direct dependency at depth 0."
+app-06,d260,lib-pypi-34,3.13.5,vulnerable,known_vulnerability,high,"lib-pypi-34@3.13.5 has CVE-2026-1074 (CVSS 7.5, EPSS 0.2572) as a direct dependency at depth 0."
 app-06,d261,lib-npm-29,0.19.9,unmaintained,unmaintained,medium,lib-npm-29 last updated 2.4 years ago (>2y) — maintenance risk.
 app-06,d262,lib-maven-34,0.2.8,clean,none,none,No issues detected.
 app-06,d263,lib-maven-10,3.20.4,unmaintained,unmaintained,medium,lib-maven-10 last updated 3.5 years ago (>2y) — maintenance risk.
 app-06,d264,lib-npm-31,2.11.3,clean,none,none,No issues detected.
 app-06,d265,jinja2,0.9.14,unmaintained,unmaintained,medium,jinja2 last updated 4.8 years ago (>2y) — maintenance risk.
-app-06,d266,lib-npm-24,2.3.4,vulnerable,known_vulnerability,critical,"lib-npm-24@2.3.4 has CVE-2026-1076 (CVSS 9.1, EPSS 0.1876) as a direct dependency at depth 0."
+app-06,d266,lib-npm-24,2.3.4,vulnerable,known_vulnerability,critical,"lib-npm-24@2.3.4 has CVE-2026-1075 (CVSS 9.1, EPSS 0.1876) as a direct dependency at depth 0."
 app-06,d267,flask,1.13.14,clean,none,none,No issues detected.
 app-06,d268,lib-pypi-35,4.16.13,license_conflict,license_conflict,critical,lib-pypi-35 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-06,d269,cryptography,0.2.11,vulnerable,known_vulnerability,high,"cryptography@0.2.11 has CVE-2026-1077 (CVSS 7.5, EPSS 0.3655) as a direct dependency at depth 0."
+app-06,d269,cryptography,0.2.11,vulnerable,known_vulnerability,high,"cryptography@0.2.11 has CVE-2026-1076 (CVSS 7.5, EPSS 0.3655) as a direct dependency at depth 0."
 app-06,d270,lib-pypi-34,0.19.10,clean,none,none,No issues detected.
 app-06,d271,lib-npm-30,0.9.13,clean,none,none,No issues detected.
-app-06,d272,lib-npm-31,0.17.7,vulnerable,known_vulnerability,critical,"lib-npm-31@0.17.7 has CVE-2026-1078 (CVSS 9.8, EPSS 0.1614) as a direct dependency at depth 0."
+app-06,d272,lib-npm-31,0.17.7,vulnerable,known_vulnerability,critical,"lib-npm-31@0.17.7 has CVE-2026-1077 (CVSS 9.8, EPSS 0.1614) as a direct dependency at depth 0."
 app-06,d273,lib-pypi-26,1.12.5,clean,none,none,No issues detected.
 app-06,d274,lib-maven-39,2.8.15,license_conflict,license_conflict,high,lib-maven-39 is NOASSERTION in a proprietary app — undeclared license conflict.
 app-06,d275,semver,1.13.8,clean,none,none,No issues detected.
@@ -280,222 +280,222 @@ app-06,d278,numpy,1.9.0,clean,none,none,No issues detected.
 app-06,d279,lib-npm-17,4.12.10,clean,none,none,No issues detected.
 app-06,d280,lib-npm-17,3.20.4,unmaintained,unmaintained,medium,lib-npm-17 last updated 5.7 years ago (>2y) — maintenance risk.
 app-06,d281,lib-npm-14,4.6.15,clean,none,none,No issues detected.
-app-06,d282,lib-maven-16,3.10.9,transitive_vuln,transitive_vulnerability,critical,"lib-maven-16@3.10.9 has CVE-2026-1079 (CVSS 9.1, EPSS 0.1859) as a buried transitive dependency at depth 1."
+app-06,d282,lib-maven-16,3.10.9,transitive_vuln,transitive_vulnerability,critical,"lib-maven-16@3.10.9 has CVE-2026-1078 (CVSS 9.1, EPSS 0.1859) as a buried transitive dependency at depth 1."
 app-06,d283,lib-maven-33,2.12.8,clean,none,none,No issues detected.
 app-06,d284,lib-npm-25,0.18.6,clean,none,none,No issues detected.
 app-06,d285,lib-pypi-33,0.14.6,license_conflict,license_conflict,critical,lib-pypi-33 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
 app-06,d286,lib-npm-6,0.13.15,license_conflict,license_conflict,critical,lib-npm-6 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
 app-06,d287,lib-npm-9,1.8.4,clean,none,none,No issues detected.
 app-06,d288,lib-npm-28,0.14.15,unmaintained,unmaintained,medium,lib-npm-28 last updated 3.4 years ago (>2y) — maintenance risk.
-app-06,d289,lib-npm-34,4.16.13,clean,none,none,No issues detected.
+app-06,d289,log4j-core,2.14.1,transitive_vuln,transitive_vulnerability,critical,"log4j-core@2.14.1 has CVE-2021-44228 (CVSS 10.0, EPSS 0.8538, CISA KEV) as a buried transitive dependency at depth 3."
 app-06,d290,lodash,2.17.2,unmaintained,unmaintained,medium,lodash last updated 6.0 years ago (>2y) — maintenance risk.
 app-06,d291,lib-maven-34,2.5.1,clean,none,none,No issues detected.
 app-06,d292,lib-npm-34,2.13.3,license_conflict,license_conflict,high,lib-npm-34 is NOASSERTION in a proprietary app — undeclared license conflict.
 app-06,d293,pillow,2.7.7,clean,none,none,No issues detected.
-app-06,d294,lib-npm-27,3.14.4,transitive_vuln,transitive_vulnerability,critical,"lib-npm-27@3.14.4 has CVE-2026-1080 (CVSS 9.1, EPSS 0.0516) as a buried transitive dependency at depth 2."
+app-06,d294,lib-npm-27,3.14.4,transitive_vuln,transitive_vulnerability,critical,"lib-npm-27@3.14.4 has CVE-2026-1079 (CVSS 9.1, EPSS 0.0516) as a buried transitive dependency at depth 2."
 app-06,d295,netty-handler,3.3.9,clean,none,none,No issues detected.
-app-06,d296,urllib3,0.4.11,transitive_vuln,transitive_vulnerability,critical,"urllib3@0.4.11 has CVE-2026-1081 (CVSS 9.1, EPSS 0.3052) as a buried transitive dependency at depth 2."
+app-06,d296,urllib3,0.4.11,clean,none,none,No issues detected.
 app-06,d297,lib-npm-19,3.6.15,clean,none,none,No issues detected.
 app-06,d298,lib-pypi-14,0.14.14,clean,none,none,No issues detected.
-app-06,d299,json5,2.1.3,transitive_vuln,transitive_vulnerability,critical,"json5@2.1.3 has CVE-2026-1082 (CVSS 9.8, EPSS 0.07) as a buried transitive dependency at depth 1."
-app-06,d300,lib-npm-19,0.5.7,transitive_vuln,transitive_vulnerability,high,"lib-npm-19@0.5.7 has CVE-2026-1083 (CVSS 8.1, EPSS 0.1239) as a buried transitive dependency at depth 1."
-app-07,d301,lib-maven-34,4.19.9,vulnerable,known_vulnerability,high,"lib-maven-34@4.19.9 has CVE-2026-1084 (CVSS 7.5, EPSS 0.4998) as a direct dependency at depth 0."
-app-07,d302,netty-handler,2.6.6,clean,none,none,No issues detected.
-app-07,d303,lib-npm-32,2.20.1,unmaintained,unmaintained,medium,lib-npm-32 last updated 5.1 years ago (>2y) — maintenance risk.
-app-07,d304,lib-maven-32,3.12.3,vulnerable,known_vulnerability,high,"lib-maven-32@3.12.3 has CVE-2026-1085 (CVSS 8.8, EPSS 0.3987) as a direct dependency at depth 0."
-app-07,d305,lib-maven-32,3.20.2,unmaintained,unmaintained,medium,lib-maven-32 last updated 5.4 years ago (>2y) — maintenance risk.
-app-07,d306,lib-pypi-28,0.11.10,vulnerable,known_vulnerability,high,"lib-pypi-28@0.11.10 has CVE-2026-1086 (CVSS 8.8, EPSS 0.4738) as a direct dependency at depth 0."
-app-07,d307,lib-maven-4,3.18.13,clean,none,none,No issues detected.
-app-07,d308,lib-npm-25,4.5.15,vulnerable,known_vulnerability,high,"lib-npm-25@4.5.15 has CVE-2026-1087 (CVSS 7.5, EPSS 0.0451) as a direct dependency at depth 0."
-app-07,d309,qs,0.18.2,license_conflict,license_conflict,high,qs is NOASSERTION in a proprietary app — undeclared license conflict.
-app-07,d310,spring-web,2.6.1,unmaintained,unmaintained,medium,spring-web last updated 5.5 years ago (>2y) — maintenance risk.
-app-07,d311,ws,3.16.9,clean,none,none,No issues detected.
-app-07,d312,lib-pypi-21,3.13.12,clean,none,none,No issues detected.
-app-07,d313,urllib3,4.17.4,vulnerable,known_vulnerability,medium,"urllib3@4.17.4 has CVE-2026-1088 (CVSS 5.3, EPSS 0.3872) as a direct dependency at depth 0."
-app-07,d314,lib-npm-3,0.9.2,unmaintained,unmaintained,medium,lib-npm-3 last updated 6.0 years ago (>2y) — maintenance risk.
-app-07,d315,lib-pypi-23,1.4.10,clean,none,none,No issues detected.
-app-07,d316,lib-npm-32,4.20.2,vulnerable,known_vulnerability,high,"lib-npm-32@4.20.2 has CVE-2026-1089 (CVSS 7.5, EPSS 0.3662) as a direct dependency at depth 0."
-app-07,d317,lib-npm-11,3.7.1,clean,none,none,No issues detected.
-app-07,d318,lib-maven-33,0.13.3,unmaintained,unmaintained,medium,lib-maven-33 last updated 6.0 years ago (>2y) — maintenance risk.
-app-07,d319,lib-pypi-9,4.19.1,clean,none,none,No issues detected.
-app-07,d320,lib-npm-11,1.3.0,vulnerable,known_vulnerability,critical,"lib-npm-11@1.3.0 has CVE-2026-1090 (CVSS 9.1, EPSS 0.1892) as a direct dependency at depth 0."
-app-07,d321,lib-maven-6,0.5.15,vulnerable,known_vulnerability,medium,"lib-maven-6@0.5.15 has CVE-2026-1091 (CVSS 6.5, EPSS 0.4744) as a direct dependency at depth 0."
-app-07,d322,lib-npm-20,4.16.8,vulnerable,known_vulnerability,medium,"lib-npm-20@4.16.8 has CVE-2026-1092 (CVSS 6.5, EPSS 0.4605) as a direct dependency at depth 0."
-app-07,d323,lib-npm-27,1.8.3,clean,none,none,No issues detected.
-app-07,d324,lib-npm-17,3.8.2,clean,none,none,No issues detected.
-app-07,d325,ejs,3.14.11,clean,none,none,No issues detected.
-app-07,d326,lib-pypi-20,4.5.11,clean,none,none,No issues detected.
-app-07,d327,lib-maven-36,0.18.3,transitive_vuln,transitive_vulnerability,critical,"lib-maven-36@0.18.3 has CVE-2026-1093 (CVSS 9.1, EPSS 0.0444) as a buried transitive dependency at depth 1."
-app-07,d328,lib-pypi-23,0.1.0,unmaintained,unmaintained,medium,lib-pypi-23 last updated 2.1 years ago (>2y) — maintenance risk.
-app-07,d329,express,3.11.12,license_conflict,license_conflict,critical,express is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-07,d330,lib-maven-16,0.17.13,clean,none,none,No issues detected.
-app-07,d331,lib-npm-14,1.13.10,clean,none,none,No issues detected.
-app-07,d332,ejs,4.11.3,clean,none,none,No issues detected.
-app-07,d333,lib-maven-16,1.16.1,license_conflict,license_conflict,high,lib-maven-16 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-07,d334,json5,3.9.9,clean,none,none,No issues detected.
-app-07,d335,flask,4.14.0,clean,none,none,No issues detected.
-app-07,d336,lib-maven-22,2.18.9,clean,none,none,No issues detected.
-app-07,d337,lib-pypi-11,2.18.15,unmaintained,unmaintained,medium,lib-pypi-11 last updated 4.8 years ago (>2y) — maintenance risk.
-app-07,d338,lib-pypi-32,1.4.0,clean,none,none,No issues detected.
-app-07,d339,netty-handler,1.17.11,license_conflict,license_conflict,high,netty-handler is NOASSERTION in a proprietary app — undeclared license conflict.
-app-07,d340,lib-npm-17,0.12.9,transitive_vuln,transitive_vulnerability,high,"lib-npm-17@0.12.9 has CVE-2026-1094 (CVSS 7.5, EPSS 0.4758) as a buried transitive dependency at depth 1."
-app-07,d341,lib-maven-23,4.7.13,license_conflict,license_conflict,critical,lib-maven-23 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-07,d342,ws,1.8.2,clean,none,none,No issues detected.
-app-07,d343,lib-maven-30,4.13.11,transitive_vuln,transitive_vulnerability,high,"lib-maven-30@4.13.11 has CVE-2026-1095 (CVSS 8.8, EPSS 0.4466) as a buried transitive dependency at depth 1."
-app-07,d344,urllib3,4.3.4,clean,none,none,No issues detected.
-app-07,d345,lib-npm-32,0.18.1,clean,none,none,No issues detected.
-app-07,d346,lib-maven-4,1.9.8,transitive_vuln,transitive_vulnerability,medium,"lib-maven-4@1.9.8 has CVE-2026-1096 (CVSS 5.3, EPSS 0.4872) as a buried transitive dependency at depth 2."
-app-07,d347,lib-npm-32,2.10.14,clean,none,none,No issues detected.
-app-07,d348,lib-maven-30,0.6.4,clean,none,none,No issues detected.
-app-07,d349,numpy,1.3.5,license_conflict,license_conflict,critical,numpy is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-07,d350,lib-pypi-12,2.13.3,transitive_vuln,transitive_vulnerability,high,"lib-pypi-12@2.13.3 has CVE-2026-1097 (CVSS 8.1, EPSS 0.0768) as a buried transitive dependency at depth 2."
-app-08,d351,lib-pypi-2,0.9.15,clean,none,none,No issues detected.
-app-08,d352,lib-maven-22,0.0.6,vulnerable,known_vulnerability,medium,"lib-maven-22@0.0.6 has CVE-2026-1098 (CVSS 5.3, EPSS 0.3133) as a direct dependency at depth 0."
-app-08,d353,lib-maven-14,2.2.15,clean,none,none,No issues detected.
-app-08,d354,sqlalchemy,2.12.15,clean,none,none,No issues detected.
-app-08,d355,lib-pypi-18,2.2.12,vulnerable,known_vulnerability,high,"lib-pypi-18@2.2.12 has CVE-2026-1099 (CVSS 8.8, EPSS 0.4119) as a direct dependency at depth 0."
-app-08,d356,lib-maven-18,2.12.11,vulnerable,known_vulnerability,high,"lib-maven-18@2.12.11 has CVE-2026-1100 (CVSS 8.8, EPSS 0.444) as a direct dependency at depth 0."
-app-08,d357,lib-maven-18,3.1.8,unmaintained,unmaintained,medium,lib-maven-18 last updated 6.3 years ago (>2y) — maintenance risk.
-app-08,d358,lib-pypi-5,3.8.7,vulnerable,known_vulnerability,critical,"lib-pypi-5@3.8.7 has CVE-2026-1101 (CVSS 9.8, EPSS 0.1122) as a direct dependency at depth 0."
-app-08,d359,lib-maven-39,4.1.4,unmaintained,unmaintained,medium,lib-maven-39 last updated 4.9 years ago (>2y) — maintenance risk.
-app-08,d360,pyyaml,0.11.13,unmaintained,unmaintained,medium,pyyaml last updated 4.1 years ago (>2y) — maintenance risk.
-app-08,d361,lib-maven-29,4.1.12,clean,none,none,No issues detected.
-app-08,d362,lib-pypi-26,3.17.15,vulnerable,known_vulnerability,high,"lib-pypi-26@3.17.15 has CVE-2026-1102 (CVSS 8.8, EPSS 0.331) as a direct dependency at depth 0."
-app-08,d363,lib-pypi-39,1.15.9,license_conflict,license_conflict,high,lib-pypi-39 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-08,d364,requests,3.1.4,vulnerable,known_vulnerability,medium,"requests@3.1.4 has CVE-2026-1103 (CVSS 5.3, EPSS 0.3509) as a direct dependency at depth 0."
-app-08,d365,lib-maven-1,3.5.5,vulnerable,known_vulnerability,high,"lib-maven-1@3.5.5 has CVE-2026-1104 (CVSS 8.1, EPSS 0.3312) as a direct dependency at depth 0."
-app-08,d366,lib-maven-25,1.4.1,vulnerable,known_vulnerability,high,"lib-maven-25@1.4.1 has CVE-2026-1105 (CVSS 8.1, EPSS 0.0525) as a direct dependency at depth 0."
-app-08,d367,lib-pypi-1,0.13.6,license_conflict,license_conflict,critical,lib-pypi-1 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-08,d368,lib-maven-8,4.8.10,clean,none,none,No issues detected.
-app-08,d369,json5,0.12.12,clean,none,none,No issues detected.
-app-08,d370,lib-pypi-34,2.8.14,vulnerable,known_vulnerability,critical,"lib-pypi-34@2.8.14 has CVE-2026-1106 (CVSS 9.8, EPSS 0.179) as a direct dependency at depth 0."
-app-08,d371,spring-web,4.18.13,clean,none,none,No issues detected.
-app-08,d372,werkzeug,3.4.4,unmaintained,unmaintained,medium,werkzeug last updated 3.2 years ago (>2y) — maintenance risk.
-app-08,d373,pillow,0.18.3,transitive_vuln,transitive_vulnerability,medium,"pillow@0.18.3 has CVE-2026-1107 (CVSS 6.5, EPSS 0.4534) as a buried transitive dependency at depth 1."
-app-08,d374,lib-pypi-30,2.13.8,clean,none,none,No issues detected.
-app-08,d375,lib-pypi-17,4.19.15,clean,none,none,No issues detected.
-app-08,d376,lib-maven-15,2.12.4,license_conflict,license_conflict,critical,lib-maven-15 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-08,d377,lib-npm-34,0.12.10,clean,none,none,No issues detected.
-app-08,d378,lib-maven-31,0.15.8,transitive_vuln,transitive_vulnerability,high,"lib-maven-31@0.15.8 has CVE-2026-1108 (CVSS 8.1, EPSS 0.4371) as a buried transitive dependency at depth 2."
-app-08,d379,snakeyaml,2.9.9,clean,none,none,No issues detected.
-app-08,d380,lib-pypi-18,0.7.4,clean,none,none,No issues detected.
-app-08,d381,lib-pypi-6,2.8.13,clean,none,none,No issues detected.
-app-08,d382,flask,1.14.6,transitive_vuln,transitive_vulnerability,critical,"flask@1.14.6 has CVE-2026-1109 (CVSS 9.1, EPSS 0.4473) as a buried transitive dependency at depth 1."
-app-08,d383,lib-pypi-17,4.11.1,clean,none,none,No issues detected.
-app-08,d384,lib-maven-11,0.9.12,clean,none,none,No issues detected.
-app-08,d385,lib-pypi-27,4.0.5,license_conflict,license_conflict,high,lib-pypi-27 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-08,d386,lib-maven-22,0.7.1,clean,none,none,No issues detected.
-app-08,d387,minimist,2.6.8,unmaintained,unmaintained,medium,minimist last updated 4.4 years ago (>2y) — maintenance risk.
-app-08,d388,lib-pypi-11,4.12.3,clean,none,none,No issues detected.
-app-08,d389,lib-maven-32,2.15.14,transitive_vuln,transitive_vulnerability,critical,"lib-maven-32@2.15.14 has CVE-2026-1110 (CVSS 9.8, EPSS 0.4556) as a buried transitive dependency at depth 1."
-app-08,d390,lib-pypi-14,4.17.11,license_conflict,license_conflict,high,lib-pypi-14 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-08,d391,lib-maven-12,2.2.9,clean,none,none,No issues detected.
-app-08,d392,lib-npm-30,0.5.6,unmaintained,unmaintained,medium,lib-npm-30 last updated 4.8 years ago (>2y) — maintenance risk.
-app-08,d393,lib-maven-28,1.8.13,transitive_vuln,transitive_vulnerability,high,"lib-maven-28@1.8.13 has CVE-2026-1111 (CVSS 8.1, EPSS 0.1308) as a buried transitive dependency at depth 1."
-app-08,d394,snakeyaml,0.15.4,clean,none,none,No issues detected.
-app-08,d395,lib-maven-15,4.0.7,clean,none,none,No issues detected.
-app-08,d396,lib-npm-10,2.13.12,clean,none,none,No issues detected.
-app-08,d397,lib-pypi-10,2.6.14,unmaintained,unmaintained,medium,lib-pypi-10 last updated 2.6 years ago (>2y) — maintenance risk.
-app-08,d398,lib-pypi-26,4.12.3,clean,none,none,No issues detected.
-app-08,d399,lib-pypi-23,2.17.9,license_conflict,license_conflict,critical,lib-pypi-23 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-08,d400,numpy,3.2.10,clean,none,none,No issues detected.
-app-09,d401,lib-pypi-35,4.1.0,vulnerable,known_vulnerability,high,"lib-pypi-35@4.1.0 has CVE-2026-1112 (CVSS 8.8, EPSS 0.3984) as a direct dependency at depth 0."
-app-09,d402,lib-maven-11,4.15.15,vulnerable,known_vulnerability,critical,"lib-maven-11@4.15.15 has CVE-2026-1113 (CVSS 9.1, EPSS 0.4827) as a direct dependency at depth 0."
-app-09,d403,lib-maven-13,0.15.10,clean,none,none,No issues detected.
-app-09,d404,lib-maven-32,2.8.1,clean,none,none,No issues detected.
-app-09,d405,lib-pypi-22,1.17.12,vulnerable,known_vulnerability,medium,"lib-pypi-22@1.17.12 has CVE-2026-1114 (CVSS 5.3, EPSS 0.2686) as a direct dependency at depth 0."
-app-09,d406,lib-npm-35,1.2.14,clean,none,none,No issues detected.
-app-09,d407,lib-pypi-6,4.14.2,vulnerable,known_vulnerability,critical,"lib-pypi-6@4.14.2 has CVE-2026-1115 (CVSS 9.1, EPSS 0.0712) as a direct dependency at depth 0."
-app-09,d408,lib-pypi-20,3.10.3,vulnerable,known_vulnerability,medium,"lib-pypi-20@3.10.3 has CVE-2026-1116 (CVSS 6.5, EPSS 0.4257) as a direct dependency at depth 0."
-app-09,d409,lib-pypi-20,0.3.12,vulnerable,known_vulnerability,high,"lib-pypi-20@0.3.12 has CVE-2026-1117 (CVSS 7.5, EPSS 0.1253) as a direct dependency at depth 0."
-app-09,d410,lib-npm-37,0.17.0,vulnerable,known_vulnerability,high,"lib-npm-37@0.17.0 has CVE-2026-1118 (CVSS 7.5, EPSS 0.05) as a direct dependency at depth 0."
-app-09,d411,jinja2,4.19.9,clean,none,none,No issues detected.
-app-09,d412,lib-pypi-23,4.6.14,unmaintained,unmaintained,medium,lib-pypi-23 last updated 3.9 years ago (>2y) — maintenance risk.
-app-09,d413,lib-npm-19,2.1.7,clean,none,none,No issues detected.
-app-09,d414,lib-pypi-9,2.17.15,unmaintained,unmaintained,medium,lib-pypi-9 last updated 2.9 years ago (>2y) — maintenance risk.
-app-09,d415,lib-npm-25,3.3.3,license_conflict,license_conflict,critical,lib-npm-25 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d416,lib-maven-27,0.10.11,vulnerable,known_vulnerability,medium,"lib-maven-27@0.10.11 has CVE-2026-1119 (CVSS 6.5, EPSS 0.3928) as a direct dependency at depth 0."
-app-09,d417,lib-npm-6,4.16.11,clean,none,none,No issues detected.
-app-09,d418,numpy,0.5.15,unmaintained,unmaintained,medium,numpy last updated 5.9 years ago (>2y) — maintenance risk.
-app-09,d419,lib-maven-6,3.3.8,clean,none,none,No issues detected.
-app-09,d420,lib-maven-21,1.3.12,vulnerable,known_vulnerability,high,"lib-maven-21@1.3.12 has CVE-2026-1120 (CVSS 7.5, EPSS 0.2435) as a direct dependency at depth 0."
-app-09,d421,lib-maven-26,3.6.10,clean,none,none,No issues detected.
-app-09,d422,numpy,3.1.3,license_conflict,license_conflict,critical,numpy is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d423,lib-pypi-10,4.16.4,clean,none,none,No issues detected.
-app-09,d424,jackson-databind,4.1.13,unmaintained,unmaintained,medium,jackson-databind last updated 2.2 years ago (>2y) — maintenance risk.
-app-09,d425,lib-pypi-16,4.5.5,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-16@4.5.5 has CVE-2026-1121 (CVSS 5.3, EPSS 0.2895) as a buried transitive dependency at depth 1."
-app-09,d426,lib-maven-3,0.12.10,license_conflict,license_conflict,critical,lib-maven-3 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d427,lib-npm-30,3.19.7,clean,none,none,No issues detected.
-app-09,d428,lib-npm-33,2.9.14,clean,none,none,No issues detected.
-app-09,d429,lib-maven-5,1.13.9,unmaintained,unmaintained,medium,lib-maven-5 last updated 4.3 years ago (>2y) — maintenance risk.
-app-09,d430,lib-pypi-33,2.17.6,unmaintained,unmaintained,medium,lib-pypi-33 last updated 6.2 years ago (>2y) — maintenance risk.
-app-09,d431,lib-maven-24,4.9.11,clean,none,none,No issues detected.
-app-09,d432,lib-maven-4,1.16.10,transitive_vuln,transitive_vulnerability,high,"lib-maven-4@1.16.10 has CVE-2026-1122 (CVSS 8.8, EPSS 0.2511) as a buried transitive dependency at depth 2."
-app-09,d433,sqlalchemy,2.17.15,clean,none,none,No issues detected.
-app-09,d434,lib-pypi-29,2.13.0,clean,none,none,No issues detected.
-app-09,d435,netty-handler,3.4.1,license_conflict,license_conflict,critical,netty-handler is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d436,lib-maven-22,2.5.9,clean,none,none,No issues detected.
-app-09,d437,lib-maven-8,0.9.6,clean,none,none,No issues detected.
-app-09,d438,slf4j-api,2.14.3,transitive_vuln,transitive_vulnerability,medium,"slf4j-api@2.14.3 has CVE-2026-1123 (CVSS 6.5, EPSS 0.1159) as a buried transitive dependency at depth 2."
-app-09,d439,lib-maven-28,4.12.7,unmaintained,unmaintained,medium,lib-maven-28 last updated 5.8 years ago (>2y) — maintenance risk.
-app-09,d440,lib-npm-5,0.12.12,clean,none,none,No issues detected.
-app-09,d441,lib-npm-12,4.1.0,transitive_vuln,transitive_vulnerability,high,"lib-npm-12@4.1.0 has CVE-2026-1124 (CVSS 8.1, EPSS 0.4408) as a buried transitive dependency at depth 2."
-app-09,d442,lib-maven-22,4.14.7,license_conflict,license_conflict,critical,lib-maven-22 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d443,lib-pypi-32,4.6.6,clean,none,none,No issues detected.
-app-09,d444,lib-pypi-7,1.2.5,clean,none,none,No issues detected.
-app-09,d445,lib-pypi-24,0.12.1,transitive_vuln,transitive_vulnerability,critical,"lib-pypi-24@0.12.1 has CVE-2026-1125 (CVSS 9.1, EPSS 0.2583) as a buried transitive dependency at depth 1."
-app-09,d446,lib-npm-3,4.8.4,clean,none,none,No issues detected.
-app-09,d447,lib-maven-36,0.10.14,clean,none,none,No issues detected.
-app-09,d448,axios,1.10.1,clean,none,none,No issues detected.
-app-09,d449,lib-npm-9,3.18.11,license_conflict,license_conflict,critical,lib-npm-9 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-09,d450,lib-npm-13,4.7.5,clean,none,none,No issues detected.
-app-10,d451,lib-maven-29,0.16.8,vulnerable,known_vulnerability,high,"lib-maven-29@0.16.8 has CVE-2026-1126 (CVSS 7.5, EPSS 0.4793) as a direct dependency at depth 0."
-app-10,d452,lib-maven-25,1.5.5,vulnerable,known_vulnerability,high,"lib-maven-25@1.5.5 has CVE-2026-1127 (CVSS 8.1, EPSS 0.1825) as a direct dependency at depth 0."
-app-10,d453,lib-npm-24,4.3.7,clean,none,none,No issues detected.
-app-10,d454,lib-npm-38,2.3.15,clean,none,none,No issues detected.
-app-10,d455,lib-pypi-15,3.6.5,license_conflict,license_conflict,critical,lib-pypi-15 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-10,d456,lib-npm-37,0.7.1,vulnerable,known_vulnerability,high,"lib-npm-37@0.7.1 has CVE-2026-1128 (CVSS 8.8, EPSS 0.098) as a direct dependency at depth 0."
-app-10,d457,lib-maven-3,4.18.5,vulnerable,known_vulnerability,medium,"lib-maven-3@4.18.5 has CVE-2026-1129 (CVSS 6.5, EPSS 0.4978) as a direct dependency at depth 0."
-app-10,d458,lib-maven-5,4.1.4,clean,none,none,No issues detected.
-app-10,d459,moment,1.8.5,unmaintained,unmaintained,medium,moment last updated 3.5 years ago (>2y) — maintenance risk.
-app-10,d460,lib-pypi-25,3.19.0,clean,none,none,No issues detected.
-app-10,d461,lib-npm-4,0.6.14,clean,none,none,No issues detected.
-app-10,d462,lib-pypi-13,3.5.7,vulnerable,known_vulnerability,medium,"lib-pypi-13@3.5.7 has CVE-2026-1130 (CVSS 5.3, EPSS 0.2383) as a direct dependency at depth 0."
-app-10,d463,lib-npm-37,4.4.5,license_conflict,license_conflict,critical,lib-npm-37 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-10,d464,lib-pypi-23,2.5.10,vulnerable,known_vulnerability,high,"lib-pypi-23@2.5.10 has CVE-2026-1131 (CVSS 8.8, EPSS 0.1721) as a direct dependency at depth 0."
-app-10,d465,lib-pypi-9,4.18.2,license_conflict,license_conflict,critical,lib-pypi-9 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-10,d466,lib-maven-29,3.12.4,unmaintained,unmaintained,medium,lib-maven-29 last updated 5.7 years ago (>2y) — maintenance risk.
-app-10,d467,numpy,0.6.13,unmaintained,unmaintained,medium,numpy last updated 3.7 years ago (>2y) — maintenance risk.
-app-10,d468,lib-maven-9,4.3.5,clean,none,none,No issues detected.
-app-10,d469,lib-pypi-14,4.19.1,unmaintained,unmaintained,medium,lib-pypi-14 last updated 6.2 years ago (>2y) — maintenance risk.
-app-10,d470,lib-pypi-29,4.3.2,vulnerable,known_vulnerability,high,"lib-pypi-29@4.3.2 has CVE-2026-1132 (CVSS 8.1, EPSS 0.2319) as a direct dependency at depth 0."
-app-10,d471,lib-pypi-16,1.19.0,vulnerable,known_vulnerability,critical,"lib-pypi-16@1.19.0 has CVE-2026-1133 (CVSS 9.1, EPSS 0.2024) as a direct dependency at depth 0."
-app-10,d472,lib-pypi-3,4.13.11,vulnerable,known_vulnerability,medium,"lib-pypi-3@4.13.11 has CVE-2026-1134 (CVSS 6.5, EPSS 0.3552) as a direct dependency at depth 0."
-app-10,d473,lib-pypi-28,3.7.15,license_conflict,license_conflict,high,lib-pypi-28 is NOASSERTION in a proprietary app — undeclared license conflict.
-app-10,d474,lib-npm-21,4.18.3,unmaintained,unmaintained,medium,lib-npm-21 last updated 5.0 years ago (>2y) — maintenance risk.
-app-10,d475,lib-maven-5,2.15.7,clean,none,none,No issues detected.
-app-10,d476,lib-npm-4,4.17.13,clean,none,none,No issues detected.
-app-10,d477,lib-maven-19,0.0.3,clean,none,none,No issues detected.
-app-10,d478,jackson-databind,3.20.6,clean,none,none,No issues detected.
-app-10,d479,lib-npm-12,3.11.3,transitive_vuln,transitive_vulnerability,medium,"lib-npm-12@3.11.3 has CVE-2026-1135 (CVSS 6.5, EPSS 0.0478) as a buried transitive dependency at depth 2."
-app-10,d480,lib-pypi-2,4.8.8,clean,none,none,No issues detected.
-app-10,d481,lib-pypi-30,3.18.11,license_conflict,license_conflict,critical,lib-pypi-30 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
-app-10,d482,lib-npm-2,3.6.13,clean,none,none,No issues detected.
-app-10,d483,lib-maven-16,2.17.15,clean,none,none,No issues detected.
-app-10,d484,lib-npm-10,4.11.12,clean,none,none,No issues detected.
-app-10,d485,lib-maven-1,1.14.5,clean,none,none,No issues detected.
-app-10,d486,lib-maven-25,4.12.10,clean,none,none,No issues detected.
-app-10,d487,lib-maven-12,3.20.0,clean,none,none,No issues detected.
-app-10,d488,lib-maven-8,3.19.13,clean,none,none,No issues detected.
-app-10,d489,semver,2.7.11,transitive_vuln,transitive_vulnerability,medium,"semver@2.7.11 has CVE-2026-1136 (CVSS 5.3, EPSS 0.4302) as a buried transitive dependency at depth 1."
-app-10,d490,lodash,3.12.9,clean,none,none,No issues detected.
-app-10,d491,moment,1.20.15,clean,none,none,No issues detected.
-app-10,d492,spring-core,1.16.9,clean,none,none,No issues detected.
-app-10,d493,slf4j-api,4.16.7,unmaintained,unmaintained,medium,slf4j-api last updated 5.4 years ago (>2y) — maintenance risk.
-app-10,d494,lib-maven-14,0.11.7,transitive_vuln,transitive_vulnerability,critical,"lib-maven-14@0.11.7 has CVE-2026-1137 (CVSS 9.1, EPSS 0.4386) as a buried transitive dependency at depth 3."
-app-10,d495,lib-maven-11,0.8.12,transitive_vuln,transitive_vulnerability,high,"lib-maven-11@0.8.12 has CVE-2026-1138 (CVSS 7.5, EPSS 0.4024) as a buried transitive dependency at depth 1."
-app-10,d496,lib-npm-33,3.18.6,clean,none,none,No issues detected.
-app-10,d497,spring-web,0.2.9,clean,none,none,No issues detected.
-app-10,d498,lib-npm-21,2.8.7,unmaintained,unmaintained,medium,lib-npm-21 last updated 2.1 years ago (>2y) — maintenance risk.
-app-10,d499,lib-maven-20,3.12.0,license_conflict,license_conflict,critical,lib-maven-20 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
-app-10,d500,lib-maven-15,3.16.3,transitive_vuln,transitive_vulnerability,high,"lib-maven-15@3.16.3 has CVE-2026-1139 (CVSS 8.8, EPSS 0.4735) as a buried transitive dependency at depth 1."
+app-06,d299,json5,2.1.3,transitive_vuln,transitive_vulnerability,critical,"json5@2.1.3 has CVE-2026-1080 (CVSS 9.1, EPSS 0.3612) as a buried transitive dependency at depth 1."
+app-06,d300,lib-npm-19,0.5.7,transitive_vuln,transitive_vulnerability,high,"lib-npm-19@0.5.7 has CVE-2026-1081 (CVSS 8.8, EPSS 0.43) as a buried transitive dependency at depth 1."
+app-07,d301,lib-maven-6,0.18.12,vulnerable,known_vulnerability,high,"lib-maven-6@0.18.12 has CVE-2026-1082 (CVSS 8.1, EPSS 0.172) as a direct dependency at depth 0."
+app-07,d302,lib-npm-21,3.10.4,clean,none,none,No issues detected.
+app-07,d303,lib-maven-34,2.20.2,clean,none,none,No issues detected.
+app-07,d304,lib-maven-34,4.19.9,unmaintained,unmaintained,medium,lib-maven-34 last updated 5.4 years ago (>2y) — maintenance risk.
+app-07,d305,netty-handler,2.6.6,clean,none,none,No issues detected.
+app-07,d306,lib-npm-32,2.20.1,clean,none,none,No issues detected.
+app-07,d307,lib-maven-32,3.12.3,unmaintained,unmaintained,medium,lib-maven-32 last updated 4.1 years ago (>2y) — maintenance risk.
+app-07,d308,lib-maven-32,3.20.2,clean,none,none,No issues detected.
+app-07,d309,lib-pypi-28,0.11.10,clean,none,none,No issues detected.
+app-07,d310,lib-maven-4,3.18.13,vulnerable,known_vulnerability,medium,"lib-maven-4@3.18.13 has CVE-2026-1083 (CVSS 6.5, EPSS 0.382) as a direct dependency at depth 0."
+app-07,d311,lib-npm-25,4.5.15,vulnerable,known_vulnerability,critical,"lib-npm-25@4.5.15 has CVE-2026-1084 (CVSS 9.8, EPSS 0.0869) as a direct dependency at depth 0."
+app-07,d312,qs,0.18.2,vulnerable,known_vulnerability,high,"qs@0.18.2 has CVE-2026-1085 (CVSS 8.8, EPSS 0.4738) as a direct dependency at depth 0."
+app-07,d313,spring-web,2.6.1,clean,none,none,No issues detected.
+app-07,d314,ws,3.16.9,vulnerable,known_vulnerability,high,"ws@3.16.9 has CVE-2026-1086 (CVSS 7.5, EPSS 0.0451) as a direct dependency at depth 0."
+app-07,d315,lib-pypi-21,3.13.12,vulnerable,known_vulnerability,high,"lib-pypi-21@3.13.12 has CVE-2026-1087 (CVSS 8.8, EPSS 0.4589) as a direct dependency at depth 0."
+app-07,d316,urllib3,4.17.4,vulnerable,known_vulnerability,critical,"urllib3@4.17.4 has CVE-2026-1088 (CVSS 9.8, EPSS 0.1618) as a direct dependency at depth 0."
+app-07,d317,lib-npm-3,0.9.2,vulnerable,known_vulnerability,critical,"lib-npm-3@0.9.2 has CVE-2026-1089 (CVSS 9.8, EPSS 0.4803) as a direct dependency at depth 0."
+app-07,d318,lib-pypi-23,1.4.10,clean,none,none,No issues detected.
+app-07,d319,lib-npm-32,4.20.2,clean,none,none,No issues detected.
+app-07,d320,lib-npm-11,3.7.1,clean,none,none,No issues detected.
+app-07,d321,lib-maven-33,0.13.3,clean,none,none,No issues detected.
+app-07,d322,lib-pypi-9,4.19.1,vulnerable,known_vulnerability,high,"lib-pypi-9@4.19.1 has CVE-2026-1090 (CVSS 8.1, EPSS 0.0871) as a direct dependency at depth 0."
+app-07,d323,lib-maven-15,0.0.4,license_conflict,license_conflict,critical,lib-maven-15 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-07,d324,spring-core,1.15.11,unmaintained,unmaintained,medium,spring-core last updated 4.2 years ago (>2y) — maintenance risk.
+app-07,d325,lib-pypi-25,2.5.11,unmaintained,unmaintained,medium,lib-pypi-25 last updated 2.8 years ago (>2y) — maintenance risk.
+app-07,d326,lib-maven-39,0.0.10,license_conflict,license_conflict,high,lib-maven-39 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-07,d327,lib-pypi-2,2.16.2,license_conflict,license_conflict,critical,lib-pypi-2 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-07,d328,ejs,3.14.11,clean,none,none,No issues detected.
+app-07,d329,lib-pypi-20,4.5.11,clean,none,none,No issues detected.
+app-07,d330,lib-maven-36,0.18.3,clean,none,none,No issues detected.
+app-07,d331,lib-pypi-23,0.1.0,clean,none,none,No issues detected.
+app-07,d332,express,3.11.12,clean,none,none,No issues detected.
+app-07,d333,lib-maven-16,0.17.13,unmaintained,unmaintained,medium,lib-maven-16 last updated 3.9 years ago (>2y) — maintenance risk.
+app-07,d334,lib-npm-14,1.13.10,clean,none,none,No issues detected.
+app-07,d335,ejs,4.11.3,transitive_vuln,transitive_vulnerability,critical,"ejs@4.11.3 has CVE-2026-1091 (CVSS 9.1, EPSS 0.2233) as a buried transitive dependency at depth 1."
+app-07,d336,node-fetch,1.7.1,transitive_vuln,transitive_vulnerability,high,"node-fetch@1.7.1 has CVE-2026-1092 (CVSS 7.5, EPSS 0.3602) as a buried transitive dependency at depth 2."
+app-07,d337,json5,3.9.9,transitive_vuln,transitive_vulnerability,medium,"json5@3.9.9 has CVE-2026-1093 (CVSS 6.5, EPSS 0.2465) as a buried transitive dependency at depth 2."
+app-07,d338,flask,4.14.0,transitive_vuln,transitive_vulnerability,medium,"flask@4.14.0 has CVE-2026-1094 (CVSS 5.3, EPSS 0.3944) as a buried transitive dependency at depth 1."
+app-07,d339,lib-maven-22,2.18.9,unmaintained,unmaintained,medium,lib-maven-22 last updated 4.6 years ago (>2y) — maintenance risk.
+app-07,d340,lib-pypi-11,2.18.15,clean,none,none,No issues detected.
+app-07,d341,lib-pypi-32,1.4.0,clean,none,none,No issues detected.
+app-07,d342,netty-handler,1.17.11,clean,none,none,No issues detected.
+app-07,d343,lib-npm-17,0.12.9,transitive_vuln,transitive_vulnerability,high,"lib-npm-17@0.12.9 has CVE-2026-1095 (CVSS 7.5, EPSS 0.0805) as a buried transitive dependency at depth 1."
+app-07,d344,lib-maven-23,4.7.13,clean,none,none,No issues detected.
+app-07,d345,ws,1.8.2,clean,none,none,No issues detected.
+app-07,d346,lib-maven-30,4.13.11,unmaintained,unmaintained,medium,lib-maven-30 last updated 4.5 years ago (>2y) — maintenance risk.
+app-07,d347,urllib3,4.3.4,clean,none,none,No issues detected.
+app-07,d348,lib-npm-32,0.18.1,license_conflict,license_conflict,critical,lib-npm-32 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-07,d349,lib-maven-4,1.9.8,license_conflict,license_conflict,critical,lib-maven-4 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-07,d350,lib-npm-32,2.10.14,license_conflict,license_conflict,critical,lib-npm-32 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-08,d351,lib-npm-4,2.7.3,clean,none,none,No issues detected.
+app-08,d352,minimist,3.18.15,vulnerable,known_vulnerability,critical,"minimist@3.18.15 has CVE-2026-1096 (CVSS 9.8, EPSS 0.044) as a direct dependency at depth 0."
+app-08,d353,lib-maven-10,0.11.0,vulnerable,known_vulnerability,high,"lib-maven-10@0.11.0 has CVE-2026-1097 (CVSS 8.1, EPSS 0.1917) as a direct dependency at depth 0."
+app-08,d354,lib-pypi-2,0.9.15,license_conflict,license_conflict,critical,lib-pypi-2 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-08,d355,lib-maven-22,0.0.6,clean,none,none,No issues detected.
+app-08,d356,lib-maven-14,2.2.15,vulnerable,known_vulnerability,critical,"lib-maven-14@2.2.15 has CVE-2026-1098 (CVSS 9.1, EPSS 0.1131) as a direct dependency at depth 0."
+app-08,d357,sqlalchemy,2.12.15,vulnerable,known_vulnerability,high,"sqlalchemy@2.12.15 has CVE-2026-1099 (CVSS 8.1, EPSS 0.0835) as a direct dependency at depth 0."
+app-08,d358,lib-pypi-18,2.2.12,vulnerable,known_vulnerability,critical,"lib-pypi-18@2.2.12 has CVE-2026-1100 (CVSS 9.1, EPSS 0.2168) as a direct dependency at depth 0."
+app-08,d359,lib-maven-18,2.12.11,clean,none,none,No issues detected.
+app-08,d360,lib-maven-18,3.1.8,clean,none,none,No issues detected.
+app-08,d361,lib-pypi-5,3.8.7,unmaintained,unmaintained,medium,lib-pypi-5 last updated 2.2 years ago (>2y) — maintenance risk.
+app-08,d362,lib-maven-39,4.1.4,clean,none,none,No issues detected.
+app-08,d363,pyyaml,0.11.13,unmaintained,unmaintained,medium,pyyaml last updated 6.2 years ago (>2y) — maintenance risk.
+app-08,d364,lib-maven-29,4.1.12,unmaintained,unmaintained,medium,lib-maven-29 last updated 4.9 years ago (>2y) — maintenance risk.
+app-08,d365,lib-pypi-26,3.17.15,vulnerable,known_vulnerability,high,"lib-pypi-26@3.17.15 has CVE-2026-1101 (CVSS 7.5, EPSS 0.3961) as a direct dependency at depth 0."
+app-08,d366,lib-pypi-39,1.15.9,vulnerable,known_vulnerability,high,"lib-pypi-39@1.15.9 has CVE-2026-1102 (CVSS 8.8, EPSS 0.331) as a direct dependency at depth 0."
+app-08,d367,requests,3.1.4,unmaintained,unmaintained,medium,requests last updated 4.4 years ago (>2y) — maintenance risk.
+app-08,d368,lib-maven-1,3.5.5,vulnerable,known_vulnerability,medium,"lib-maven-1@3.5.5 has CVE-2026-1103 (CVSS 5.3, EPSS 0.3509) as a direct dependency at depth 0."
+app-08,d369,lib-maven-25,1.4.1,clean,none,none,No issues detected.
+app-08,d370,lib-pypi-1,0.13.6,clean,none,none,No issues detected.
+app-08,d371,lib-maven-8,4.8.10,vulnerable,known_vulnerability,high,"lib-maven-8@4.8.10 has CVE-2026-1104 (CVSS 8.8, EPSS 0.2094) as a direct dependency at depth 0."
+app-08,d372,json5,0.12.12,clean,none,none,No issues detected.
+app-08,d373,lib-npm-15,2.16.14,license_conflict,license_conflict,critical,lib-npm-15 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-08,d374,lib-pypi-26,3.3.13,clean,none,none,No issues detected.
+app-08,d375,lib-maven-8,4.18.3,transitive_vuln,transitive_vulnerability,critical,"lib-maven-8@4.18.3 has CVE-2026-1105 (CVSS 9.8, EPSS 0.179) as a buried transitive dependency at depth 1."
+app-08,d376,lib-pypi-37,0.9.11,transitive_vuln,transitive_vulnerability,high,"lib-pypi-37@0.9.11 has CVE-2026-1106 (CVSS 8.8, EPSS 0.3441) as a buried transitive dependency at depth 1."
+app-08,d377,lib-maven-38,3.20.15,clean,none,none,No issues detected.
+app-08,d378,lib-pypi-14,0.5.8,clean,none,none,No issues detected.
+app-08,d379,lib-maven-7,4.19.12,clean,none,none,No issues detected.
+app-08,d380,lib-npm-33,2.7.1,clean,none,none,No issues detected.
+app-08,d381,lib-pypi-14,2.11.0,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-14@2.11.0 has CVE-2026-1107 (CVSS 5.3, EPSS 0.0506) as a buried transitive dependency at depth 2."
+app-08,d382,lib-npm-9,2.8.15,clean,none,none,No issues detected.
+app-08,d383,lib-maven-29,1.9.14,clean,none,none,No issues detected.
+app-08,d384,lib-maven-39,3.19.2,unmaintained,unmaintained,medium,lib-maven-39 last updated 2.6 years ago (>2y) — maintenance risk.
+app-08,d385,lib-pypi-6,1.13.15,clean,none,none,No issues detected.
+app-08,d386,lib-npm-27,0.16.5,transitive_vuln,transitive_vulnerability,critical,"lib-npm-27@0.16.5 has CVE-2026-1108 (CVSS 9.8, EPSS 0.213) as a buried transitive dependency at depth 2."
+app-08,d387,lib-npm-11,4.12.4,license_conflict,license_conflict,critical,lib-npm-11 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-08,d388,lib-pypi-38,0.5.6,clean,none,none,No issues detected.
+app-08,d389,moment,1.1.14,clean,none,none,No issues detected.
+app-08,d390,lib-npm-24,1.8.11,license_conflict,license_conflict,critical,lib-npm-24 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-08,d391,lib-pypi-22,3.20.3,license_conflict,license_conflict,critical,lib-pypi-22 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-08,d392,lib-maven-32,2.15.14,transitive_vuln,transitive_vulnerability,high,"lib-maven-32@2.15.14 has CVE-2026-1109 (CVSS 8.1, EPSS 0.1359) as a buried transitive dependency at depth 1."
+app-08,d393,lib-pypi-14,4.17.11,clean,none,none,No issues detected.
+app-08,d394,lib-maven-12,2.2.9,license_conflict,license_conflict,critical,lib-maven-12 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-08,d395,lib-npm-30,0.5.6,unmaintained,unmaintained,medium,lib-npm-30 last updated 2.7 years ago (>2y) — maintenance risk.
+app-08,d396,lib-maven-28,1.8.13,clean,none,none,No issues detected.
+app-08,d397,snakeyaml,0.15.4,unmaintained,unmaintained,medium,snakeyaml last updated 5.9 years ago (>2y) — maintenance risk.
+app-08,d398,lib-maven-15,4.0.7,clean,none,none,No issues detected.
+app-08,d399,lib-npm-10,2.13.12,clean,none,none,No issues detected.
+app-08,d400,lib-pypi-10,2.6.14,clean,none,none,No issues detected.
+app-09,d401,guava,1.15.15,clean,none,none,No issues detected.
+app-09,d402,werkzeug,3.14.1,vulnerable,known_vulnerability,medium,"werkzeug@3.14.1 has CVE-2026-1110 (CVSS 5.3, EPSS 0.3092) as a direct dependency at depth 0."
+app-09,d403,semver,2.20.10,clean,none,none,No issues detected.
+app-09,d404,spring-web,4.18.7,vulnerable,known_vulnerability,medium,"spring-web@4.18.7 has CVE-2026-1111 (CVSS 5.3, EPSS 0.3033) as a direct dependency at depth 0."
+app-09,d405,lib-npm-18,4.16.3,clean,none,none,No issues detected.
+app-09,d406,lib-pypi-3,1.15.11,clean,none,none,No issues detected.
+app-09,d407,lib-npm-30,1.17.1,vulnerable,known_vulnerability,medium,"lib-npm-30@1.17.1 has CVE-2026-1112 (CVSS 6.5, EPSS 0.3734) as a direct dependency at depth 0."
+app-09,d408,spring-core,1.16.15,clean,none,none,No issues detected.
+app-09,d409,lib-pypi-19,1.2.15,unmaintained,unmaintained,medium,lib-pypi-19 last updated 5.2 years ago (>2y) — maintenance risk.
+app-09,d410,lib-npm-14,1.10.8,vulnerable,known_vulnerability,medium,"lib-npm-14@1.10.8 has CVE-2026-1113 (CVSS 5.3, EPSS 0.2686) as a direct dependency at depth 0."
+app-09,d411,minimist,4.7.12,vulnerable,known_vulnerability,medium,"minimist@4.7.12 has CVE-2026-1114 (CVSS 6.5, EPSS 0.0805) as a direct dependency at depth 0."
+app-09,d412,lib-npm-35,1.2.14,license_conflict,license_conflict,critical,lib-npm-35 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-09,d413,lib-pypi-6,4.14.2,vulnerable,known_vulnerability,critical,"lib-pypi-6@4.14.2 has CVE-2026-1115 (CVSS 9.8, EPSS 0.3223) as a direct dependency at depth 0."
+app-09,d414,lib-pypi-20,3.10.3,clean,none,none,No issues detected.
+app-09,d415,lib-pypi-20,0.3.12,clean,none,none,No issues detected.
+app-09,d416,lib-npm-37,0.17.0,vulnerable,known_vulnerability,high,"lib-npm-37@0.17.0 has CVE-2026-1116 (CVSS 7.5, EPSS 0.05) as a direct dependency at depth 0."
+app-09,d417,jinja2,4.19.9,license_conflict,license_conflict,high,jinja2 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-09,d418,lib-pypi-23,4.6.14,clean,none,none,No issues detected.
+app-09,d419,lib-npm-19,2.1.7,license_conflict,license_conflict,critical,lib-npm-19 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-09,d420,lib-pypi-9,2.17.15,vulnerable,known_vulnerability,high,"lib-pypi-9@2.17.15 has CVE-2026-1117 (CVSS 8.8, EPSS 0.4793) as a direct dependency at depth 0."
+app-09,d421,lib-npm-25,3.3.3,unmaintained,unmaintained,medium,lib-npm-25 last updated 3.3 years ago (>2y) — maintenance risk.
+app-09,d422,lib-maven-27,0.10.11,vulnerable,known_vulnerability,critical,"lib-maven-27@0.10.11 has CVE-2026-1118 (CVSS 9.8, EPSS 0.4389) as a direct dependency at depth 0."
+app-09,d423,lib-npm-6,4.16.11,transitive_vuln,transitive_vulnerability,high,"lib-npm-6@4.16.11 has CVE-2026-1119 (CVSS 8.1, EPSS 0.3228) as a buried transitive dependency at depth 1."
+app-09,d424,numpy,0.5.15,clean,none,none,No issues detected.
+app-09,d425,lib-npm-36,0.8.6,clean,none,none,No issues detected.
+app-09,d426,lib-maven-1,3.6.14,clean,none,none,No issues detected.
+app-09,d427,lib-maven-19,2.3.13,transitive_vuln,transitive_vulnerability,critical,"lib-maven-19@2.3.13 has CVE-2026-1120 (CVSS 9.1, EPSS 0.3846) as a buried transitive dependency at depth 2."
+app-09,d428,lib-maven-2,3.14.4,license_conflict,license_conflict,high,lib-maven-2 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-09,d429,jackson-databind,4.1.13,transitive_vuln,transitive_vulnerability,high,"jackson-databind@4.1.13 has CVE-2026-1121 (CVSS 8.1, EPSS 0.0669) as a buried transitive dependency at depth 1."
+app-09,d430,lib-pypi-16,4.5.5,clean,none,none,No issues detected.
+app-09,d431,lib-maven-3,0.12.10,unmaintained,unmaintained,medium,lib-maven-3 last updated 2.1 years ago (>2y) — maintenance risk.
+app-09,d432,lib-npm-30,3.19.7,license_conflict,license_conflict,critical,lib-npm-30 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-09,d433,lib-npm-33,2.9.14,clean,none,none,No issues detected.
+app-09,d434,lib-maven-5,1.13.9,transitive_vuln,transitive_vulnerability,medium,"lib-maven-5@1.13.9 has CVE-2026-1122 (CVSS 6.5, EPSS 0.368) as a buried transitive dependency at depth 2."
+app-09,d435,lib-pypi-34,1.6.6,unmaintained,unmaintained,medium,lib-pypi-34 last updated 4.8 years ago (>2y) — maintenance risk.
+app-09,d436,lib-npm-20,1.20.5,license_conflict,license_conflict,critical,lib-npm-20 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-09,d437,lib-pypi-31,2.3.11,clean,none,none,No issues detected.
+app-09,d438,lib-pypi-39,3.17.9,clean,none,none,No issues detected.
+app-09,d439,spring-web,4.3.0,clean,none,none,No issues detected.
+app-09,d440,lib-maven-8,0.1.6,clean,none,none,No issues detected.
+app-09,d441,lib-maven-12,2.8.4,unmaintained,unmaintained,medium,lib-maven-12 last updated 2.3 years ago (>2y) — maintenance risk.
+app-09,d442,lib-npm-7,1.17.1,clean,none,none,No issues detected.
+app-09,d443,lib-pypi-8,0.19.7,unmaintained,unmaintained,medium,lib-pypi-8 last updated 3.6 years ago (>2y) — maintenance risk.
+app-09,d444,lib-npm-31,1.16.9,clean,none,none,No issues detected.
+app-09,d445,lib-npm-29,3.13.10,clean,none,none,No issues detected.
+app-09,d446,node-fetch,0.8.6,clean,none,none,No issues detected.
+app-09,d447,lib-pypi-6,1.20.11,clean,none,none,No issues detected.
+app-09,d448,lib-pypi-32,4.6.6,unmaintained,unmaintained,medium,lib-pypi-32 last updated 2.5 years ago (>2y) — maintenance risk.
+app-09,d449,lib-pypi-7,1.2.5,transitive_vuln,transitive_vulnerability,high,"lib-pypi-7@1.2.5 has CVE-2026-1123 (CVSS 8.1, EPSS 0.1114) as a buried transitive dependency at depth 1."
+app-09,d450,lib-pypi-24,0.12.1,clean,none,none,No issues detected.
+app-10,d451,lib-pypi-16,4.0.4,license_conflict,license_conflict,critical,lib-pypi-16 is GPL-2.0-only in a proprietary app — viral copyleft conflict.
+app-10,d452,lib-pypi-5,1.7.2,unmaintained,unmaintained,medium,lib-pypi-5 last updated 5.5 years ago (>2y) — maintenance risk.
+app-10,d453,lib-pypi-24,2.6.4,vulnerable,known_vulnerability,high,"lib-pypi-24@2.6.4 has CVE-2026-1124 (CVSS 8.8, EPSS 0.2357) as a direct dependency at depth 0."
+app-10,d454,lib-maven-18,1.11.3,license_conflict,license_conflict,high,lib-maven-18 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-10,d455,lib-maven-29,3.10.3,clean,none,none,No issues detected.
+app-10,d456,lib-pypi-16,3.15.6,unmaintained,unmaintained,medium,lib-pypi-16 last updated 4.1 years ago (>2y) — maintenance risk.
+app-10,d457,lib-maven-12,3.0.7,vulnerable,known_vulnerability,high,"lib-maven-12@3.0.7 has CVE-2026-1125 (CVSS 8.1, EPSS 0.4896) as a direct dependency at depth 0."
+app-10,d458,express,1.18.5,vulnerable,known_vulnerability,critical,"express@1.18.5 has CVE-2026-1126 (CVSS 9.8, EPSS 0.4282) as a direct dependency at depth 0."
+app-10,d459,lib-maven-5,4.1.4,clean,none,none,No issues detected.
+app-10,d460,moment,1.8.5,vulnerable,known_vulnerability,high,"moment@1.8.5 has CVE-2026-1127 (CVSS 8.1, EPSS 0.3927) as a direct dependency at depth 0."
+app-10,d461,lib-pypi-25,3.19.0,vulnerable,known_vulnerability,medium,"lib-pypi-25@3.19.0 has CVE-2026-1128 (CVSS 5.3, EPSS 0.03) as a direct dependency at depth 0."
+app-10,d462,lib-npm-4,0.6.14,vulnerable,known_vulnerability,critical,"lib-npm-4@0.6.14 has CVE-2026-1129 (CVSS 9.1, EPSS 0.1802) as a direct dependency at depth 0."
+app-10,d463,lib-pypi-13,3.5.7,unmaintained,unmaintained,medium,lib-pypi-13 last updated 4.4 years ago (>2y) — maintenance risk.
+app-10,d464,lib-npm-37,4.4.5,clean,none,none,No issues detected.
+app-10,d465,lib-pypi-23,2.5.10,unmaintained,unmaintained,medium,lib-pypi-23 last updated 5.3 years ago (>2y) — maintenance risk.
+app-10,d466,lib-pypi-9,4.18.2,vulnerable,known_vulnerability,critical,"lib-pypi-9@4.18.2 has CVE-2026-1130 (CVSS 9.1, EPSS 0.1776) as a direct dependency at depth 0."
+app-10,d467,lib-maven-29,3.12.4,clean,none,none,No issues detected.
+app-10,d468,numpy,0.6.13,clean,none,none,No issues detected.
+app-10,d469,lib-maven-9,4.3.5,license_conflict,license_conflict,high,lib-maven-9 is NOASSERTION in a proprietary app — undeclared license conflict.
+app-10,d470,lib-pypi-14,4.19.1,vulnerable,known_vulnerability,critical,"lib-pypi-14@4.19.1 has CVE-2026-1131 (CVSS 9.1, EPSS 0.1687) as a direct dependency at depth 0."
+app-10,d471,lib-pypi-29,4.3.2,clean,none,none,No issues detected.
+app-10,d472,lib-pypi-16,1.19.0,vulnerable,known_vulnerability,medium,"lib-pypi-16@1.19.0 has CVE-2026-1132 (CVSS 6.5, EPSS 0.1584) as a direct dependency at depth 0."
+app-10,d473,lib-pypi-3,4.13.11,clean,none,none,No issues detected.
+app-10,d474,lib-pypi-28,3.7.15,transitive_vuln,transitive_vulnerability,high,"lib-pypi-28@3.7.15 has CVE-2026-1133 (CVSS 8.1, EPSS 0.4694) as a buried transitive dependency at depth 1."
+app-10,d475,lib-npm-21,4.18.3,clean,none,none,No issues detected.
+app-10,d476,lib-maven-5,2.15.7,clean,none,none,No issues detected.
+app-10,d477,lib-npm-4,4.17.13,license_conflict,license_conflict,critical,lib-npm-4 is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-10,d478,lib-maven-19,0.0.3,license_conflict,license_conflict,critical,lib-maven-19 is AGPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-10,d479,jackson-databind,3.20.6,license_conflict,license_conflict,critical,jackson-databind is GPL-3.0-only in a proprietary app — viral copyleft conflict.
+app-10,d480,lib-npm-12,3.11.3,clean,none,none,No issues detected.
+app-10,d481,lib-pypi-2,4.8.8,clean,none,none,No issues detected.
+app-10,d482,lib-pypi-30,3.18.11,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-30@3.18.11 has CVE-2026-1134 (CVSS 5.3, EPSS 0.262) as a buried transitive dependency at depth 2."
+app-10,d483,lib-npm-33,1.13.15,unmaintained,unmaintained,medium,lib-npm-33 last updated 3.0 years ago (>2y) — maintenance risk.
+app-10,d484,lib-npm-26,4.17.15,unmaintained,unmaintained,medium,lib-npm-26 last updated 4.3 years ago (>2y) — maintenance risk.
+app-10,d485,lib-npm-10,4.11.12,clean,none,none,No issues detected.
+app-10,d486,lib-maven-1,1.14.5,clean,none,none,No issues detected.
+app-10,d487,lib-maven-25,4.12.10,clean,none,none,No issues detected.
+app-10,d488,node-fetch,1.12.0,clean,none,none,No issues detected.
+app-10,d489,lib-maven-8,3.19.13,transitive_vuln,transitive_vulnerability,medium,"lib-maven-8@3.19.13 has CVE-2026-1135 (CVSS 5.3, EPSS 0.4302) as a buried transitive dependency at depth 1."
+app-10,d490,semver,2.7.11,clean,none,none,No issues detected.
+app-10,d491,lodash,3.12.9,unmaintained,unmaintained,medium,lodash last updated 4.6 years ago (>2y) — maintenance risk.
+app-10,d492,moment,1.20.15,transitive_vuln,transitive_vulnerability,medium,"moment@1.20.15 has CVE-2026-1136 (CVSS 6.5, EPSS 0.3155) as a buried transitive dependency at depth 2."
+app-10,d493,spring-core,1.16.9,clean,none,none,No issues detected.
+app-10,d494,slf4j-api,4.16.7,clean,none,none,No issues detected.
+app-10,d495,lib-maven-14,0.11.7,clean,none,none,No issues detected.
+app-10,d496,log4j-core,1.2.8,clean,none,none,No issues detected.
+app-10,d497,lib-npm-22,3.12.6,clean,none,none,No issues detected.
+app-10,d498,spring-web,0.2.9,clean,none,none,No issues detected.
+app-10,d499,lib-pypi-36,4.11.11,transitive_vuln,transitive_vulnerability,medium,"lib-pypi-36@4.11.11 has CVE-2026-1137 (CVSS 6.5, EPSS 0.2617) as a buried transitive dependency at depth 3."
+app-10,d500,lib-maven-28,4.6.14,clean,none,none,No issues detected.

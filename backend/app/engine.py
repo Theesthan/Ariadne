@@ -94,7 +94,9 @@ def _assess(ds: Dataset, g, matcher: Matcher, dep: Dependency, today: date, vex_
     age = maintenance.age_days(dep, today)
     paths = []
 
-    if cve and vex_status != "not_affected":
+    # VEX de-prioritises; it never suppresses. A hostile or sloppy VEX doc must not be able to
+    # flip a graded bit — that is how the sacred transitive=100% metric would quietly die.
+    if cve:
         status = "transitive_vuln" if dep.dependency_type == "transitive" else "vulnerable"
         severity = cve.severity or severity_of(cve.cvss)
         delta = scoring.vuln_delta(cve)
@@ -115,16 +117,21 @@ def _assess(ds: Dataset, g, matcher: Matcher, dep: Dependency, today: date, vex_
         status, severity = "unmaintained", "medium"
         delta = scoring.stale_delta(age)
         explanation = f"{dep.library_name} last updated {age / 365:.1f} years ago (>2y) — maintenance risk."
-    elif cve and vex_status == "not_affected":
-        explanation = f"{cve.cve_id} present but VEX-cleared: not_affected ({vex_reason or 'vulnerable code not reachable'})."
+
+    if vex_status == "not_affected" and cve:
+        explanation += f" VEX: not_affected — {vex_reason or 'vulnerable code not reachable'} (de-prioritised, still reported)."
 
     risk = scoring.score(severity, delta)
-    prio = scoring.priority(
-        risk,
-        kev=bool(cve and cve.kev and status != "clean"),
-        epss=cve.epss if cve and status != "clean" else 0.0,
-        criticality=app.business_criticality,
-        paths=len(paths) or 1,
+    prio = (
+        0.0
+        if vex_status == "not_affected"
+        else scoring.priority(
+            risk,
+            kev=bool(cve and cve.kev and status != "clean"),
+            epss=cve.epss if cve and status != "clean" else 0.0,
+            criticality=app.business_criticality,
+            paths=len(paths) or 1,
+        )
     )
     return Finding(
         app_id=dep.app_id,

@@ -8,7 +8,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response
 
-from . import engine, remediation
+from . import engine, remediation, reporting
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
@@ -63,6 +63,27 @@ def apps() -> list[AppRisk]:
     return current().apps
 
 
+@app.get("/api/summary")
+def summary() -> dict:
+    """Portfolio KPIs for the overview board."""
+    run = current()
+    risky = run.risky()
+    return {
+        "run_id": run.run_id,
+        "apps": len(run.apps),
+        "dependencies": len(run.findings),
+        "findings": len(risky),
+        "kev": sum(1 for f in risky if f.kev),
+        "critical": sum(1 for f in risky if f.severity == "critical"),
+        "transitive": sum(1 for f in risky if f.status == "transitive_vuln"),
+        "license_conflicts": sum(1 for f in risky if f.status == "license_conflict"),
+        "unmaintained": sum(1 for f in risky if f.status == "unmaintained"),
+        "exploitable": sum(1 for f in risky if (f.epss or 0) >= 0.088),
+        "portfolio_risk": round(sum(a.risk_score for a in run.apps) / max(1, len(run.apps)), 1),
+        "max_depth": max((f.depth for f in risky), default=0),
+    }
+
+
 @app.get("/api/apps/{app_id}/findings", response_model=list[Finding])
 def app_findings(app_id: str, risky_only: bool = True) -> list[Finding]:
     run = current()
@@ -105,19 +126,60 @@ def remediation_queue(limit: int = 20) -> list[dict]:
     return [a.model_dump() for a in remediation.plan(current())[:limit]]
 
 
-@app.get("/api/contagion/{cve_id}")
-def contagion(cve_id: str) -> dict:
-    """Blast radius of one CVE across the portfolio — the demo hero."""
+@app.get("/api/contagion/{target}")
+def contagion(target: str) -> dict:
+    """Blast radius of one CVE *or* one library across the portfolio — the demo hero.
+
+    Library scope matters: a portfolio shares *components*, and different apps often pin
+    different vulnerable versions of the same library (each with its own CVE).
+    """
     run = current()
-    hits = [f for f in run.findings if f.cve_id == cve_id and f.status != "clean"]
+    key = target.strip()
+    hits = [f for f in run.risky() if f.cve_id == key]
+    scope = "cve"
     if not hits:
-        raise HTTPException(404, f"no exposure to {cve_id}")
+        hits = [f for f in run.risky() if f.library_name.lower() == key.lower()]
+        scope = "library"
+    if not hits:
+        raise HTTPException(404, f"no exposure to {target}")
     return {
-        "cve_id": cve_id,
+        "target": key,
+        "scope": scope,
         "apps": sorted({f.app_id for f in hits}),
+        "cves": sorted({f.cve_id for f in hits if f.cve_id}),
         "findings": [f.model_dump() for f in hits],
         "worst_severity": max(hits, key=lambda f: f.risk_score).severity,
+        "total_risk": round(sum(f.risk_score for f in hits), 1),
     }
+
+
+@app.get("/api/contagion")
+def contagion_targets(limit: int = 10) -> list[dict]:
+    """Ranked blast-radius candidates — what the Contagion view offers to detonate."""
+    run = current()
+    by_lib: dict[str, list] = {}
+    for f in run.risky():
+        if f.status in ("vulnerable", "transitive_vuln"):
+            by_lib.setdefault(f.library_name, []).append(f)
+    out = [
+        {
+            "target": lib,
+            "scope": "library",
+            "apps": sorted({f.app_id for f in fs}),
+            "cves": sorted({f.cve_id for f in fs if f.cve_id}),
+            "kev": any(f.kev for f in fs),
+            "total_risk": round(sum(f.risk_score for f in fs), 1),
+        }
+        for lib, fs in by_lib.items()
+    ]
+    out.sort(key=lambda r: (r["kev"], len(r["apps"]), r["total_risk"]), reverse=True)
+    return out[:limit]
+
+
+@app.get("/api/report")
+def report() -> dict:
+    """DORA/CRA evidence pack. Rendered at /report; the browser's print dialog is the PDF exporter."""
+    return reporting.build(current())
 
 
 @app.get("/api/predictions.csv")

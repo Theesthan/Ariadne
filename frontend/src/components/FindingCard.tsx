@@ -1,0 +1,106 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { KevBadge, Pill, SeverityChip } from "@/components/Chip";
+import { STATUS_LABEL, type Finding } from "@/lib/api";
+import { gsap, reduced } from "@/lib/motion";
+
+export function FindingList({ findings }: { findings: Finding[] }) {
+  const root = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (reduced() || !root.current) return;
+    const ctx = gsap.context(() => {
+      gsap.from(".finding-card", { opacity: 0, y: 12, stagger: 0.04, duration: 0.3, ease: "power2.out" });
+    }, root);
+    return () => ctx.revert();
+  }, [findings]);
+
+  return (
+    <div ref={root} className="flex flex-col gap-2">
+      {findings.map((f) => (
+        <FindingCard key={f.dep_id} f={f} />
+      ))}
+    </div>
+  );
+}
+
+function FindingCard({ f }: { f: Finding }) {
+  const [open, setOpen] = useState(false);
+  const path = f.paths[0];
+  return (
+    <article className="finding-card panel p-3">
+      <header className="flex flex-wrap items-center gap-2">
+        <SeverityChip severity={f.severity} small />
+        {f.kev && <KevBadge />}
+        <span className="num text-sm font-medium">
+          {f.library_name}@{f.version}
+        </span>
+        <span className="text-[11px] text-muted">{STATUS_LABEL[f.status]}</span>
+        {f.cve_id && <Pill title={f.cwe ?? undefined}>{f.cve_id}</Pill>}
+        {f.cvss != null && <Pill title="CVSS 4.0 base">CVSS {f.cvss.toFixed(1)}</Pill>}
+        {f.epss != null && f.epss > 0 && (
+          <Pill title="EPSS — 30-day exploit probability (act at >= 0.088)">
+            EPSS {(f.epss * 100).toFixed(1)}%
+          </Pill>
+        )}
+        {f.status === "license_conflict" && <Pill>{f.license}</Pill>}
+        {f.staleness_days != null && f.status === "unmaintained" && (
+          <Pill>{(f.staleness_days / 365).toFixed(1)}y stale</Pill>
+        )}
+        <span className="num ml-auto text-sm text-muted">
+          risk <span className="text-text">{f.risk_score.toFixed(0)}</span>
+        </span>
+      </header>
+
+      {path && path.labels.length > 1 && (
+        <div className="num mt-2 flex flex-wrap items-center gap-1 text-[11px] text-muted">
+          <span className="uppercase tracking-wider">path</span>
+          <span className="text-text">{f.app_id}</span>
+          {path.labels.map((l, i) => (
+            <span key={i} className="flex items-center gap-1">
+              <span className="text-hairline">→</span>
+              <span className={i === path.labels.length - 1 ? "text-text" : ""}>{l}</span>
+            </span>
+          ))}
+          <span className="ml-1 rounded bg-raised px-1.5">depth {f.depth}</span>
+        </div>
+      )}
+
+      <button
+        onClick={() => setOpen((v) => !v)}
+        className="mt-2 text-[11px] uppercase tracking-wider text-muted hover:text-accent"
+        aria-expanded={open}
+      >
+        {open ? "hide" : "why it matters"}
+      </button>
+
+      {open && (
+        <div className="mt-2 border-t border-hairline pt-2 text-[13px] leading-relaxed text-muted">
+          <p>{f.explanation}</p>
+          {f.narrative && (
+            <div className="mt-2 space-y-1">
+              <p>
+                <span className="text-text">Attack chain. </span>
+                {f.narrative.attack_chain}
+              </p>
+              <p>
+                <span className="text-text">Fix. </span>
+                {f.narrative.fix}
+              </p>
+              <p className="text-[11px] text-muted/70">
+                source: {f.narrative.source} · confidence {(f.narrative.confidence * 100).toFixed(0)}%
+              </p>
+            </div>
+          )}
+          {f.fixed_version && (
+            <p className="num mt-2 text-[12px]">
+              fix → upgrade to <span className="text-clean">{f.fixed_version}</span>
+            </p>
+          )}
+          {!f.patch_available && f.cve_id && (
+            <p className="num mt-2 text-[12px] text-high">no patch available — isolate or replace</p>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}

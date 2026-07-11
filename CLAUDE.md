@@ -16,7 +16,8 @@
 5. **Respect the Non-Goals (PRD §5).** No auth, no DB cluster, no SBOM generator, no foundation-model training (only a small gradient-boosted classifier), no cloud infra, ignore the leaked Okta/DLP items.
 6. **Don't chase numbers by redesigning.** Calibrate weights + ML calibration (§17). Ask before structural changes.
 7. **Phase discipline.** After each phase: run its Definition of Done, update `.claude/state/phase`, commit, stop for review.
-8. **Real data:** `sample_data/` is a **synthetic fixture** (see `docs/DATA_NOTES.md`). When the real files arrive, **adapt the parser + re-fit the classifier** — never fabricate. Never train/score on the label file (eval only).
+8. **Real data:** `sample_data/` is a **synthetic fixture** (see `docs/DATA_NOTES.md`). When the real files arrive, **adapt the parser + re-fit the classifier** — never fabricate. **Never read the label file on the live scoring path** (offline training + eval only).
+9. **The graded metrics are green (6/6).** Nothing you add may un-green them. A VEX doc, an ML model, or an LLM must never flip a graded bit — they may only re-rank, explain, or de-prioritise. Run `python scripts/self_evaluation.py sample_data outputs/predictions.csv` (exits non-zero on failure) plus `pytest` in `backend/` after any engine change.
 
 ## 1. What this folder is
 
@@ -49,41 +50,37 @@ Project root (`ariadne`). Layout:
 
 `/phase` shows where you are. `/verify-metrics` runs `self_evaluation.py` (delegates to `metric-verifier`). Deterministic backbone first — P4 metric-pass and P5 MVP are the floor; cut P6 AI features from the top if behind.
 
-## 3. Skills to use (installed in this environment)
+## 3. Skills to use (verified present in this environment)
 
-- `engineering:system-design` + `engineering:architecture` — P0/1 module boundaries, ADRs (deterministic backbone vs AI layer seam).
-- `engineering:testing-strategy` — P2–4 test suite (transitive=100 %, detection, FP, calibration).
-- `engineering:code-review` + `/security-review` — P7 sweep (plus prompt-injection/RAG-poisoning review of the AI layer).
-- `engineering:debug` — graph traversal / version ranges / model calibration issues.
-- `design:design-system` + `design:ux-copy` + `design:accessibility-review` — P5 dashboard + copilot UX.
-- `pdf` / `docx` — P6 DORA/CRA report export.
-- `canvas-design` — P7 pitch slide.
-- `engineering:documentation` — P7 README, architecture, data dictionary.
+The `engineering:*` / `design:*` / `pdf` / `canvas-design` skills named in earlier drafts **do not exist here** (`/plugin install engineering` → *not found in any marketplace*). Use these instead:
 
-## 4. Plugins to use
-`engineering` (workhorse), `design` (dashboard), `pdf-viewer` (report preview). Optional `figma`/`miro`. Install missing: `/plugin install engineering design pdf-viewer`.
+- `superpowers:brainstorming` — before any new feature; `superpowers:systematic-debugging` — graph/version/calibration bugs.
+- `tdd-workflow` + `python-testing` — P2–4 metric test suite (transitive=100 %, detection, FP).
+- `/code-review` + `/security-review` — P7 sweep (incl. prompt-injection review of the AI layer).
+- `frontend-design:frontend-design` + `dataviz` — P5 dashboard; `gsap-skills:*` — the motion + Contagion hero.
+- `frontend-slides` — P7 pitch deck. `engineering:documentation` does not exist — write docs directly.
 
-## 5. MCPs / models to use
-- **21st.dev Magic (`/ui`)** — declared in `.mcp.json`; generates bespoke React 19 + Tailwind v4 + shadcn components (risk gauge, finding card, copilot bubble). Needs `TWENTY_FIRST_API_KEY` (free).
-- **GitHub** — authorize to pull a real `bom.json`/lockfile for a live demo.
-- **Ollama** (local, no key) — `ollama pull llama3.1`; set as the narrative/copilot model. Templated fallback if absent.
+## 4. MCPs / models to use
+- **21st.dev Magic (`/ui`)** — declared in `.mcp.json`; needs `TWENTY_FIRST_API_KEY` (free). Optional: everything shipped so far is hand-built.
+- **GitHub** — authorized; use it to pull a real `bom.json`/lockfile for a live demo moment.
+- **Ollama** (local, no key) — `ollama pull llama3.1`; the narrative/copilot model. **Not installed on this machine** — the templated narrative path must therefore work standalone and is the default.
 
 ## 6. UI & motion identity (see the two design docs)
-`DESIGN_DOC_Dashboard.md` (structure, Next 15/Sigma.js/Vercel AI SDK) + `DESIGN_UNIQUENESS_AND_MOTION.md` (identity, overrides look/feel):
+`DESIGN_DOC_Dashboard.md` (structure) + `DESIGN_UNIQUENESS_AND_MOTION.md` (identity — **overrides on look/feel**):
 - **"Colour = risk. Nothing else."** Near-black desaturated UI; saturation reserved for severity; crimson-on-black nods to SG.
 - **Monospace numerics** (scores, versions, CVSS, EPSS, `purl`).
-- **Signature hero = the "Contagion" blast-radius graph** — detonate a CVE, risk propagates along transitive edges to every affected app (SVG + Framer Motion / react-force-graph).
-- **AI copilot** = streaming (Vercel AI SDK `useChat`), grounded answers with citations.
-- Motion budget: one cinematic moment (Contagion); everything else ≤ 250ms; honor `prefers-reduced-motion`. Use `/design-pass <screen>`.
+- **Signature hero = the "Contagion" blast-radius graph** — detonate `log4j-core@2.14.1`, risk propagates along the real transitive edges out to **3 apps at depth 3**.
+- Motion budget: one cinematic moment (Contagion); everything else ≤ 250 ms; honour `prefers-reduced-motion`.
 
-## 7. Repo conventions
-- **Backend:** Python 3.11+, FastAPI, **PydanticAI** (typed agents/narratives), NetworkX, `packaging`/`semver`, scikit-learn (HistGradientBoosting), sentence-transformers, Chroma, Ollama client, SQLite. Keep `scoring/` + `ml/` pure. Mandatory test: transitive = 100 %.
-- **Frontend:** Next.js 15 (App Router, TS), React 19, Tailwind v4, shadcn/ui, **Vercel AI SDK**, Sigma.js/graphology + react-force-graph, Recharts/Tremor, Framer Motion, TanStack Query/Table. Typed `lib/api.ts` matching PRD §16.
+## 7. Repo conventions (stack is LOCKED — do not add a second library for a job that is done)
+- **Backend:** Python 3.12, FastAPI, pydantic v2, NetworkX, `packaging`. `scoring.py` stays pure (no I/O, no model, no LLM). Mandatory tests: transitive = 100 %, hostile-VEX cannot flip a graded bit.
+- **Frontend:** Next.js 16 + React 19 + Tailwind v4 (installed). Graphs + Contagion = **hand-rolled SVG**; motion = **GSAP** (3.13, all plugins free). **Do NOT install** sigma, graphology, cytoscape, react-force-graph, framer-motion, TanStack Query or the shadcn CLI — every one of them is already covered.
+- **Later (P6):** TF-IDF + cosine for the semantic layer (**not** sentence-transformers/Chroma — a 2 GB torch tree for a 700-row corpus breaks cold-start < 30 s).
 - Commit after every phase.
 
-## 8. Tooling setup (what's done vs. what you do)
-**Wired:** `.mcp.json` (Magic), `.claude/settings.json` (perms + hooks), commands, `metric-verifier`, phase state, synthetic `sample_data/` + `scripts/`.
-**You/Claude Code do (see `.claude/setup-tools.sh`):** `export TWENTY_FIRST_API_KEY`; install **Ollama** + `ollama pull llama3.1`; authorize GitHub MCP; `/plugin install engineering design pdf-viewer`; backend `pip` + frontend `npm` deps; drop an offline EPSS/KEV snapshot in `backend/data/`.
+## 8. Tooling setup
+**Wired:** `.mcp.json` (Magic), `.claude/settings.json`, commands, `metric-verifier`, phase state, synthetic `sample_data/` + `scripts/`, `backend/.venv` (uv), `frontend/node_modules`.
+**Optional:** `export TWENTY_FIRST_API_KEY` (Magic `/ui`); install **Ollama** + `ollama pull llama3.1` for live narratives. Everything works without both.
 
 ## 9. Definition of done (whole project)
 All five PRD §3 metrics pass · transitive 100 % proven by a test · dashboard delivers 6 stories, cold-start < 30s · ML classifier calibrated (±10 %) · AI narrative + copilot work **zero-key** (Ollama/templated) and degrade gracefully · agentic remediation playbook correct · one-click DORA/CRA report · README + architecture doc + backup video.

@@ -89,7 +89,7 @@ for ai,app in enumerate(applications):
     trans=[d for d in deps if d["type"]=="transitive"]
     random.shuffle(directs); random.shuffle(trans)
     assign={}
-    if ai==0:
+    if ai in (0,2,5):  # log4j-core@2.14.1 shared as a buried transitive dep across 3 apps (the Log4Shell premise)
         deep=max(trans,key=lambda d:d["depth"])
         deep["library"],deep["eco"],deep["version"]=("log4j-core","maven","2.14.1")
         assign[deep["dep_id"]]="transitive_vuln"; trans=[d for d in trans if d is not deep]
@@ -144,10 +144,10 @@ while len(vuln_db)<200:
 json.dump(applications,open(f"{OUT}/applications.json","w"),indent=2)
 json.dump(vuln_db,open(f"{OUT}/vulnerability_db.json","w"),indent=2)
 json.dump(LICENSE_RULES,open(f"{OUT}/license_rules.json","w"),indent=2)
-with open(f"{OUT}/sbom_dependencies.csv","w",newline="") as f:
+with open(f"{OUT}/sbom_dependencies.csv","w",newline="",encoding="utf-8") as f:
     w=csv.DictWriter(f,fieldnames=["app_id","dep_id","library_name","version","ecosystem",
         "purl","license","dependency_type","parent_id","depth","last_updated"]); w.writeheader(); w.writerows(dep_rows)
-with open(f"{OUT}/dependency_labels.csv","w",newline="") as f:
+with open(f"{OUT}/dependency_labels.csv","w",newline="",encoding="utf-8") as f:
     w=csv.DictWriter(f,fieldnames=["app_id","dep_id","library_name","version","risk_status",
         "risk_type","severity","explanation"]); w.writeheader(); w.writerows(label_rows)
 
@@ -155,4 +155,4 @@ d=Counter(r["risk_status"] for r in label_rows); t=len(label_rows)
 print(f"apps={len(applications)} deps={len(dep_rows)} cves={len(vuln_db)} licenses={len(LICENSE_RULES)}")
 for k in ["vulnerable","license_conflict","unmaintained","transitive_vuln","clean"]:
     print(f"  {k:16} {d[k]:3}  ({d[k]/t*100:.1f}%)")
-print("signature: log4j-core@2.14.1 / CVE-2021-44228 planted transitive in app-01")
+print("signature: log4j-core@2.14.1 / CVE-2021-44228 planted as a buried transitive dep in app-01, app-03, app-06")

@@ -1,0 +1,232 @@
+- generic [active] [ref=e1]:
+  - banner [ref=e2]:
+    - generic [ref=e3]:
+      - link "ARIADNE supply-chain risk" [ref=e4] [cursor=pointer]:
+        - /url: /
+        - generic [ref=e5]: ARIADNE
+        - generic [ref=e6]: supply-chain risk
+      - navigation [ref=e7]:
+        - link "Portfolio" [ref=e8] [cursor=pointer]:
+          - /url: /
+        - link "Contagion" [ref=e9] [cursor=pointer]:
+          - /url: /contagion
+        - link "Remediation" [ref=e10] [cursor=pointer]:
+          - /url: /remediation
+        - link "Report" [ref=e11] [cursor=pointer]:
+          - /url: /report
+      - 'generic "engine: …" [ref=e13]': connecting
+  - main [ref=e16]:
+    - generic [ref=e17]:
+      - generic [ref=e18]:
+        - generic [ref=e19]:
+          - heading "Portfolio exposure" [level=1] [ref=e20]
+          - paragraph [ref=e21]:
+            - text: 500 components across 10 applications · deepest vulnerable path
+            - generic [ref=e22]: 3 hops
+        - link "Open contagion view →" [ref=e23] [cursor=pointer]:
+          - /url: /contagion
+      - generic [ref=e24]:
+        - generic [ref=e25]:
+          - generic [ref=e26]: Portfolio risk
+          - generic [ref=e27]: "99"
+          - generic [ref=e28]: mean app score
+        - generic [ref=e29]:
+          - generic [ref=e30]: Findings
+          - generic [ref=e31]: "275"
+          - generic [ref=e32]: of 500 deps
+        - generic [ref=e33]:
+          - generic [ref=e34]: KEV
+          - generic [ref=e35]: "1"
+          - generic [ref=e36]: actively exploited
+        - generic [ref=e37]:
+          - generic [ref=e38]: EPSS ≥ 0.088
+          - generic [ref=e39]: "115"
+          - generic [ref=e40]: act-now threshold
+        - generic [ref=e41]:
+          - generic [ref=e42]: Transitive
+          - generic [ref=e43]: "50"
+          - generic [ref=e44]: buried, not in your lockfile
+        - generic [ref=e45]:
+          - generic [ref=e46]: Licence
+          - generic [ref=e47]: "60"
+          - generic [ref=e48]: copyleft in proprietary
+      - table [ref=e50]:
+        - rowgroup [ref=e51]:
+          - row [ref=e52]:
+            - columnheader "Application" [ref=e53]
+            - columnheader "Criticality" [ref=e54]
+            - columnheader "Exposure" [ref=e55]
+            - columnheader "Top finding" [ref=e56]
+            - columnheader "Risk" [ref=e57]
+        - rowgroup [ref=e58]:
+          - row [ref=e59]:
+            - cell [ref=e60]:
+              - link "payments-api app-01 · Payments Team" [ref=e61] [cursor=pointer]:
+                - /url: /apps/app-01
+                - generic [ref=e62]: payments-api
+                - generic [ref=e63]: app-01 · Payments Team
+            - cell "critical" [ref=e64]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 8 clean: 22 14 vulns · 6 licence · 8 stale" [ref=e65]':
+              - generic [ref=e66]:
+                - 'generic "vulnerable: 9" [ref=e67]'
+                - 'generic "transitive_vuln: 5" [ref=e68]'
+                - 'generic "license_conflict: 6" [ref=e69]'
+                - 'generic "unmaintained: 8" [ref=e70]'
+                - 'generic "clean: 22" [ref=e71]'
+              - generic [ref=e72]: 14 vulns · 6 licence · 8 stale
+            - cell "lib-maven-27@3.18.8" [ref=e73]
+            - cell "100" [ref=e74]
+          - row [ref=e75]:
+            - cell [ref=e76]:
+              - link "auth-service app-02 · IAM Team" [ref=e77] [cursor=pointer]:
+                - /url: /apps/app-02
+                - generic [ref=e78]: auth-service
+                - generic [ref=e79]: app-02 · IAM Team
+            - cell "critical" [ref=e80]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 8 clean: 22 14 vulns · 6 licence · 8 stale" [ref=e81]':
+              - generic [ref=e82]:
+                - 'generic "vulnerable: 9" [ref=e83]'
+                - 'generic "transitive_vuln: 5" [ref=e84]'
+                - 'generic "license_conflict: 6" [ref=e85]'
+                - 'generic "unmaintained: 8" [ref=e86]'
+                - 'generic "clean: 22" [ref=e87]'
+              - generic [ref=e88]: 14 vulns · 6 licence · 8 stale
+            - cell "lib-maven-5@3.16.10" [ref=e89]
+            - cell "100" [ref=e90]
+          - row [ref=e91]:
+            - cell [ref=e92]:
+              - link "ledger-core app-06 · Core Banking Team" [ref=e93] [cursor=pointer]:
+                - /url: /apps/app-06
+                - generic [ref=e94]: ledger-core
+                - generic [ref=e95]: app-06 · Core Banking Team
+            - cell "critical" [ref=e96]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 7 clean: 23 14 vulns · 6 licence · 7 stale" [ref=e97]':
+              - generic [ref=e98]:
+                - 'generic "vulnerable: 9" [ref=e99]'
+                - 'generic "transitive_vuln: 5" [ref=e100]'
+                - 'generic "license_conflict: 6" [ref=e101]'
+                - 'generic "unmaintained: 7" [ref=e102]'
+                - 'generic "clean: 23" [ref=e103]'
+              - generic [ref=e104]: 14 vulns · 6 licence · 7 stale
+            - cell "requests@4.11.1" [ref=e105]
+            - cell "98" [ref=e106]
+          - row [ref=e107]:
+            - cell [ref=e108]:
+              - link "fraud-engine app-10 · Risk Team" [ref=e109] [cursor=pointer]:
+                - /url: /apps/app-10
+                - generic [ref=e110]: fraud-engine
+                - generic [ref=e111]: app-10 · Risk Team
+            - cell "high" [ref=e112]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 7 clean: 23 14 vulns · 6 licence · 7 stale" [ref=e113]':
+              - generic [ref=e114]:
+                - 'generic "vulnerable: 9" [ref=e115]'
+                - 'generic "transitive_vuln: 5" [ref=e116]'
+                - 'generic "license_conflict: 6" [ref=e117]'
+                - 'generic "unmaintained: 7" [ref=e118]'
+                - 'generic "clean: 23" [ref=e119]'
+              - generic [ref=e120]: 14 vulns · 6 licence · 7 stale
+            - cell "lib-maven-14@0.11.7" [ref=e121]
+            - cell "100" [ref=e122]
+          - row [ref=e123]:
+            - cell [ref=e124]:
+              - link "kyc-onboarding app-08 · Compliance Team" [ref=e125] [cursor=pointer]:
+                - /url: /apps/app-08
+                - generic [ref=e126]: kyc-onboarding
+                - generic [ref=e127]: app-08 · Compliance Team
+            - cell "high" [ref=e128]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 7 clean: 23 14 vulns · 6 licence · 7 stale" [ref=e129]':
+              - generic [ref=e130]:
+                - 'generic "vulnerable: 9" [ref=e131]'
+                - 'generic "transitive_vuln: 5" [ref=e132]'
+                - 'generic "license_conflict: 6" [ref=e133]'
+                - 'generic "unmaintained: 7" [ref=e134]'
+                - 'generic "clean: 23" [ref=e135]'
+              - generic [ref=e136]: 14 vulns · 6 licence · 7 stale
+            - cell "flask@1.14.6" [ref=e137]
+            - cell "99" [ref=e138]
+          - row [ref=e139]:
+            - cell [ref=e140]:
+              - link "customer-portal app-03 · Digital Team" [ref=e141] [cursor=pointer]:
+                - /url: /apps/app-03
+                - generic [ref=e142]: customer-portal
+                - generic [ref=e143]: app-03 · Digital Team
+            - cell "high" [ref=e144]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 8 clean: 22 14 vulns · 6 licence · 8 stale" [ref=e145]':
+              - generic [ref=e146]:
+                - 'generic "vulnerable: 9" [ref=e147]'
+                - 'generic "transitive_vuln: 5" [ref=e148]'
+                - 'generic "license_conflict: 6" [ref=e149]'
+                - 'generic "unmaintained: 8" [ref=e150]'
+                - 'generic "clean: 22" [ref=e151]'
+              - generic [ref=e152]: 14 vulns · 6 licence · 8 stale
+            - cell "lib-maven-17@1.5.2" [ref=e153]
+            - cell "98" [ref=e154]
+          - row [ref=e155]:
+            - cell [ref=e156]:
+              - link "mobile-gateway app-04 · Mobile Team" [ref=e157] [cursor=pointer]:
+                - /url: /apps/app-04
+                - generic [ref=e158]: mobile-gateway
+                - generic [ref=e159]: app-04 · Mobile Team
+            - cell "high" [ref=e160]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 8 clean: 22 14 vulns · 6 licence · 8 stale" [ref=e161]':
+              - generic [ref=e162]:
+                - 'generic "vulnerable: 9" [ref=e163]'
+                - 'generic "transitive_vuln: 5" [ref=e164]'
+                - 'generic "license_conflict: 6" [ref=e165]'
+                - 'generic "unmaintained: 8" [ref=e166]'
+                - 'generic "clean: 22" [ref=e167]'
+              - generic [ref=e168]: 14 vulns · 6 licence · 8 stale
+            - cell "netty-handler@3.1.12" [ref=e169]
+            - cell "97" [ref=e170]
+          - row [ref=e171]:
+            - cell [ref=e172]:
+              - link "reporting-svc app-05 · Data Team" [ref=e173] [cursor=pointer]:
+                - /url: /apps/app-05
+                - generic [ref=e174]: reporting-svc
+                - generic [ref=e175]: app-05 · Data Team
+            - cell "medium" [ref=e176]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 8 clean: 22 14 vulns · 6 licence · 8 stale" [ref=e177]':
+              - generic [ref=e178]:
+                - 'generic "vulnerable: 9" [ref=e179]'
+                - 'generic "transitive_vuln: 5" [ref=e180]'
+                - 'generic "license_conflict: 6" [ref=e181]'
+                - 'generic "unmaintained: 8" [ref=e182]'
+                - 'generic "clean: 22" [ref=e183]'
+              - generic [ref=e184]: 14 vulns · 6 licence · 8 stale
+            - cell "lib-maven-6@0.19.7" [ref=e185]
+            - cell "100" [ref=e186]
+          - row [ref=e187]:
+            - cell [ref=e188]:
+              - link "notif-service app-07 · Platform Team" [ref=e189] [cursor=pointer]:
+                - /url: /apps/app-07
+                - generic [ref=e190]: notif-service
+                - generic [ref=e191]: app-07 · Platform Team
+            - cell "medium" [ref=e192]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 7 clean: 23 14 vulns · 6 licence · 7 stale" [ref=e193]':
+              - generic [ref=e194]:
+                - 'generic "vulnerable: 9" [ref=e195]'
+                - 'generic "transitive_vuln: 5" [ref=e196]'
+                - 'generic "license_conflict: 6" [ref=e197]'
+                - 'generic "unmaintained: 7" [ref=e198]'
+                - 'generic "clean: 23" [ref=e199]'
+              - generic [ref=e200]: 14 vulns · 6 licence · 7 stale
+            - cell "lib-npm-11@1.3.0" [ref=e201]
+            - cell "96" [ref=e202]
+          - row [ref=e203]:
+            - cell [ref=e204]:
+              - link "internal-tools app-09 · IT Team" [ref=e205] [cursor=pointer]:
+                - /url: /apps/app-09
+                - generic [ref=e206]: internal-tools
+                - generic [ref=e207]: app-09 · IT Team
+            - cell "low" [ref=e208]
+            - 'cell "vulnerable: 9 transitive_vuln: 5 license_conflict: 6 unmaintained: 7 clean: 23 14 vulns · 6 licence · 7 stale" [ref=e209]':
+              - generic [ref=e210]:
+                - 'generic "vulnerable: 9" [ref=e211]'
+                - 'generic "transitive_vuln: 5" [ref=e212]'
+                - 'generic "license_conflict: 6" [ref=e213]'
+                - 'generic "unmaintained: 7" [ref=e214]'
+                - 'generic "clean: 23" [ref=e215]'
+              - generic [ref=e216]: 14 vulns · 6 licence · 7 stale
+            - cell "lib-maven-11@4.15.15" [ref=e217]
+            - cell "100" [ref=e218]
+      - paragraph [ref=e219]: Ranked by app risk × business criticality. Colour is severity — nothing else.

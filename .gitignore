@@ -12,3 +12,4 @@ outputs/
 .remember/logs/
 .chroma/
 backend/data/*.sqlite3
+*.egg-info/
