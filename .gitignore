@@ -13,3 +13,5 @@ outputs/
 .chroma/
 backend/data/*.sqlite3
 *.egg-info/
+.playwright-mcp/
+fgchk/
