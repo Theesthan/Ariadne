@@ -23,9 +23,25 @@ export function FindingList({ findings }: { findings: Finding[] }) {
   );
 }
 
+const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+
 function FindingCard({ f }: { f: Finding }) {
   const [open, setOpen] = useState(false);
+  const [narrative, setNarrative] = useState(f.narrative);
   const path = f.paths[0];
+
+  // Narratives are fetched on demand: generating 275 of them up front would stall the board,
+  // and with Ollama running each one is a model call.
+  const toggle = () => {
+    setOpen((v) => !v);
+    if (!narrative) {
+      fetch(`${BASE}/api/findings/${f.dep_id}/narrative`)
+        .then((r) => r.json())
+        .then(setNarrative)
+        .catch(() => undefined);
+    }
+  };
+
   return (
     <article className="finding-card panel p-3">
       <header className="flex flex-wrap items-center gap-2">
@@ -66,7 +82,7 @@ function FindingCard({ f }: { f: Finding }) {
       )}
 
       <button
-        onClick={() => setOpen((v) => !v)}
+        onClick={toggle}
         className="mt-2 text-[11px] uppercase tracking-wider text-muted hover:text-accent"
         aria-expanded={open}
       >
@@ -75,21 +91,26 @@ function FindingCard({ f }: { f: Finding }) {
 
       {open && (
         <div className="mt-2 border-t border-hairline pt-2 text-[13px] leading-relaxed text-muted">
-          <p>{f.explanation}</p>
-          {f.narrative && (
-            <div className="mt-2 space-y-1">
+          {narrative ? (
+            <div className="space-y-1.5">
               <p>
                 <span className="text-text">Attack chain. </span>
-                {f.narrative.attack_chain}
+                {narrative.attack_chain}
+              </p>
+              <p>
+                <span className="text-text">Why it matters. </span>
+                {narrative.why_it_matters}
               </p>
               <p>
                 <span className="text-text">Fix. </span>
-                {f.narrative.fix}
+                {narrative.fix}
               </p>
               <p className="text-[11px] text-muted/70">
-                source: {f.narrative.source} · confidence {(f.narrative.confidence * 100).toFixed(0)}%
+                source: {narrative.source} · confidence {(narrative.confidence * 100).toFixed(0)}%
               </p>
             </div>
+          ) : (
+            <p>{f.explanation}</p>
           )}
           {f.fixed_version && (
             <p className="num mt-2 text-[12px]">

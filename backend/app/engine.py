@@ -62,7 +62,7 @@ def analyze(
         counts: dict[str, int] = {}
         for f in app_findings:
             counts[f.status] = counts.get(f.status, 0) + 1
-        top = max(risky, key=lambda f: f.priority, default=None)
+        top = max(risky, key=scoring.finding_order, default=None)
         apps.append(
             AppRisk(
                 app_id=app.app_id,

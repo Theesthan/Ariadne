@@ -16,6 +16,7 @@ const NAV = [
   { href: "/", label: "Portfolio" },
   { href: "/contagion", label: "Contagion" },
   { href: "/remediation", label: "Remediation" },
+  { href: "/copilot", label: "Copilot" },
   { href: "/report", label: "Report" },
 ];
 

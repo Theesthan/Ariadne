@@ -4,11 +4,11 @@ from __future__ import annotations
 import os
 from pathlib import Path as FsPath
 
-from fastapi import FastAPI, HTTPException
+from fastapi import Body, FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response
+from fastapi.responses import Response, StreamingResponse
 
-from . import engine, remediation, reporting
+from . import copilot, engine, narrative, remediation, reporting
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
@@ -35,7 +35,11 @@ def current() -> engine.Run:
 
 @app.get("/api/health")
 def health() -> dict:
-    return {"status": "ok", "model": "templated", "data": FsPath(DATA_DIR).name}
+    return {
+        "status": "ok",
+        "model": f"ollama:{narrative.MODEL}" if narrative.ollama_available() else "templated",
+        "data": FsPath(DATA_DIR).name,
+    }
 
 
 @app.post("/api/analyze")
@@ -91,7 +95,30 @@ def app_findings(app_id: str, risky_only: bool = True) -> list[Finding]:
     if found is None:
         raise HTTPException(404, f"unknown app {app_id}")
     items = [f for f in found if f.status != "clean"] if risky_only else found
-    return sorted(items, key=lambda f: f.priority, reverse=True)
+    return sorted(items, key=engine.scoring.finding_order, reverse=True)
+
+
+@app.get("/api/findings/{dep_id}/narrative")
+def finding_narrative(dep_id: str, llm: bool = True) -> dict:
+    """Grounded narrative for one finding. Never a graded number — the model may only phrase facts."""
+    run = current()
+    f = next((x for x in run.findings if x.dep_id == dep_id), None)
+    if f is None:
+        raise HTTPException(404, f"unknown dependency {dep_id}")
+    return narrative.explain(f, use_llm=llm).model_dump()
+
+
+@app.post("/api/copilot")
+def copilot_stream(question: str = Body(..., embed=True)) -> StreamingResponse:
+    """Streaming analyst Q&A, grounded in the deterministic run."""
+    run = current()
+
+    def gen():
+        for chunk in copilot.stream(run, question):
+            yield f"data: {chunk.replace(chr(10), '\\n')}\n\n"
+        yield "data: [DONE]\n\n"
+
+    return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/api/apps/{app_id}/graph")

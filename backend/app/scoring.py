@@ -58,10 +58,24 @@ def priority(finding_score: float, *, kev: bool, epss: float, criticality: Criti
 
 
 def app_risk(findings: list[Finding], criticality: Criticality) -> tuple[float, float]:
-    """(risk, priority). Worst finding dominates; breadth adds a bounded penalty."""
+    """(risk, priority) for one application. NOT a graded number — the graded score is per-dependency.
+
+    Worst-finding-dominates alone saturates: every app here carries a critical, so every app
+    scored ~100 and the ranking table said nothing. Blend the worst case with the *depth* of the
+    problem (the top-5 mean) and breadth, so the board actually discriminates.
+    """
     if not findings:
         return 0.0, 0.0
-    worst = max(f.risk_score for f in findings)
+    scores = sorted((f.risk_score for f in findings), reverse=True)
+    worst = scores[0]
+    top5 = sum(scores[:5]) / min(5, len(scores))
+    kev = sum(1 for f in findings if f.kev)
     serious = sum(1 for f in findings if f.severity in ("high", "critical"))
-    risk = clamp(worst * 0.85 + min(15.0, 1.5 * serious))
+    breadth = min(100.0, 4.0 * serious + 10.0 * kev)
+    risk = clamp(0.55 * worst + 0.30 * top5 + 0.15 * breadth)
     return risk, clamp(risk * CRITICALITY_WEIGHT[criticality])
+
+
+def finding_order(f: Finding) -> tuple:
+    """Triage order everywhere findings are listed: KEV first, then priority, then blast radius."""
+    return (f.kev, f.priority, f.cvss or 0.0, len(f.paths))

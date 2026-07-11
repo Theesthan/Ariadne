@@ -57,7 +57,9 @@ export function Contagion({ targets }: { targets: ContagionTarget[] }) {
         return;
       }
       const tl = gsap.timeline({ defaults: { ease: "power2.out" } });
-      tl.to("#epicenter", { fill: CRIT, scale: 1.5, transformOrigin: "center", yoyo: true, repeat: 1, duration: 0.25 })
+      // The fill stays crimson; only the scale pulses. (Yoyo-ing the fill snapped it back to grey.)
+      tl.to("#epicenter", { fill: CRIT, duration: 0.2 })
+        .to("#epicenter", { scale: 1.5, transformOrigin: "center", yoyo: true, repeat: 1, duration: 0.25 }, "<")
         .fromTo("#shock", { attr: { r: 0 }, opacity: 0.55 }, { attr: { r: 150 }, opacity: 0, duration: 0.9 }, "<")
         .to(".path-edge", { stroke: CRIT, drawSVG: "100%", opacity: 1, stagger: 0.1, duration: 0.45 }, "<0.1")
         .to(
