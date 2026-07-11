@@ -1,5 +1,6 @@
 import Link from "next/link";
-import { DepGraph } from "@/components/DepGraph";
+import { ObsidianGraph } from "@/components/ObsidianGraph";
+import { Reveal } from "@/components/Reveal";
 import { FindingList } from "@/components/FindingCard";
 import { DepthRings, RiskGauge } from "@/components/RiskGauge";
 import { api, type Severity } from "@/lib/api";
@@ -64,8 +65,10 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
       </section>
 
       <section>
-        <h2 className="eyebrow mb-3">Dependency paths to findings</h2>
-        <DepGraph graph={graph} />
+        <h2 className="eyebrow mb-3">Dependency graph</h2>
+        <Reveal>
+          <ObsidianGraph graph={graph} />
+        </Reveal>
       </section>
 
       <section>

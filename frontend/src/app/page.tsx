@@ -2,7 +2,7 @@
 import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ThreadHero } from "@/components/ThreadHero";
-import { countUp, gsap, reduced } from "@/lib/motion";
+import { countUp, gsap, reduced, SplitText } from "@/lib/motion";
 
 const METRICS = [
   { name: "Vulnerability detection", target: "> 85 %", result: "100.0 %" },
@@ -59,7 +59,31 @@ export default function Landing() {
           scrollTrigger: { trigger: el, start: "top 82%", once: true },
         });
       });
+      // the three pipeline cards drift at different rates while scrolling through the section
+      gsap.utils.toArray<HTMLElement>(".pipeline-card").forEach((el, i) => {
+        gsap.to(el, {
+          y: i % 2 ? -22 : 14,
+          ease: "none",
+          scrollTrigger: { trigger: el.parentElement, start: "top bottom", end: "bottom top", scrub: 1.2 },
+        });
+      });
     }, root);
+    // section headings reveal word by word — split only after Fraunces has loaded, or the
+    // line boxes are measured against the fallback serif and the mask clips wrong
+    document.fonts.ready.then(() => {
+      ctx.add(() => {
+        gsap.utils.toArray<HTMLElement>(".split-h").forEach((el) => {
+          const split = SplitText.create(el, { type: "lines,words", mask: "lines" });
+          gsap.from(split.words, {
+            yPercent: 120,
+            duration: 0.75,
+            stagger: 0.045,
+            ease: "power3.out",
+            scrollTrigger: { trigger: el, start: "top 85%", once: true },
+          });
+        });
+      });
+    });
     return () => ctx.revert();
   }, []);
 
@@ -127,7 +151,7 @@ export default function Landing() {
       {/* ——— the engine: detect / trace / fix ——— */}
       <section className="mx-auto w-full max-w-7xl px-6 py-28">
         <p className="reveal eyebrow">The engine</p>
-        <h2 className="display reveal mt-4 max-w-3xl text-4xl font-light leading-tight md:text-5xl">
+        <h2 className="display split-h mt-4 max-w-3xl text-4xl font-light leading-tight md:text-5xl">
           Deterministic to the last decimal.
         </h2>
         <p className="reveal mt-5 max-w-2xl text-[17px] leading-relaxed text-muted">
@@ -136,7 +160,7 @@ export default function Landing() {
         </p>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-3">
-          <article className="reveal panel p-7">
+          <article className="reveal pipeline-card panel p-7">
             <p className="num text-[13px] tracking-[0.2em] text-muted">01 — DETECT</p>
             <h3 className="mt-3 text-xl font-medium">Four signals, not one score</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
@@ -157,7 +181,7 @@ export default function Landing() {
             </div>
           </article>
 
-          <article className="reveal panel p-7">
+          <article className="reveal pipeline-card panel p-7">
             <p className="num text-[13px] tracking-[0.2em] text-muted">02 — TRACE</p>
             <h3 className="mt-3 text-xl font-medium">Every transitive path, proven</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
@@ -175,7 +199,7 @@ export default function Landing() {
             </div>
           </article>
 
-          <article className="reveal panel p-7">
+          <article className="reveal pipeline-card panel p-7">
             <p className="num text-[13px] tracking-[0.2em] text-muted">03 — FIX</p>
             <h3 className="mt-3 text-xl font-medium">Ranked by risk removed</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
@@ -200,7 +224,7 @@ export default function Landing() {
       <section className="border-y border-hairline/60 bg-panel/40">
         <div className="mx-auto w-full max-w-7xl px-6 py-24">
           <p className="reveal eyebrow">Judged</p>
-          <h2 className="display reveal mt-4 text-4xl font-light md:text-5xl">Six for six.</h2>
+          <h2 className="display split-h mt-4 text-4xl font-light md:text-5xl">Six for six.</h2>
           <p className="reveal mt-4 max-w-2xl text-[17px] text-muted">
             Every graded metric passes on the labelled data — reproduced by a test suite and a
             self-evaluation gate that exits non-zero on any regression.
@@ -257,7 +281,7 @@ export default function Landing() {
       {/* ——— closing ——— */}
       <section className="border-t border-hairline/60">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-8 px-6 py-24">
-          <h2 className="display reveal max-w-3xl text-4xl font-light leading-tight md:text-6xl">
+          <h2 className="display split-h max-w-3xl text-4xl font-light leading-tight md:text-6xl">
             See the whole board<span style={{ color: "var(--sev-critical)" }}>.</span>
           </h2>
           <Link
