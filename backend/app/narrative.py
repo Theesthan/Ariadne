@@ -8,10 +8,15 @@ A narrative is never a graded number. If the model returns junk, we ship the tem
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import os
+import shutil
+import subprocess
+import tempfile
 import urllib.error
 import urllib.request
+from pathlib import Path as FsPath
 
 from pydantic import BaseModel, ValidationError
 
@@ -20,6 +25,12 @@ from .models import Finding
 OLLAMA = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
 MODEL = os.environ.get("ARIADNE_MODEL", "llama3.1")
 TIMEOUT = float(os.environ.get("ARIADNE_LLM_TIMEOUT", "20"))
+
+# templated (default, instant, always right) | ollama (local) | claude (the Claude Code CLI, your subscription)
+PROVIDER = os.environ.get("ARIADNE_PROVIDER", "auto").lower()
+CLAUDE_MODEL = os.environ.get("ARIADNE_CLAUDE_MODEL", "haiku")
+CLAUDE_TIMEOUT = float(os.environ.get("ARIADNE_CLAUDE_TIMEOUT", "90"))
+CACHE = FsPath(__file__).resolve().parent.parent / "data" / "narrative_cache.json"
 
 
 class Narrative(BaseModel):
@@ -169,8 +180,82 @@ def from_ollama(f: Finding) -> Narrative | None:
         return None
 
 
-def explain(f: Finding, *, use_llm: bool = False) -> Narrative:
-    if use_llm and ollama_available():
+CLAUDE_SYSTEM = (
+    "You are a supply-chain security analyst briefing a bank's engineers. You will be given FACTS "
+    "from a deterministic scanner. Rewrite them as a briefing. Use ONLY those facts: never invent a "
+    "CVE, version, score or date, and never contradict one. If a fact is absent, say nothing about it. "
+    'Reply with JSON only, no prose around it: {"attack_chain": "...", "why_it_matters": "...", "fix": "..."} '
+    "Each field is 1-2 sentences of plain ASCII. Be concrete and specific."
+)
+
+
+def _cache() -> dict:
+    if CACHE.exists():
+        try:
+            return json.loads(CACHE.read_text(encoding="utf-8"))
+        except json.JSONDecodeError:
+            return {}
+    return {}
+
+
+def _json(text: str) -> dict:
+    """Models fence their JSON (```json ... ```) no matter how firmly you ask them not to."""
+    t = text.strip()
+    if t.startswith("```"):
+        t = t.split("\n", 1)[1] if "\n" in t else t
+        t = t.rsplit("```", 1)[0]
+    start, end = t.find("{"), t.rfind("}")
+    if start == -1 or end == -1:
+        raise ValueError("no JSON object in response")
+    return json.loads(t[start : end + 1])
+
+
+def from_claude(f: Finding) -> Narrative | None:
+    """The Claude Code CLI — the user's own subscription, no API key. Cached per finding, because
+    a narrative for a settled finding never changes and the demo reopens the same cards."""
+    from . import agent
+
+    key = hashlib.sha256(f"{f.dep_id}:{f.status}:{f.cve_id}".encode()).hexdigest()[:16]
+    cache = _cache()
+    if key in cache:
+        return Narrative(**cache[key])
+
+    base = templated(f)
+    try:
+        payload = _json(agent.raw(json.dumps(facts(f), indent=1), CLAUDE_SYSTEM, timeout=CLAUDE_TIMEOUT))
+        n = Narrative(
+            attack_chain=str(payload["attack_chain"]),
+            why_it_matters=str(payload["why_it_matters"]),
+            fix=str(payload["fix"]),
+            confidence=base.confidence,
+            source=f"claude:{CLAUDE_MODEL}",
+        )
+    except (RuntimeError, OSError, KeyError, ValueError, ValidationError, subprocess.TimeoutExpired):
+        return None
+
+    cache[key] = n.model_dump()
+    CACHE.parent.mkdir(parents=True, exist_ok=True)
+    CACHE.write_text(json.dumps(cache, indent=1), encoding="utf-8")
+    return n
+
+
+def explain(f: Finding, *, use_llm: bool = True) -> Narrative:
+    """templated → always right, instant. claude → your subscription. ollama → local.
+    Any failure anywhere falls through to the template, so a narrative always renders."""
+    if not use_llm:
+        return templated(f)
+
+    from . import agent
+
+    provider = PROVIDER
+    if provider == "auto":
+        provider = "claude" if agent.available() else ("ollama" if ollama_available() else "templated")
+
+    if provider == "claude" and agent.available():
+        n = from_claude(f)
+        if n:
+            return n
+    if provider == "ollama" and ollama_available():
         n = from_ollama(f)
         if n:
             return n

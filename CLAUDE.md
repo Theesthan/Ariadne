@@ -61,9 +61,11 @@ The `engineering:*` / `design:*` / `pdf` / `canvas-design` skills named in earli
 - `frontend-slides` — P7 pitch deck. `engineering:documentation` does not exist — write docs directly.
 
 ## 4. MCPs / models to use
-- **21st.dev Magic (`/ui`)** — declared in `.mcp.json`; needs `TWENTY_FIRST_API_KEY` (free). Optional: everything shipped so far is hand-built.
-- **GitHub** — authorized; use it to pull a real `bom.json`/lockfile for a live demo moment.
-- **Ollama** (local, no key) — `ollama pull llama3.1`; the narrative/copilot model. **Not installed on this machine** — the templated narrative path must therefore work standalone and is the default.
+- **The AI layer runs on the local Claude Code CLI** (`backend/app/agent.py`) — the user's own subscription, **no API key**. It drives `backend/mcp_server.py`, which exposes 7 read-only tools over the engine's snapshot. Provider order is `claude → ollama → templated`, and every step degrades cleanly.
+- **Cost discipline is part of the design.** A CLI call costs ~22k tokens *before* your prompt, so: empty cwd (no project context), `--system-prompt` (replaces the CLI default), `--tools ""` (drops every built-in, and stops the model burning turns on ToolSearch), haiku, and a disk cache keyed by a **content-hashed `run_id`** so it survives restarts. Run `scripts/prewarm_agent.py` before any demo.
+- **The agent may never author a number.** Its only window onto the data is the MCP tool surface, which returns the deterministic engine's own rows.
+- **21st.dev Magic (`/ui`)** — optional; everything shipped is hand-built. **GitHub** — authorized, for pulling a real `bom.json` live.
+- **Ollama** — optional local fallback; not installed on this machine.
 
 ## 6. UI & motion identity (see the two design docs)
 `DESIGN_DOC_Dashboard.md` (structure) + `DESIGN_UNIQUENESS_AND_MOTION.md` (identity — **overrides on look/feel**):

@@ -26,8 +26,29 @@ cd backend && .venv/Scripts/python -m pytest -q                        # 20 pass
 cd .. && python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
 ```
 
-Optional, for live LLM narratives instead of templated ones: install [Ollama](https://ollama.com) and
-`ollama pull llama3.1`. **Everything works without it** — the health badge just reads `templated`.
+### The AI layer — no API key, ever
+
+Ariadne picks the best brain available and degrades cleanly:
+
+| | how | when it's used |
+|---|---|---|
+| **Agent** | the local **Claude Code CLI** (your own subscription) driving Ariadne's **MCP tools** | automatically, if `claude` is on `PATH` |
+| **Ollama** | local `llama3.1`, for narratives | if the daemon is up |
+| **Grounded retrieval** | deterministic query over the findings | always available, needs no model at all |
+
+The agent is a genuine tool-caller: it decides which of the seven engine tools to call
+(`query_findings`, `contagion`, `remediation_plan`, `compliance_report`, …) and answers only from what
+they return. **It never computes a number** — it asks the deterministic engine for one.
+
+Before a demo, cache the answers so nothing is slow on stage:
+
+```bash
+python scripts/prewarm_agent.py     # ~$0.30, then every demo question answers in ~200 ms
+```
+
+Cost is engineered down hard: an empty working directory (no project context), `--system-prompt` to
+replace the CLI's default, `--tools ""` to drop every built-in, and a content-hashed `run_id` so the
+answer cache survives restarts. That took a call from **44k tokens → 22k**, and repeat questions to zero.
 
 ## The results
 
@@ -58,14 +79,16 @@ become the sole source of one.**
         │                          ◄── DETERMINISTIC · GRADED · TESTED ──►
         │                                           ↓
         └─────────────────────────► AI LAYER (advisory only)
-                                    · grounded narratives (templated | local Ollama)
-                                    · streaming copilot   (deterministic retrieval)
+                                    · tool-calling agent  (Claude CLI -> MCP -> these same facts)
+                                    · grounded narratives (claude | ollama | templated)
                                     · ML classifier       (blinded to the CVE columns)
                                     · remediation planner (typed tools do the maths)
 ```
 
 Three tests enforce it: a hostile VEX document cannot suppress a finding, the ML model cannot lower an
-established fact, and no labelled transitive vulnerability may ever be missed.
+established fact, and no labelled transitive vulnerability may ever be missed. The agent physically
+*cannot* invent a number — its only window onto the data is the MCP tool surface, which returns the
+engine's own rows.
 
 ## What's in the box
 
@@ -75,7 +98,7 @@ established fact, and no labelled transitive vulnerability may ever be missed.
 | **App detail** | radial risk gauge, dependency-depth rings, every finding with its **traced path** `app → A → B → log4j` |
 | **Contagion** | detonate a component, watch risk propagate along real transitive edges — `log4j-core` lights **3 apps at depth 3** |
 | **Remediation** | ranked by risk removed per action — *one bump clears 3 findings across 3 apps* |
-| **Copilot** | streaming, grounded Q&A; answers correctly with **no model installed** |
+| **Copilot** | a **tool-calling agent** — watch it choose `query_findings`/`contagion` and answer from the result; still answers with **no model installed** |
 | **Report** | DORA / EU-CRA control mapping + the Art. 14 24-hour reportable list; browser print = PDF |
 | **Upload** | real **CycloneDX / SPDX** SBOMs run through the identical engine |
 
@@ -90,7 +113,9 @@ and **EU CRA** Annex I §2(1) / Art. 14.
 
 ```
 backend/app/   ingestion · graph · matching · signals(EPSS/KEV/VEX) · licensing · maintenance
-               scoring(pure) · engine · remediation · reporting · narrative · copilot · ml · cyclonedx
+               scoring(pure) · engine · remediation · reporting
+               narrative · copilot · agent · snapshot · ml · cyclonedx
+backend/mcp_server.py   the 7 tools the agent is allowed to call
 backend/tests/ the metrics are the test suite
 frontend/src/  app/(portfolio · apps/[id] · contagion · remediation · copilot · report)
                components/(AppTable · RiskGauge · DepGraph · Contagion · FindingCard · Copilot · Upload)

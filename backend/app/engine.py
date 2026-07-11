@@ -6,7 +6,7 @@ Status precedence (real data can trip several signals at once; the fixture never
 from __future__ import annotations
 
 import csv
-import uuid
+import hashlib
 from datetime import date
 from pathlib import Path as FsPath
 
@@ -23,6 +23,18 @@ TODAY = date(2026, 7, 11)  # fixture "now"; override per run for real data
 
 def severity_of(cvss: float) -> Severity:
     return "critical" if cvss >= 9 else "high" if cvss >= 7 else "medium" if cvss >= 4 else "low"
+
+
+def run_id(ds: Dataset) -> str:
+    """A content hash, not a random id: the same portfolio must produce the same run_id in every
+    process. The agent's answer cache is keyed by it, so a random id would miss every time the
+    server restarted — and would silently invalidate the pre-warmed demo answers."""
+    h = hashlib.sha256()
+    for d in sorted(ds.deps, key=lambda x: x.dep_id):
+        h.update(f"{d.dep_id}|{d.purl}|{d.license}|{d.parent_id}|{d.last_updated}".encode())
+    for c in sorted(ds.cves, key=lambda x: x.cve_id):
+        h.update(f"{c.cve_id}|{c.library}|{','.join(c.affected_versions)}|{c.cvss}|{c.kev}".encode())
+    return h.hexdigest()[:12]
 
 
 class Run:
@@ -80,7 +92,7 @@ def analyze_dataset(ds: Dataset, *, today: date = TODAY, vex: dict | None = None
             )
         )
     apps.sort(key=lambda a: a.priority, reverse=True)
-    return Run(ds, findings, apps, g, uuid.uuid4().hex[:12])
+    return Run(ds, findings, apps, g, run_id(ds))
 
 
 def _assess(ds: Dataset, g, matcher: Matcher, dep: Dependency, today: date, vex_overlay: dict) -> Finding:

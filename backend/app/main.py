@@ -9,7 +9,7 @@ from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 
-from . import copilot, cyclonedx, engine, ml, narrative, remediation, reporting
+from . import agent, copilot, cyclonedx, engine, ml, narrative, remediation, reporting, snapshot
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
@@ -28,26 +28,32 @@ RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one data
 def current() -> engine.Run:
     """The latest run; analyze on first touch so the dashboard never sees an empty state."""
     if not RUNS:
-        run = engine.analyze(DATA_DIR)
-        RUNS[run.run_id] = run
-        RUNS["latest"] = run
+        _publish(engine.analyze(DATA_DIR))
     return RUNS["latest"]
+
+
+def _publish(run: engine.Run) -> engine.Run:
+    """One place where a run becomes 'current' — and where the agent's snapshot is refreshed."""
+    RUNS[run.run_id] = run
+    RUNS["latest"] = run
+    snapshot.write(run)
+    return run
 
 
 @app.get("/api/health")
 def health() -> dict:
-    return {
-        "status": "ok",
-        "model": f"ollama:{narrative.MODEL}" if narrative.ollama_available() else "templated",
-        "data": FsPath(DATA_DIR).name,
-    }
+    if agent.available():
+        model = f"agent · claude/{agent.MODEL}"
+    elif narrative.ollama_available():
+        model = f"ollama:{narrative.MODEL}"
+    else:
+        model = "grounded"
+    return {"status": "ok", "model": model, "data": FsPath(DATA_DIR).name}
 
 
 @app.post("/api/analyze")
 def analyze() -> dict:
-    run = engine.analyze(DATA_DIR)
-    RUNS[run.run_id] = run
-    RUNS["latest"] = run
+    run = _publish(engine.analyze(DATA_DIR))
     engine.write_predictions(run)
     return {
         "run_id": run.run_id,
@@ -109,17 +115,53 @@ def finding_narrative(dep_id: str, llm: bool = True) -> dict:
     return narrative.explain(f, use_llm=llm).model_dump()
 
 
+def _sse(event: dict) -> str:
+    return f"data: {json.dumps(event)}\n\n"
+
+
 @app.post("/api/copilot")
-def copilot_stream(question: str = Body(..., embed=True)) -> StreamingResponse:
-    """Streaming analyst Q&A, grounded in the deterministic run."""
+def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto", embed=True)) -> StreamingResponse:
+    """Streaming analyst Q&A.
+
+    mode=agent      → the Claude CLI tool-calling agent (your subscription; it queries the engine's
+                      MCP tools and can answer anything).
+    mode=grounded   → deterministic retrieval, instant, no model.
+    mode=auto       → agent when the CLI is available, otherwise grounded.
+    Either way the numbers come from the deterministic engine; the model never computes one.
+    """
     run = current()
+    use_agent = mode == "agent" or (mode == "auto" and agent.available())
 
     def gen():
+        if use_agent:
+            try:
+                for ev in agent.stream(question, run_id=run.run_id):
+                    yield _sse(ev)
+                return
+            except Exception as e:  # CLI missing, unauthenticated, timed out — the demo must not die
+                yield _sse({"type": "tool", "name": "fallback", "args": {"reason": str(e)[:120]}})
         for chunk in copilot.stream(run, question):
-            yield f"data: {chunk.replace(chr(10), '\\n')}\n\n"
-        yield "data: [DONE]\n\n"
+            yield _sse({"type": "text", "text": chunk})
+        yield _sse({"type": "done", "cached": False, "cost_usd": 0.0, "grounded": True})
 
     return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/api/ai/status")
+def ai_status() -> dict:
+    """Which brain is answering, and what it costs."""
+    cache = agent._load_cache()
+    return {
+        "agent": {
+            "available": agent.available(),
+            "model": agent.MODEL,
+            "tools": list(agent.TOOL_NAMES),
+            "cached_answers": len(cache),
+            "spent_usd": round(sum(v.get("cost_usd", 0.0) for v in cache.values()), 4),
+        },
+        "ollama": {"available": narrative.ollama_available(), "model": narrative.MODEL},
+        "fallback": "grounded retrieval (deterministic, no model)",
+    }
 
 
 @app.get("/api/apps/{app_id}/graph")
@@ -228,9 +270,7 @@ async def upload_sbom(file: UploadFile = File(...)) -> dict:
     run.ds.apps_by_id = {a.app_id: a for a in run.ds.apps}
     run.ds.deps_by_id = {d.dep_id: d for d in run.ds.deps}
 
-    fresh = engine.analyze_dataset(run.ds)
-    RUNS[fresh.run_id] = fresh
-    RUNS["latest"] = fresh
+    fresh = _publish(engine.analyze_dataset(run.ds))
     uploaded = [f for f in fresh.risky() if f.app_id == app_id]
     return {
         "run_id": fresh.run_id,

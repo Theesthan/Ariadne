@@ -6,8 +6,9 @@ export default function CopilotPage() {
       <header>
         <h1 className="text-xl font-semibold">Copilot</h1>
         <p className="mt-1 max-w-2xl text-[13px] text-muted">
-          Natural-language questions over the analysis. Retrieval is deterministic — the model may only
-          phrase what the engine found, never count or score it.
+          Ask anything. The agent answers by <em>calling the engine&apos;s tools</em> — you can watch which
+          ones it picks. Every number it quotes was computed by the deterministic scanner, never by the
+          model. If no model is available it falls back to deterministic retrieval and still answers.
         </p>
       </header>
       <Copilot />
