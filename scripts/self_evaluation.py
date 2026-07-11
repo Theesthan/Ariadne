@@ -26,8 +26,11 @@ def risky(dep_id):
     p = preds.get(dep_id)
     return bool(p) and str(p.get("is_risky", "0")).strip() in ("1", "true", "True")
 
-tot = Counter = {}
 def rate(hit, n): return 100.0 * hit / n if n else 0.0
+
+# The labels carry no numeric score, so the ±10% metric needs a stated reference:
+# the canonical score of the labelled severity (mirrors backend/app/scoring.py BAND).
+REFERENCE = {"none": 5.0, "low": 25.0, "medium": 50.0, "high": 75.0, "critical": 92.0}
 
 # vulnerability detection (recall over vulnerable + transitive_vuln)
 vids = [d for d, l in labels.items() if l["risk_status"] in VULN]
@@ -48,6 +51,14 @@ for d, l in labels.items():
     if p and p.get("predicted_severity"):
         sev_n += 1; sev_ok += (p["predicted_severity"].lower() == l["severity"].lower())
 sev_acc = rate(sev_ok, sev_n)
+# risk-score accuracy: |predicted - reference(severity)| <= 10 points
+score_ok = score_n = 0
+for d, l in labels.items():
+    p = preds.get(d)
+    ref = REFERENCE.get(l["severity"].lower())
+    if p and ref is not None and str(p.get("risk_score", "")).strip():
+        score_n += 1; score_ok += abs(float(p["risk_score"]) - ref) <= 10.0
+score_acc = rate(score_ok, score_n)
 
 def line(name, val, target, ok): print(f"  {name:28} {val:6.1f}%   target {target:<9} {'PASS' if ok else 'FAIL'}")
 print("Ariadne self-evaluation")
@@ -55,4 +66,5 @@ line("Vulnerability detection", vdet, ">85%", vdet > 85)
 line("Transitive resolution", tdet, "100%", tdet >= 100)
 line("License conflict detection", ldet, ">90%", ldet > 90)
 line("False positive rate", fpr, "<20%", fpr < 20)
+line("Risk-score within +/-10", score_acc, ">=90%", score_acc >= 90) if score_n else None
 if sev_n: line("Severity accuracy", sev_acc, ">=80%", sev_acc >= 80)
