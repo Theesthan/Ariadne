@@ -46,7 +46,11 @@ def analyze(
     today: date = TODAY,
     vex: dict | None = None,
 ) -> Run:
-    ds = load(data_dir)
+    return analyze_dataset(load(data_dir), today=today, vex=vex)
+
+
+def analyze_dataset(ds: Dataset, *, today: date = TODAY, vex: dict | None = None) -> Run:
+    """One scoring path for every source — the fixture, a real CycloneDX upload, whatever comes next."""
     ds.cves = signals.enrich(ds.cves)
     vex_overlay = vex if vex is not None else signals.load_vex()
     matcher = Matcher(ds)

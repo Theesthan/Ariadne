@@ -1,0 +1,18 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.5",
+  "version": 1,
+  "metadata": { "component": { "bom-ref": "root", "type": "application", "name": "trading-gateway" } },
+  "components": [
+    { "bom-ref": "c1", "type": "library", "name": "spring-web", "version": "5.3.20", "purl": "pkg:maven/spring-web@5.3.20", "licenses": [{ "license": { "id": "Apache-2.0" } }] },
+    { "bom-ref": "c2", "type": "library", "name": "spring-boot-starter-logging", "version": "2.7.0", "purl": "pkg:maven/spring-boot-starter-logging@2.7.0", "licenses": [{ "license": { "id": "Apache-2.0" } }] },
+    { "bom-ref": "c3", "type": "library", "name": "log4j-core", "version": "2.14.1", "purl": "pkg:maven/log4j-core@2.14.1", "licenses": [{ "license": { "id": "Apache-2.0" } }] },
+    { "bom-ref": "c4", "type": "library", "name": "internal-crypto", "version": "1.0.0", "purl": "pkg:maven/internal-crypto@1.0.0", "licenses": [{ "license": { "id": "AGPL-3.0-only" } }] }
+  ],
+  "dependencies": [
+    { "ref": "root", "dependsOn": ["c1", "c4"] },
+    { "ref": "c1", "dependsOn": ["c2"] },
+    { "ref": "c2", "dependsOn": ["c3"] },
+    { "ref": "c3", "dependsOn": [] }
+  ]
+}

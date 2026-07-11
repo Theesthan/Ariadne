@@ -1,14 +1,15 @@
 """FastAPI surface. Contract frozen in PRD §16 — the frontend depends on it."""
 from __future__ import annotations
 
+import json
 import os
 from pathlib import Path as FsPath
 
-from fastapi import Body, FastAPI, HTTPException
+from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 
-from . import copilot, engine, narrative, remediation, reporting
+from . import copilot, cyclonedx, engine, ml, narrative, remediation, reporting
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
@@ -201,6 +202,66 @@ def contagion_targets(limit: int = 10) -> list[dict]:
     ]
     out.sort(key=lambda r: (r["kev"], len(r["apps"]), r["total_risk"]), reverse=True)
     return out[:limit]
+
+
+@app.post("/api/upload")
+async def upload_sbom(file: UploadFile = File(...)) -> dict:
+    """Ingest a real CycloneDX/SPDX SBOM, fold it into the portfolio, and re-analyse.
+    Same graph, same matcher, same deterministic score — nothing here is fixture-specific."""
+    try:
+        doc = json.loads((await file.read()).decode("utf-8"))
+    except (UnicodeDecodeError, json.JSONDecodeError) as e:
+        raise HTTPException(400, f"not valid JSON: {e}") from e
+
+    name = FsPath(file.filename or "uploaded").stem
+    app_id = f"sbom-{name[:20]}"
+    try:
+        application, deps = cyclonedx.parse(doc, app_id, name)
+    except ValueError as e:
+        raise HTTPException(400, str(e)) from e
+    if not deps:
+        raise HTTPException(400, "SBOM contained no components")
+
+    run = current()
+    run.ds.apps = [a for a in run.ds.apps if a.app_id != app_id] + [application]
+    run.ds.deps = [d for d in run.ds.deps if d.app_id != app_id] + deps
+    run.ds.apps_by_id = {a.app_id: a for a in run.ds.apps}
+    run.ds.deps_by_id = {d.dep_id: d for d in run.ds.deps}
+
+    fresh = engine.analyze_dataset(run.ds)
+    RUNS[fresh.run_id] = fresh
+    RUNS["latest"] = fresh
+    uploaded = [f for f in fresh.risky() if f.app_id == app_id]
+    return {
+        "run_id": fresh.run_id,
+        "app_id": app_id,
+        "format": cyclonedx.detect(doc),
+        "components": len(deps),
+        "max_depth": max((d.depth for d in deps), default=0),
+        "findings": len(uploaded),
+        "kev": sum(1 for f in uploaded if f.kev),
+    }
+
+
+@app.get("/api/ml/insight")
+def ml_insight() -> dict:
+    """The classifier's held-out score, what it learned, and the components it suspects.
+    Advisory only — `predictions.csv` stays deterministic (PRD §0)."""
+    i = ml.train(current(), DATA_DIR)
+    return {
+        "trained": i.trained,
+        "holdout_accuracy": round(i.accuracy, 3),
+        "auc": round(i.auc, 3),
+        "n_train": i.n_train,
+        "n_test": i.n_test,
+        "importances": [{"feature": k, "importance": round(v, 4)} for k, v in i.importances],
+        "suspicious": i.suspicious,
+        "note": (
+            "The model is blinded to the CVE/EPSS/KEV columns on purpose — with them it would merely "
+            "relearn the backbone's lookup table. It predicts risk from structure alone (depth, licence, "
+            "staleness, breadth), so it can flag components no CVE database has heard of yet."
+        ),
+    }
 
 
 @app.get("/api/report")

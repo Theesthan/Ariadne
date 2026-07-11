@@ -93,6 +93,20 @@ def test_log4shell_money_shot(run):
     assert f.depth >= 3 and len(f.paths[0].nodes) >= 4
 
 
+def test_ml_can_never_lower_an_established_fact(run):
+    """The classifier may raise suspicion on a clean component; it may not touch a finding the
+    backbone established. PRD §0 — if a model disagrees with a fact, the fact wins."""
+    from app import ml
+
+    for f in run.risky():
+        assert ml.advise(f, model_risk=0.99) == f  # a confident model cannot move a real finding
+        assert ml.advise(f, model_risk=0.01) == f
+    clean = next(f for f in run.findings if f.status == "clean")
+    advised = ml.advise(clean, model_risk=0.95)
+    assert advised.status == "clean" and advised.risk_score == clean.risk_score
+    assert advised.priority >= clean.priority  # it may only raise attention
+
+
 def test_vex_can_never_change_a_graded_bit(run):
     """A hostile VEX doc claiming everything is not_affected must not suppress a single finding.
     VEX de-prioritises (priority → 0); it never touches status. PRD §0."""
