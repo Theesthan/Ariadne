@@ -1,10 +1,14 @@
 "use client";
-/** GSAP motion. Budget: one cinematic moment (Contagion); everything else <=250ms functional. */
+/** GSAP motion. Budget: one cinematic moment per surface (landing thread, Contagion detonate);
+ *  everything else <=250ms functional. */
 import gsap from "gsap";
 import { DrawSVGPlugin } from "gsap/DrawSVGPlugin";
 import { MotionPathPlugin } from "gsap/MotionPathPlugin";
+import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-if (typeof window !== "undefined") gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin);
+if (typeof window !== "undefined") gsap.registerPlugin(DrawSVGPlugin, MotionPathPlugin, ScrollTrigger);
+
+export { ScrollTrigger };
 
 export const reduced = () =>
   typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;

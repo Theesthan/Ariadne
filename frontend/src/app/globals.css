@@ -1,7 +1,9 @@
 @import "tailwindcss";
 
 /* Ariadne identity — "Colour is risk. Nothing else."
-   Chrome is greys on near-black. Saturation is reserved for severity. */
+   Chrome is greys on near-black. Saturation is reserved for severity.
+   Two voices: Fraunces (the myth — headlines tell the story) and Geist Mono (the instrument —
+   every number is evidence). Body text is Geist Sans. */
 :root {
   --canvas: #0a0e14;
   --panel: #111721;
@@ -33,6 +35,7 @@
   --color-clean: var(--sev-none);
   --font-mono: var(--font-geist-mono);
   --font-sans: var(--font-geist-sans);
+  --font-display: var(--font-fraunces);
 }
 
 html,
@@ -43,6 +46,12 @@ body {
 
 body {
   font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--accent) 30%, transparent);
 }
 
 .num {
@@ -50,10 +59,23 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.display {
+  font-family: var(--font-fraunces), Georgia, serif;
+  letter-spacing: -0.015em;
+}
+
 .panel {
   background: var(--panel);
   border: 1px solid var(--hairline);
-  border-radius: 10px;
+  border-radius: 12px;
+}
+
+.eyebrow {
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 12px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
 }
 
 :focus-visible {

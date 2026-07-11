@@ -15,8 +15,8 @@ export default async function Remediation() {
   return (
     <div className="flex flex-col gap-5">
       <header>
-        <h1 className="text-xl font-semibold">Remediation queue</h1>
-        <p className="mt-1 max-w-2xl text-[13px] text-muted">
+        <h1 className="display text-3xl font-light md:text-4xl">Remediation queue</h1>
+        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
           Ordered by risk removed per action — one version bump can clear findings across several applications.
           The maths is deterministic; the agent only sequences and explains it.
         </p>

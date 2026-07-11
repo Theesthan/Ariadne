@@ -43,14 +43,14 @@ function FindingCard({ f }: { f: Finding }) {
   };
 
   return (
-    <article className="finding-card panel p-3">
+    <article className="finding-card panel p-4">
       <header className="flex flex-wrap items-center gap-2">
         <SeverityChip severity={f.severity} small />
         {f.kev && <KevBadge />}
-        <span className="num text-sm font-medium">
+        <span className="num text-[15px] font-medium">
           {f.library_name}@{f.version}
         </span>
-        <span className="text-[11px] text-muted">{STATUS_LABEL[f.status]}</span>
+        <span className="text-[12.5px] text-muted">{STATUS_LABEL[f.status]}</span>
         {f.cve_id && <Pill title={f.cwe ?? undefined}>{f.cve_id}</Pill>}
         {f.cvss != null && <Pill title="CVSS 4.0 base">CVSS {f.cvss.toFixed(1)}</Pill>}
         {f.epss != null && f.epss > 0 && (
@@ -62,13 +62,13 @@ function FindingCard({ f }: { f: Finding }) {
         {f.staleness_days != null && f.status === "unmaintained" && (
           <Pill>{(f.staleness_days / 365).toFixed(1)}y stale</Pill>
         )}
-        <span className="num ml-auto text-sm text-muted">
+        <span className="num ml-auto text-[14px] text-muted">
           risk <span className="text-text">{f.risk_score.toFixed(0)}</span>
         </span>
       </header>
 
       {path && path.labels.length > 1 && (
-        <div className="num mt-2 flex flex-wrap items-center gap-1 text-[11px] text-muted">
+        <div className="num mt-2.5 flex flex-wrap items-center gap-1 text-[12.5px] text-muted">
           <span className="uppercase tracking-wider">path</span>
           <span className="text-text">{f.app_id}</span>
           {path.labels.map((l, i) => (
@@ -83,14 +83,14 @@ function FindingCard({ f }: { f: Finding }) {
 
       <button
         onClick={toggle}
-        className="mt-2 text-[11px] uppercase tracking-wider text-muted hover:text-accent"
+        className="mt-2.5 text-[12px] uppercase tracking-wider text-muted hover:text-accent"
         aria-expanded={open}
       >
         {open ? "hide" : "why it matters"}
       </button>
 
       {open && (
-        <div className="mt-2 border-t border-hairline pt-2 text-[13px] leading-relaxed text-muted">
+        <div className="mt-2.5 border-t border-hairline pt-3 text-[14.5px] leading-relaxed text-muted">
           {narrative ? (
             <div className="space-y-1.5">
               <p>

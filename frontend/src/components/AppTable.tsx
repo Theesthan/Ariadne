@@ -36,14 +36,14 @@ export function AppTable({ apps }: { apps: AppRisk[] }) {
   return (
     <div ref={root} className="panel relative overflow-hidden">
       <div className="scanline pointer-events-none absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-accent/20 to-transparent" />
-      <table className="w-full text-sm">
+      <table className="w-full text-[15px]">
         <thead>
-          <tr className="border-b border-hairline text-left text-[11px] uppercase tracking-wider text-muted">
-            <th className="px-4 py-3 font-medium">Application</th>
-            <th className="px-4 py-3 font-medium">Criticality</th>
-            <th className="px-4 py-3 font-medium">Exposure</th>
-            <th className="px-4 py-3 font-medium">Top finding</th>
-            <th className="px-4 py-3 text-right font-medium">Risk</th>
+          <tr className="border-b border-hairline text-left text-[12px] uppercase tracking-[0.14em] text-muted">
+            <th className="px-5 py-3.5 font-medium">Application</th>
+            <th className="px-5 py-3.5 font-medium">Criticality</th>
+            <th className="px-5 py-3.5 font-medium">Exposure</th>
+            <th className="px-5 py-3.5 font-medium">Top finding</th>
+            <th className="px-5 py-3.5 text-right font-medium">Risk</th>
           </tr>
         </thead>
         <tbody>
@@ -51,14 +51,14 @@ export function AppTable({ apps }: { apps: AppRisk[] }) {
             const total = Object.values(a.counts).reduce((x, y) => x + (y ?? 0), 0) || 1;
             return (
               <tr key={a.app_id} className="app-row border-b border-hairline/60 last:border-0 hover:bg-raised/60">
-                <td className="px-4 py-3">
+                <td className="px-5 py-4">
                   <Link href={`/apps/${a.app_id}`} className="hover:text-accent">
                     <div className="font-medium">{a.name}</div>
-                    <div className="num text-[11px] text-muted">{a.app_id} · {a.owner}</div>
+                    <div className="num mt-0.5 text-[12.5px] text-muted">{a.app_id} · {a.owner}</div>
                   </Link>
                 </td>
-                <td className="px-4 py-3 text-muted">{a.business_criticality}</td>
-                <td className="px-4 py-3">
+                <td className="px-5 py-4 text-muted">{a.business_criticality}</td>
+                <td className="px-5 py-4">
                   <div className="sev-bar flex h-2 w-44 overflow-hidden rounded-full bg-raised">
                     {ORDER.map((s) => {
                       const n = a.counts[s] ?? 0;
@@ -73,14 +73,14 @@ export function AppTable({ apps }: { apps: AppRisk[] }) {
                       );
                     })}
                   </div>
-                  <div className="num mt-1 text-[11px] text-muted">
+                  <div className="num mt-1.5 text-[12.5px] text-muted">
                     {(a.counts.vulnerable ?? 0) + (a.counts.transitive_vuln ?? 0)} vulns ·{" "}
                     {a.counts.license_conflict ?? 0} licence · {a.counts.unmaintained ?? 0} stale
                   </div>
                 </td>
-                <td className="num px-4 py-3 text-[12px] text-muted">{a.top_finding ?? "—"}</td>
-                <td className="px-4 py-3 text-right">
-                  <span className="num text-lg font-semibold" style={{ color: scoreColor(a.risk_score) }}>
+                <td className="num px-5 py-4 text-[13.5px] text-muted">{a.top_finding ?? "—"}</td>
+                <td className="px-5 py-4 text-right">
+                  <span className="num text-2xl font-semibold" style={{ color: scoreColor(a.risk_score) }}>
                     {a.risk_score.toFixed(0)}
                   </span>
                 </td>

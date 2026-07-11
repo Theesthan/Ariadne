@@ -30,7 +30,7 @@ export default async function ReportPage() {
     <div className="flex flex-col gap-6 print:text-black">
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-xl font-semibold">DORA / EU-CRA evidence pack</h1>
+          <h1 className="display text-3xl font-light md:text-4xl">DORA / EU-CRA evidence pack</h1>
           <p className="num mt-1 text-[12px] text-muted">
             generated {r.generated} · run {r.run_id}
           </p>

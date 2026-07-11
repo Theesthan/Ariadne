@@ -27,11 +27,11 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
     <div className="flex flex-col gap-6">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <Link href="/" className="text-[11px] uppercase tracking-wider text-muted hover:text-accent">
-            ← portfolio
+          <Link href="/dashboard" className="num text-[12px] uppercase tracking-wider text-muted hover:text-accent">
+            ← dashboard
           </Link>
-          <h1 className="mt-1 text-xl font-semibold">{app.name}</h1>
-          <p className="num mt-1 text-[12px] text-muted">
+          <h1 className="display mt-2 text-3xl font-light md:text-4xl">{app.name}</h1>
+          <p className="num mt-2 text-[13.5px] text-muted">
             {app.app_id} · {app.owner} · criticality {app.business_criticality}
           </p>
         </div>
@@ -56,20 +56,20 @@ export default async function AppDetail({ params }: { params: Promise<{ id: stri
             ] as const
           ).map(([k, v]) => (
             <div key={k}>
-              <div className="text-[10px] uppercase tracking-[0.16em] text-muted">{k}</div>
-              <div className="num mt-0.5 text-xl">{v}</div>
+              <div className="text-[11px] uppercase tracking-[0.16em] text-muted">{k}</div>
+              <div className="num mt-1 text-2xl">{v}</div>
             </div>
           ))}
         </div>
       </section>
 
       <section>
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.18em] text-muted">Dependency paths to findings</h2>
+        <h2 className="eyebrow mb-3">Dependency paths to findings</h2>
         <DepGraph graph={graph} />
       </section>
 
       <section>
-        <h2 className="mb-2 text-[11px] uppercase tracking-[0.18em] text-muted">
+        <h2 className="eyebrow mb-3">
           Findings · ranked by priority
         </h2>
         <FindingList findings={findings} />
