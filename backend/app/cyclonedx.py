@@ -58,10 +58,17 @@ def from_cyclonedx(doc: dict, app_id: str, app_name: str) -> tuple[Application, 
     for d in doc.get("dependencies") or []:
         edges[d.get("ref")] = list(d.get("dependsOn") or [])
 
-    # Depth by BFS from the root; components the graph never reaches are treated as direct.
+    # Depth by BFS from the root. Spec-1.2 exports (keycloak, dropwizard) often carry a
+    # dependency graph but no usable metadata root — then the roots are the components that
+    # are depended on by nothing: without this fallback every component looks direct (depth 0)
+    # and the transitive story silently vanishes.
+    all_targets = {t for deps in edges.values() for t in deps}
+    starts = list(edges.get(root_ref, [])) if root_ref and edges.get(root_ref) else [
+        ref for ref in edges if ref in by_ref and ref not in all_targets
+    ]
     depth: dict[str, int] = {}
     parent: dict[str, str] = {}
-    frontier = list(edges.get(root_ref, [])) if root_ref else []
+    frontier = starts
     for ref in frontier:
         depth[ref], parent[ref] = 0, app_id
     while frontier:

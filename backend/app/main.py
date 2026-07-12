@@ -256,7 +256,8 @@ async def upload_sbom(file: UploadFile = File(...)) -> dict:
         raise HTTPException(400, f"not valid JSON: {e}") from e
 
     name = FsPath(file.filename or "uploaded").stem
-    app_id = f"sbom-{name[:20]}"
+    name = name.removesuffix(".bom").removesuffix(".cdx")  # juice-shop.bom.json → juice-shop
+    app_id = f"sbom-{name[:24]}".rstrip(".-")
     try:
         application, deps = cyclonedx.parse(doc, app_id, name)
     except ValueError as e:

@@ -18,3 +18,5 @@ fgchk/
 backend/data/agent_cache.json
 backend/data/narrative_cache.json
 backend/data/latest_run.json
+backend/data/epss_snapshot.csv
+backend/data/kev_snapshot.json

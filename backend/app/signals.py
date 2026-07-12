@@ -25,6 +25,10 @@ def enrich(cves: list[CVE], data_dir: FsPath = DATA) -> list[CVE]:
     ]
 
 
+from functools import lru_cache
+
+
+@lru_cache(maxsize=4)  # the real EPSS snapshot is 347k rows — parse once per process, not per analyze
 def _load_epss(path: FsPath) -> dict[str, float]:
     if not path.exists():
         return {}
@@ -34,12 +38,13 @@ def _load_epss(path: FsPath) -> dict[str, float]:
         return {r["cve"]: float(r["epss"]) for r in csv.DictReader(fh) if r.get("cve")}
 
 
-def _load_kev(path: FsPath) -> set[str]:
+@lru_cache(maxsize=4)
+def _load_kev(path: FsPath) -> frozenset[str]:
     if not path.exists():
-        return set()
-    raw = json.loads(path.read_text())
+        return frozenset()
+    raw = json.loads(path.read_text(encoding="utf-8"))
     items = raw.get("vulnerabilities", raw) if isinstance(raw, dict) else raw
-    return {v["cveID"] if isinstance(v, dict) else v for v in items}
+    return frozenset(v["cveID"] if isinstance(v, dict) else v for v in items)
 
 
 def load_vex(data_dir: FsPath = DATA) -> dict[tuple[str, str], tuple[VexStatus, str]]:
