@@ -70,6 +70,78 @@ body {
   border-radius: 12px;
 }
 
+/* Glass — reserved for surfaces that float above the console (⌘K, boot curtain, overlays).
+   Everyday panels stay opaque: blur under dense data murders legibility and GPU. */
+.glass {
+  background: color-mix(in srgb, var(--panel) 72%, transparent);
+  backdrop-filter: blur(16px) saturate(1.15);
+  -webkit-backdrop-filter: blur(16px) saturate(1.15);
+  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(230, 237, 246, 0.06);
+}
+
+/* Spotlight cards: a cursor-following light on the border + a faint interior sheen.
+   Driven by --mx/--my (px, card-local) from one global pointermove listener in fx.ts. */
+.spot {
+  position: relative;
+  background:
+    radial-gradient(340px circle at var(--mx, -200px) var(--my, -200px), rgba(230, 237, 246, 0.045), transparent 55%),
+    var(--panel);
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  transition: transform 0.18s ease-out, border-color 0.18s ease-out;
+}
+.spot::before {
+  content: "";
+  position: absolute;
+  inset: -1px;
+  border-radius: inherit;
+  padding: 1px;
+  background: radial-gradient(
+    240px circle at var(--mx, -200px) var(--my, -200px),
+    rgba(230, 237, 246, 0.35),
+    transparent 60%
+  );
+  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease-out;
+}
+.spot:hover::before {
+  opacity: 1;
+}
+.spot:hover {
+  transform: translateY(-2px);
+}
+.spot.spot-critical::before {
+  background: radial-gradient(
+    240px circle at var(--mx, -200px) var(--my, -200px),
+    rgba(255, 59, 87, 0.45),
+    transparent 60%
+  );
+}
+
+/* Film grain: one tiled data-URI noise pass over everything. Static — motion lives elsewhere. */
+.grain::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  opacity: 0.05;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spot,
+  .spot:hover {
+    transform: none;
+  }
+}
+
 .eyebrow {
   font-family: var(--font-geist-mono), monospace;
   font-size: 12px;

@@ -17,7 +17,7 @@ type Status = { agent: { available: boolean; model: string; tools: string[]; cac
 
 /** The copilot is a tool-calling agent: it queries the engine's MCP tools and answers from what
  *  they return. Tool calls stream to the UI, so you watch it interrogate the data. */
-export function Copilot() {
+export function Copilot({ initialQuestion }: { initialQuestion?: string }) {
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
@@ -30,6 +30,16 @@ export function Copilot() {
       .then(setStatus)
       .catch(() => undefined);
   }, []);
+
+  // arriving from the command palette with a question — ask it immediately
+  const asked = useRef(false);
+  useEffect(() => {
+    if (initialQuestion && !asked.current) {
+      asked.current = true;
+      ask(initialQuestion);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialQuestion]);
 
   function patch(fn: (t: Turn) => Turn) {
     setTurns((ts) => {

@@ -50,7 +50,7 @@ export function AppTable({ apps }: { apps: AppRisk[] }) {
           {apps.map((a) => {
             const total = Object.values(a.counts).reduce((x, y) => x + (y ?? 0), 0) || 1;
             return (
-              <tr key={a.app_id} className="app-row border-b border-hairline/60 last:border-0 hover:bg-raised/60">
+              <tr key={a.app_id} data-cursor="TRACE" className="app-row border-b border-hairline/60 last:border-0 hover:bg-raised/60">
                 <td className="px-5 py-4">
                   <Link href={`/apps/${a.app_id}`} className="hover:text-accent">
                     <div className="font-medium">{a.name}</div>

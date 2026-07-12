@@ -24,7 +24,7 @@ export default async function Remediation() {
 
       <ol className="flex flex-col gap-2">
         {actions.map((a, i) => (
-          <li key={`${a.kind}-${a.library}-${i}`} className="panel flex flex-wrap items-center gap-3 p-3">
+          <li key={`${a.kind}-${a.library}-${i}`} className="spot flex flex-wrap items-center gap-3 p-4" data-cursor="FIX">
             <span className="num w-6 text-center text-sm text-muted">{i + 1}</span>
             <div className="min-w-[280px] flex-1">
               <div className="text-sm">{a.action}</div>

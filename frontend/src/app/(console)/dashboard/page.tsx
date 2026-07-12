@@ -31,7 +31,7 @@ async function fetchSummary(): Promise<Summary> {
 
 function Kpi({ label, value, hint, tone }: { label: string; value: string | number; hint?: string; tone?: string }) {
   return (
-    <div className="panel h-full px-5 py-4">
+    <div className="spot h-full px-5 py-4">
       <div className="text-[11px] uppercase tracking-[0.18em] text-muted">{label}</div>
       <div className="num mt-1.5 text-3xl font-semibold" style={tone ? { color: tone } : undefined}>
         {value}
@@ -61,7 +61,7 @@ export default async function Portfolio() {
     <div className="flex flex-col gap-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <p className="eyebrow">Console</p>
+          <p className="eyebrow scramble">Console</p>
           <h1 className="display mt-2 text-3xl font-light md:text-4xl">Portfolio exposure</h1>
           <p className="mt-2 text-[15px] text-muted">
             {s.dependencies} components across {s.apps} applications · deepest vulnerable path{" "}
@@ -111,7 +111,7 @@ export default async function Portfolio() {
             <Reveal delay={0.15}>
               <Link
                 href="/remediation"
-                className="panel group flex flex-wrap items-center gap-5 px-6 py-5 transition-colors hover:border-accent/70"
+                className="spot spot-critical group flex flex-wrap items-center gap-5 px-6 py-5" data-cursor="FIX"
               >
                 <div className="min-w-[240px] flex-1">
                   <p className="text-[11px] uppercase tracking-[0.18em] text-muted">Next best action</p>
@@ -137,7 +137,7 @@ export default async function Portfolio() {
       </section>
 
       <section>
-        <h2 className="eyebrow mb-3">Applications · ranked by risk × criticality</h2>
+        <h2 className="eyebrow scramble mb-3">Applications · ranked by risk × criticality</h2>
         <AppTable apps={apps} />
         <p className="mt-3 text-[13px] text-muted">Colour is severity — nothing else. Click a row to trace its graph.</p>
       </section>

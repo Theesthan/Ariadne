@@ -266,7 +266,7 @@ export default function Landing() {
             <Link
               key={c.href + c.title}
               href={c.href}
-              className="reveal panel group p-6 transition-colors hover:border-accent/70"
+              className="reveal spot group p-6"
             >
               <h3 className="text-lg font-medium group-hover:text-text">{c.title}</h3>
               <p className="mt-2.5 text-[14px] leading-relaxed text-muted">{c.copy}</p>

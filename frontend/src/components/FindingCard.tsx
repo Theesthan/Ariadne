@@ -43,11 +43,11 @@ function FindingCard({ f }: { f: Finding }) {
   };
 
   return (
-    <article className="finding-card panel p-4">
+    <article className={`finding-card spot p-4 ${f.severity === "critical" ? "spot-critical" : ""}`}>
       <header className="flex flex-wrap items-center gap-2">
         <SeverityChip severity={f.severity} small />
         {f.kev && <KevBadge />}
-        <span className="num text-[15px] font-medium">
+        <span className="num scramble text-[15px] font-medium">
           {f.library_name}@{f.version}
         </span>
         <span className="text-[12.5px] text-muted">{STATUS_LABEL[f.status]}</span>

@@ -1,6 +1,11 @@
 import { Copilot } from "@/components/Copilot";
 
-export default function CopilotPage() {
+export default async function CopilotPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ q?: string }>;
+}) {
+  const { q } = await searchParams;
   return (
     <div className="flex flex-col gap-5">
       <header>
@@ -11,7 +16,7 @@ export default function CopilotPage() {
           model. If no model is available it falls back to deterministic retrieval and still answers.
         </p>
       </header>
-      <Copilot />
+      <Copilot initialQuestion={q} />
     </div>
   );
 }
