@@ -19,6 +19,63 @@ from .models import Finding
 STOP = {"the", "a", "an", "is", "are", "what", "which", "how", "do", "i", "we", "my", "our", "to", "in", "on", "of",
         "and", "or", "for", "should", "first", "me", "show", "tell", "about", "that", "this", "it", "any", "most"}
 
+PAGES = {
+    "/dashboard": ("dashboard", "console", "portfolio", "overview", "home"),
+    "/contagion": ("contagion", "blast", "detonate", "graph view"),
+    "/remediation": ("remediation", "fixes", "queue", "patch list"),
+    "/report": ("report", "compliance", "dora", "cra", "audit", "export", "pdf"),
+}
+
+NAV_VERBS = ("go to", "take me", "open", "navigate", "show me", "bring up", "jump to", "switch to")
+
+
+def detect_action(run: Run, question: str) -> dict | None:
+    """Deterministic UI intents — the agent can *do* things, not just answer.
+    Navigation and detonation never need a model; they need to be instant."""
+    q = question.lower().strip()
+    wants_nav = any(v in q for v in NAV_VERBS) or q.startswith(("detonate", "trace", "upload"))
+
+    # detonate <component> — straight into the contagion view with the wave armed
+    m = re.search(r"detonate\s+([a-z0-9@._-]+)", q)
+    if m:
+        lib = m.group(1).split("@")[0]
+        hit = next((f for f in run.risky() if lib in f.library_name.lower()), None)
+        if hit:
+            return {
+                "action": "navigate",
+                "href": f"/contagion?target={hit.library_name}",
+                "say": f"Detonating {hit.library_name} — opening the contagion board.",
+            }
+
+    # trace / open a specific application
+    for app in run.ds.apps:
+        if app.name.lower() in q or app.app_id.lower() in q:
+            if wants_nav or "trace" in q:
+                return {
+                    "action": "navigate",
+                    "href": f"/apps/{app.app_id}",
+                    "say": f"Opening {app.name} — findings and the dependency graph.",
+                }
+
+    # a named vulnerable component + navigation intent → contagion
+    if wants_nav or "blast" in q:
+        for f in run.risky():
+            if f.status in ("vulnerable", "transitive_vuln") and f.library_name.lower() in q:
+                return {
+                    "action": "navigate",
+                    "href": f"/contagion?target={f.library_name}",
+                    "say": f"Opening the blast radius of {f.library_name}.",
+                }
+
+    if wants_nav:
+        for href, words in PAGES.items():
+            if any(w in q for w in words):
+                return {"action": "navigate", "href": href, "say": f"Taking you to {href.lstrip('/')}."}
+
+    if "upload" in q and ("sbom" in q or "bom" in q or "file" in q):
+        return {"action": "navigate", "href": "/dashboard", "say": "Upload lives on the dashboard — opening it."}
+    return None
+
 
 def tokens(text: str) -> set[str]:
     return {t for t in re.findall(r"[a-z0-9][a-z0-9._-]+", text.lower()) if t not in STOP}

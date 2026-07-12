@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Fraunces, Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 import { CommandK } from "@/components/CommandK";
+import { CopilotDock } from "@/components/CopilotDock";
 import { HealthBadge } from "@/components/HealthBadge";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
@@ -23,7 +24,6 @@ const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/contagion", label: "Contagion" },
   { href: "/remediation", label: "Remediation" },
-  { href: "/copilot", label: "Copilot" },
   { href: "/report", label: "Report" },
 ];
 
@@ -56,6 +56,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         </header>
         <main className="flex-1">{children}</main>
         <CommandK />
+        <CopilotDock />
       </body>
     </html>
   );

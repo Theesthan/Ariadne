@@ -20,9 +20,9 @@ const CAPABILITIES = [
     copy: "Detonate a CVE and watch risk propagate along real transitive edges to every exposed application.",
   },
   {
-    href: "/copilot",
+    href: "ask:What should I patch first and why?",
     title: "Copilot",
-    copy: "A tool-calling analyst on a local Claude subscription. It queries the engine — it never invents a number.",
+    copy: "A tool-calling agent on a local Claude subscription — it answers from the engine and navigates the console for you.",
   },
   {
     href: "/report",
@@ -265,7 +265,13 @@ export default function Landing() {
           {CAPABILITIES.map((c) => (
             <Link
               key={c.href + c.title}
-              href={c.href}
+              href={c.href.startsWith("ask:") ? "/dashboard" : c.href}
+              onClick={(e) => {
+                if (c.href.startsWith("ask:")) {
+                  e.preventDefault();
+                  window.dispatchEvent(new CustomEvent("ariadne-ask", { detail: c.href.slice(4) }));
+                }
+              }}
               className="reveal spot group p-6"
             >
               <h3 className="text-lg font-medium group-hover:text-text">{c.title}</h3>

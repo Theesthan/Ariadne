@@ -142,6 +142,32 @@ body {
   }
 }
 
+/* Scrollbars: hairline instruments, not chrome. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--raised) transparent;
+}
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--raised);
+  border-radius: 999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--hairline);
+}
+
+/* Scroll containers whose content continues: fade the cut edge instead of showing a hard clip. */
+.fade-y {
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%);
+  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%);
+}
+
 .eyebrow {
   font-family: var(--font-geist-mono), monospace;
   font-size: 12px;

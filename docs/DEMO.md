@@ -48,7 +48,7 @@ not-affected de-prioritises it, which is how you get false positives under 20 %.
 
 ### 1:30 — **Contagion** (the hero — hold here)
 
-Navigate to **Contagion**, `log4j-core` is already selected. Hit **Detonate**.
+Navigate to **Contagion** — the whole estate is on the board, `log4j-core` pre-selected and detonated. Hit **Detonate again** for the live wave.
 
 Epicentre ignites, shockwave, risk draws itself out along the real transitive edges, each app flares.
 
@@ -63,7 +63,7 @@ Epicentre ignites, shockwave, risk draws itself out along the real transitive ed
 > "One version bump of log4j-core clears three findings across three applications. That's the ranking:
 > risk removed per action, not a wall of tickets."
 
-### 2:10 — Copilot (the agent)
+### 2:10 — The dock (the agent)
 
 Ask the pre-cached *"We are shipping payments-api to a client next week. What blocks us legally?"* —
 it lands instantly, naming the AGPL and GPL components and the KEV item on the CRA 24-hour list.

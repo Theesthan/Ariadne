@@ -39,6 +39,7 @@ export function PortfolioContagion({ targets, initialTarget }: { targets: Contag
   const canvas = useRef<HTMLCanvasElement>(null);
   const first = initialTarget && targets.some((t) => t.target === initialTarget) ? initialTarget : targets[0]?.target ?? "";
   const [selected, setSelected] = useState<string>(first);
+  const [railQuery, setRailQuery] = useState("");
   const [detail, setDetail] = useState<ContagionDetail | null>(null);
   const [stats, setStats] = useState({ apps: 0, risk: 0, depth: 0 });
   const fire = useRef<(target: string) => void>(() => {});
@@ -341,35 +342,88 @@ export function PortfolioContagion({ targets, initialTarget }: { targets: Contag
   }, [detail]);
 
   const current = targets.find((t) => t.target === selected);
+  const maxApps = Math.max(...targets.map((t) => t.apps.length), 1);
+  const q = railQuery.trim().toLowerCase();
+  const visible = q
+    ? targets.filter((t) => t.target.toLowerCase().includes(q) || t.cves.some((c) => c.toLowerCase().includes(q)))
+    : targets;
+  const kevTargets = visible.filter((t) => t.kev);
+  const restTargets = visible.filter((t) => !t.kev);
+
+  const Row = ({ t }: { t: ContagionTarget }) => (
+    <button
+      onClick={() => setSelected(t.target)}
+      data-cursor="DETONATE"
+      className={`group w-full px-4 py-2.5 text-left transition-colors hover:bg-raised/70 ${
+        t.target === selected ? "bg-raised/90" : ""
+      }`}
+    >
+      <div className="flex items-baseline gap-2">
+        <span className={`num flex-1 truncate text-[13.5px] ${t.target === selected ? "text-text" : ""}`}>
+          {t.target}
+        </span>
+        <span className="num text-[11.5px] text-muted/80">
+          {t.apps.length} app{t.apps.length > 1 ? "s" : ""}
+        </span>
+      </div>
+      {/* blast bar: reach across the estate at a glance */}
+      <div className="mt-1.5 flex items-center gap-2">
+        <div className="h-[3px] flex-1 overflow-hidden rounded-full bg-raised">
+          <div
+            className="h-full rounded-full transition-all duration-300"
+            style={{
+              width: `${(t.apps.length / maxApps) * 100}%`,
+              background: t.kev || t.target === selected ? CRIMSON : "#54637d",
+              opacity: t.target === selected ? 1 : 0.75,
+            }}
+          />
+        </div>
+        <span className="num w-9 text-right text-[10.5px] text-muted/70">{t.total_risk.toFixed(0)}</span>
+      </div>
+    </button>
+  );
 
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-      {/* rail: every detonatable component, ranked */}
-      <div className="panel max-h-[620px] overflow-y-auto">
-        <p className="border-b border-hairline px-4 py-3 text-[11px] uppercase tracking-[0.18em] text-muted">
-          Targets · ranked by blast radius
-        </p>
-        <ul>
-          {targets.map((t) => (
-            <li key={t.target}>
-              <button
-                onClick={() => setSelected(t.target)}
-                data-cursor="DETONATE"
-                className={`flex w-full items-center gap-2 border-b border-hairline/50 px-4 py-3 text-left transition-colors last:border-0 hover:bg-raised/70 ${
-                  t.target === selected ? "bg-raised/90" : ""
-                }`}
+      {/* rail: every detonatable component — searchable, grouped by threat */}
+      <div className="panel flex max-h-[620px] flex-col overflow-hidden">
+        <input
+          value={railQuery}
+          onChange={(e) => setRailQuery(e.target.value)}
+          placeholder={`Search ${targets.length} targets…`}
+          aria-label="Search targets"
+          className="num border-b border-hairline bg-transparent px-4 py-3 text-[13px] outline-none placeholder:text-muted/50"
+        />
+        <div className="fade-y flex-1 overflow-y-auto pb-5">
+          {kevTargets.length > 0 && (
+            <>
+              <p
+                className="num flex items-center gap-2 px-4 pb-1 pt-3.5 text-[10.5px] uppercase tracking-[0.2em]"
+                style={{ color: CRIMSON }}
               >
-                <span className="num flex-1 truncate text-[13.5px]">{t.target}</span>
-                {t.kev && (
-                  <span className="num text-[10px] font-bold" style={{ color: CRIMSON }}>
-                    KEV
-                  </span>
-                )}
-                <span className="num text-[12px] text-muted">{t.apps.length} apps</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+                <span
+                  className="live-dot relative h-1.5 w-1.5 rounded-full"
+                  style={{ background: CRIMSON, color: CRIMSON }}
+                />
+                actively exploited
+              </p>
+              {kevTargets.map((t) => (
+                <Row key={t.target} t={t} />
+              ))}
+            </>
+          )}
+          {restTargets.length > 0 && (
+            <>
+              <p className="px-4 pb-1 pt-4 text-[10.5px] uppercase tracking-[0.2em] text-muted/70">by blast radius</p>
+              {restTargets.map((t) => (
+                <Row key={t.target} t={t} />
+              ))}
+            </>
+          )}
+          {visible.length === 0 && (
+            <p className="px-4 py-4 text-[13px] text-muted">Nothing matches “{railQuery}”.</p>
+          )}
+        </div>
       </div>
 
       <div className="panel relative overflow-hidden">

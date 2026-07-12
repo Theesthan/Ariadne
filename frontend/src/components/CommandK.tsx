@@ -86,9 +86,9 @@ export function CommandK() {
       filtered.push({
         key: "ask",
         kind: "ask",
-        label: `Ask the copilot: “${query.trim()}”`,
-        hint: "grounded answer from the engine",
-        href: `/copilot?q=${encodeURIComponent(query.trim())}`,
+        label: `Ask Ariadne: “${query.trim()}”`,
+        hint: "answers or acts — opens the dock",
+        href: `ask:${query.trim()}`,
       });
     }
     return filtered.slice(0, 10);
@@ -98,6 +98,10 @@ export function CommandK() {
     (item: Item | undefined) => {
       if (!item) return;
       setOpen(false);
+      if (item.href.startsWith("ask:")) {
+        window.dispatchEvent(new CustomEvent("ariadne-ask", { detail: item.href.slice(4) }));
+        return;
+      }
       router.push(item.href);
     },
     [router]

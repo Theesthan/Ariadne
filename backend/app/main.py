@@ -132,6 +132,17 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
     run = current()
     use_agent = mode == "agent" or (mode == "auto" and agent.available())
 
+    # UI intents ("take me to…", "detonate log4j-core") resolve deterministically and instantly —
+    # the dock executes the action; no model round-trip for navigation.
+    act = copilot.detect_action(run, question)
+    if act:
+        def act_gen():
+            yield _sse({"type": "text", "text": act["say"]})
+            yield _sse({"type": "action", "name": act["action"], "href": act["href"]})
+            yield _sse({"type": "done", "cached": False, "cost_usd": 0.0, "grounded": True})
+
+        return StreamingResponse(act_gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
     def gen():
         if use_agent:
             try:
