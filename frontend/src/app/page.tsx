@@ -90,7 +90,7 @@ export default function Landing() {
   return (
     <div ref={root}>
       {/* ——— hero: the thread ——— */}
-      <section className="relative min-h-[92svh] overflow-hidden">
+      <section className="relative -mt-[64px] min-h-[100svh] overflow-hidden">
         <ThreadHero />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/30 via-transparent to-canvas" />
         <div className="relative mx-auto flex min-h-[92svh] w-full max-w-7xl flex-col justify-center px-6 pb-28 pt-16">

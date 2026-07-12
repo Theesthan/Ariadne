@@ -32,8 +32,13 @@ export function CommandK() {
       }
       if (e.key === "Escape") setOpen(false);
     };
+    const onOpen = () => setOpen(true);
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    window.addEventListener("ariadne-cmdk", onOpen);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("ariadne-cmdk", onOpen);
+    };
   }, []);
 
   useEffect(() => {

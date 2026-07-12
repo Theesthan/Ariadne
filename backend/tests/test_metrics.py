@@ -93,6 +93,27 @@ def test_log4shell_money_shot(run):
     assert f.depth >= 3 and len(f.paths[0].nodes) >= 4
 
 
+def test_agent_intent_resolution(run):
+    """The dock's 'take me to / open / detonate' layer — a navigation miss on stage reads as broken.
+    Typos, shorthand, spaces-for-hyphens and page-vs-app collisions must all resolve."""
+    from app import copilot
+
+    cases = {
+        "open app 1": "/apps/app-01",
+        "take me to payments": "/apps/app-01",
+        "open the paymets api": "/apps/app-01",  # typo
+        "detonate log4j": "/contagion?target=log4j-core",  # shorthand
+        "detonate lib npm 27": "/contagion?target=lib-npm-27",  # spaces for hyphens
+        "take me to the report": "/report",  # must beat fuzzy 'reporting-svc'
+        "open reporting svc": "/apps/app-05",  # and the app must still be reachable
+        "go home": "/dashboard",
+        "what should I patch first?": None,  # a question is never hijacked into navigation
+    }
+    for q, want in cases.items():
+        act = copilot.detect_action(run, q)
+        assert (act["href"] if act else None) == want, f"{q!r} resolved to {act}"
+
+
 def test_ml_can_never_lower_an_established_fact(run):
     """The classifier may raise suspicion on a clean component; it may not touch a finding the
     backbone established. PRD §0 — if a model disagrees with a fact, the fact wins."""

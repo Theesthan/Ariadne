@@ -3,7 +3,7 @@
  *  glass sheet with the agent. It answers (tool-calling agent over the engine) and it ACTS —
  *  "take me to the report", "detonate log4j-core", "open payments-api" execute as navigation,
  *  streamed back as action events from the deterministic intent layer. */
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { gsap, reduced } from "@/lib/motion";
 
@@ -29,6 +29,23 @@ export function CopilotDock() {
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
   const router = useRouter();
+  const pathname = usePathname();
+
+  // navigating away (including our own action redirects) closes the sheet — it must never
+  // sit open over the page it just took you to
+  useEffect(() => {
+    setOpen(false);
+  }, [pathname]);
+
+  // esc closes from anywhere in the sheet
+  useEffect(() => {
+    if (!open) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [open]);
 
   // ⌘K and any other surface can hand the dock a question
   useEffect(() => {

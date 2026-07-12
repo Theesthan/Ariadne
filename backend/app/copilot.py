@@ -26,51 +26,115 @@ PAGES = {
     "/report": ("report", "compliance", "dora", "cra", "audit", "export", "pdf"),
 }
 
-NAV_VERBS = ("go to", "take me", "open", "navigate", "show me", "bring up", "jump to", "switch to")
+NAV_VERBS = ("go to", "take me", "open", "navigate", "show me", "bring up", "jump to", "switch to", "visit")
+
+
+def _resolve_app(run: Run, q: str):
+    """'open app 1', 'app01', 'payments', 'the payments api', a typo'd name — all should land.
+    A navigation intent that misses feels broken; be generous, and prefer exactness first."""
+    import difflib
+
+    # numeric forms: app 1 / app-1 / app01 → app-01
+    m = re.search(r"app[\s\-_]?0*(\d+)", q)
+    if m:
+        candidate = f"app-{int(m.group(1)):02d}"
+        hit = run.ds.apps_by_id.get(candidate)
+        if hit:
+            return hit
+    # exact id or full name anywhere in the question
+    for app in run.ds.apps:
+        if app.app_id.lower() in q or app.name.lower() in q:
+            return app
+    # word-level: any meaningful word of the app name appears ("payments" → payments-api)
+    q_words = set(re.findall(r"[a-z0-9]{4,}", q))
+    for app in run.ds.apps:
+        name_words = set(re.findall(r"[a-z0-9]{4,}", app.name.lower()))
+        if name_words & q_words:
+            return app
+    # last resort: fuzzy match query words against name FRAGMENTS too ('paymets' → payments)
+    universe = {a.name.lower(): a for a in run.ds.apps} | {a.app_id.lower(): a for a in run.ds.apps}
+    for a in run.ds.apps:
+        for frag in re.findall(r"[a-z0-9]{4,}", a.name.lower()):
+            universe.setdefault(frag, a)
+    for word in re.findall(r"[a-z0-9\-]{4,}", q):
+        close = difflib.get_close_matches(word, universe.keys(), n=1, cutoff=0.78)
+        if close:
+            return universe[close[0]]
+    return None
+
+
+def _resolve_component(run: Run, q: str) -> str | None:
+    """Same generosity for components: 'log4j' (prefix), 'lognj-core' (typo), 'lib npm 27' (spaces)."""
+    import difflib
+
+    libs = {f.library_name.lower(): f.library_name for f in run.risky() if f.status in ("vulnerable", "transitive_vuln")}
+    tokens = re.findall(r"[a-z0-9][a-z0-9\-\.]*", q)  # keep '27' — n-grams need the short numeric parts
+    # candidates: each token, plus hyphen-joined 2/3-grams so 'lib npm 27' finds lib-npm-27
+    candidates = list(tokens)
+    candidates += ["-".join(tokens[i : i + n]) for n in (2, 3) for i in range(len(tokens) - n + 1)]
+
+    for cand in candidates:
+        if cand in libs:
+            return libs[cand]
+    for cand in candidates:  # prefix/substring either way: 'log4j' → log4j-core
+        if len(cand) < 4:
+            continue
+        for low, orig in libs.items():
+            if cand in low or low in cand:
+                return orig
+    for cand in candidates:  # typos last, and only against component names
+        if len(cand) < 6:
+            continue
+        close = difflib.get_close_matches(cand, libs.keys(), n=1, cutoff=0.72)
+        if close:
+            return libs[close[0]]
+    return None
 
 
 def detect_action(run: Run, question: str) -> dict | None:
     """Deterministic UI intents — the agent can *do* things, not just answer.
     Navigation and detonation never need a model; they need to be instant."""
     q = question.lower().strip()
-    wants_nav = any(v in q for v in NAV_VERBS) or q.startswith(("detonate", "trace", "upload"))
+    wants_nav = (
+        any(v in q for v in NAV_VERBS)
+        or re.search(r"\bgo\b", q) is not None
+        or q.startswith(("detonate", "trace", "upload"))
+    )
 
-    # detonate <component> — straight into the contagion view with the wave armed
-    m = re.search(r"detonate\s+([a-z0-9@._-]+)", q)
-    if m:
-        lib = m.group(1).split("@")[0]
-        hit = next((f for f in run.risky() if lib in f.library_name.lower()), None)
-        if hit:
+    # detonate <component> — straight into the contagion view with the wave armed.
+    # Resolve the component BEFORE falling through: a typo'd component must never
+    # fuzzy-match an application instead.
+    if "detonate" in q or "blast" in q or "explode" in q:
+        lib = _resolve_component(run, q)
+        if lib:
             return {
                 "action": "navigate",
-                "href": f"/contagion?target={hit.library_name}",
-                "say": f"Detonating {hit.library_name} — opening the contagion board.",
+                "href": f"/contagion?target={lib}",
+                "say": f"Detonating {lib} — opening the contagion board.",
             }
+        return {"action": "navigate", "href": "/contagion", "say": "Opening the contagion board — pick a target there."}
 
-    # trace / open a specific application
-    for app in run.ds.apps:
-        if app.name.lower() in q or app.app_id.lower() in q:
-            if wants_nav or "trace" in q:
-                return {
-                    "action": "navigate",
-                    "href": f"/apps/{app.app_id}",
-                    "say": f"Opening {app.name} — findings and the dependency graph.",
-                }
-
-    # a named vulnerable component + navigation intent → contagion
-    if wants_nav or "blast" in q:
-        for f in run.risky():
-            if f.status in ("vulnerable", "transitive_vuln") and f.library_name.lower() in q:
-                return {
-                    "action": "navigate",
-                    "href": f"/contagion?target={f.library_name}",
-                    "say": f"Opening the blast radius of {f.library_name}.",
-                }
-
-    if wants_nav:
+    # resolution order matters: a component name is the most specific ask, a console page word
+    # ("report") must beat a fuzzy app match ("reporting-svc"), and the app resolver goes last
+    # because it is the most forgiving.
+    if wants_nav or "trace" in q:
+        lib = _resolve_component(run, q)
+        if lib:
+            return {
+                "action": "navigate",
+                "href": f"/contagion?target={lib}",
+                "say": f"Opening the blast radius of {lib}.",
+            }
         for href, words in PAGES.items():
-            if any(w in q for w in words):
+            if any(re.search(rf"\b{re.escape(w)}\b", q) for w in words):
                 return {"action": "navigate", "href": href, "say": f"Taking you to {href.lstrip('/')}."}
+        app = _resolve_app(run, q)
+        if app:
+            return {
+                "action": "navigate",
+                "href": f"/apps/{app.app_id}",
+                "say": f"Opening {app.name} — findings and the dependency graph.",
+            }
 
     if "upload" in q and ("sbom" in q or "bom" in q or "file" in q):
         return {"action": "navigate", "href": "/dashboard", "say": "Upload lives on the dashboard — opening it."}

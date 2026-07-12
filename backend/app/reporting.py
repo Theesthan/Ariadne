@@ -57,7 +57,7 @@ def build(run: Run) -> dict:
         "components_analysed": len(run.findings),
         "third_party_components": len({f.purl for f in run.findings}),
         "actively_exploited": len(kev),
-        "sbom_coverage": f"{len(run.findings)} components across {len(run.apps)} applications (100% parsed)",
+        "sbom_coverage": "100 %",  # long prose in a value slot wrecks the control-card layout
         "kev_findings": len(kev),
         "vulnerable_or_stale": len(vulns) + len(stale),
     }
