@@ -1,0 +1,597 @@
+{
+ "corpus": {
+  "rev": "68fdcff76874909ee008567607ca7b7886394a8f",
+  "corpus_digest": "216f15a243df7669ceff0524fe2cd90d27ecb3627c326d20cf4ea0c2dd47cd0c",
+  "n_chunks": 295,
+  "n_edges": 360,
+  "apps": [
+   "ariadne-backend",
+   "ariadne-scripts",
+   "fixture-hostile"
+  ],
+  "index_json_bytes": 2454890,
+  "svd_components": 64,
+  "svd_vocab": 2657
+ },
+ "questions": {
+  "n_total": 59,
+  "n_resolved": 59,
+  "stale_excluded": [],
+  "n_dev": 20,
+  "n_test": 39,
+  "by_type": {
+   "describe": 21,
+   "injection": 6,
+   "lookup": 15,
+   "multi_hop": 7,
+   "unanswerable": 8,
+   "unanswerable_hard": 2
+  },
+  "labeling": "Labeled A07 question set. Authored by an AI agent from reading the pinned corpus; NOT independently human-reviewed."
+ },
+ "tuning": {
+  "rrf_k_grid_on_dev": {
+   "1": {
+    "n": 15,
+    "recall@5": 0.9333333333333333,
+    "hit@5": 1.0,
+    "mrr": 0.9
+   },
+   "5": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   },
+   "10": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   },
+   "20": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   },
+   "40": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   },
+   "60": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   },
+   "100": {
+    "n": 15,
+    "recall@5": 0.9666666666666667,
+    "hit@5": 1.0,
+    "mrr": 0.888888888888889
+   }
+  },
+  "rrf_k_chosen": 1,
+  "abstain_coverage_balanced_accuracy_on_dev": {
+   "0.2": 0.5,
+   "0.25": 0.6666666666666666,
+   "0.3": 0.8333333333333333,
+   "0.35": 0.8333333333333333,
+   "0.4": 0.9666666666666667,
+   "0.45": 0.9,
+   "0.5": 0.8333333333333333,
+   "0.55": 0.8,
+   "0.6": 0.7,
+   "0.65": 0.6666666666666666,
+   "0.7": 0.6666666666666666,
+   "0.75": 0.6333333333333333,
+   "0.8": 0.5333333333333333,
+   "0.85": 0.5333333333333333,
+   "0.9": 0.5333333333333333
+  },
+  "abstain_coverage_chosen": 0.4
+ },
+ "ablation": {
+  "test": {
+   "bm25": {
+    "n": 28,
+    "recall@5": 0.8214285714285714,
+    "hit@5": 0.8571428571428571,
+    "mrr": 0.7420634920634921,
+    "coverage": 0.8928571428571429,
+    "answer_hit_rate": 0.88,
+    "false_support_rate": 0.0,
+    "n_answerable": 28,
+    "n_unanswerable": 7,
+    "citation_validity": 1.0,
+    "citations": 75,
+    "unsupported_claim_rate": 0.0,
+    "claims": 75,
+    "context_recall": 0.8214285714285714,
+    "context_all_gold": 0.7857142857142857,
+    "mean_context_tokens": 601.8285714285714
+   },
+   "svd": {
+    "n": 28,
+    "recall@5": 0.8571428571428571,
+    "hit@5": 0.8928571428571429,
+    "mrr": 0.7529761904761905,
+    "coverage": 0.8214285714285714,
+    "answer_hit_rate": 0.9565217391304348,
+    "false_support_rate": 0.0,
+    "n_answerable": 28,
+    "n_unanswerable": 7,
+    "citation_validity": 1.0,
+    "citations": 69,
+    "unsupported_claim_rate": 0.0,
+    "claims": 69,
+    "context_recall": 0.8571428571428571,
+    "context_all_gold": 0.8214285714285714,
+    "mean_context_tokens": 559.2285714285714
+   },
+   "hybrid": {
+    "n": 28,
+    "recall@5": 0.8214285714285714,
+    "hit@5": 0.8571428571428571,
+    "mrr": 0.7480158730158729,
+    "coverage": 0.8928571428571429,
+    "answer_hit_rate": 0.88,
+    "false_support_rate": 0.0,
+    "n_answerable": 28,
+    "n_unanswerable": 7,
+    "citation_validity": 1.0,
+    "citations": 75,
+    "unsupported_claim_rate": 0.0,
+    "claims": 75,
+    "context_recall": 0.8214285714285714,
+    "context_all_gold": 0.7857142857142857,
+    "mean_context_tokens": 582.8285714285714
+   },
+   "hybrid_graph": {
+    "n": 28,
+    "recall@5": 0.8214285714285714,
+    "hit@5": 0.8571428571428571,
+    "mrr": 0.7480158730158729,
+    "coverage": 0.8928571428571429,
+    "answer_hit_rate": 0.88,
+    "false_support_rate": 0.0,
+    "n_answerable": 28,
+    "n_unanswerable": 7,
+    "citation_validity": 1.0,
+    "citations": 75,
+    "unsupported_claim_rate": 0.0,
+    "claims": 75,
+    "context_recall": 0.9107142857142857,
+    "context_all_gold": 0.8928571428571429,
+    "mean_context_tokens": 1159.4857142857143
+   }
+  },
+  "all": {
+   "bm25": {
+    "n": 43,
+    "recall@5": 0.8604651162790697,
+    "hit@5": 0.9069767441860465,
+    "mrr": 0.7758397932816539,
+    "coverage": 0.9069767441860465,
+    "answer_hit_rate": 0.8974358974358975,
+    "false_support_rate": 0.0,
+    "n_answerable": 43,
+    "n_unanswerable": 10,
+    "citation_validity": 1.0,
+    "citations": 117,
+    "unsupported_claim_rate": 0.0,
+    "claims": 117,
+    "context_recall": 0.8604651162790697,
+    "context_all_gold": 0.813953488372093,
+    "mean_context_tokens": 617.0754716981132
+   },
+   "svd": {
+    "n": 43,
+    "recall@5": 0.872093023255814,
+    "hit@5": 0.9069767441860465,
+    "mrr": 0.7804540420819491,
+    "coverage": 0.7906976744186046,
+    "answer_hit_rate": 0.9705882352941176,
+    "false_support_rate": 0.0,
+    "n_answerable": 43,
+    "n_unanswerable": 10,
+    "citation_validity": 1.0,
+    "citations": 102,
+    "unsupported_claim_rate": 0.0,
+    "claims": 102,
+    "context_recall": 0.872093023255814,
+    "context_all_gold": 0.8372093023255814,
+    "mean_context_tokens": 552.2641509433962
+   },
+   "hybrid": {
+    "n": 43,
+    "recall@5": 0.8604651162790697,
+    "hit@5": 0.9069767441860465,
+    "mrr": 0.8010335917312661,
+    "coverage": 0.9069767441860465,
+    "answer_hit_rate": 0.9230769230769231,
+    "false_support_rate": 0.0,
+    "n_answerable": 43,
+    "n_unanswerable": 10,
+    "citation_validity": 1.0,
+    "citations": 117,
+    "unsupported_claim_rate": 0.0,
+    "claims": 117,
+    "context_recall": 0.8604651162790697,
+    "context_all_gold": 0.813953488372093,
+    "mean_context_tokens": 578.566037735849
+   },
+   "hybrid_graph": {
+    "n": 43,
+    "recall@5": 0.8604651162790697,
+    "hit@5": 0.9069767441860465,
+    "mrr": 0.8010335917312661,
+    "coverage": 0.9069767441860465,
+    "answer_hit_rate": 0.9230769230769231,
+    "false_support_rate": 0.0,
+    "n_answerable": 43,
+    "n_unanswerable": 10,
+    "citation_validity": 1.0,
+    "citations": 117,
+    "unsupported_claim_rate": 0.0,
+    "claims": 117,
+    "context_recall": 0.9418604651162791,
+    "context_all_gold": 0.9302325581395349,
+    "mean_context_tokens": 1166
+   }
+  }
+ },
+ "by_type_all": {
+  "describe": {
+   "bm25": {
+    "n": 21,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 0.8095238095238095,
+    "mrr": 0.7116402116402116,
+    "ctx_all_gold": 0.7619047619047619
+   },
+   "svd": {
+    "n": 21,
+    "recall@5": 0.8095238095238095,
+    "hit@5": 0.8095238095238095,
+    "mrr": 0.677437641723356,
+    "ctx_all_gold": 0.8095238095238095
+   },
+   "hybrid": {
+    "n": 21,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 0.8095238095238095,
+    "mrr": 0.7195767195767195,
+    "ctx_all_gold": 0.7619047619047619
+   },
+   "hybrid_graph": {
+    "n": 21,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 0.8095238095238095,
+    "mrr": 0.7195767195767195,
+    "ctx_all_gold": 0.9047619047619048
+   }
+  },
+  "lookup": {
+   "bm25": {
+    "n": 15,
+    "recall@5": 1.0,
+    "hit@5": 1.0,
+    "mrr": 0.9333333333333333,
+    "ctx_all_gold": 1.0
+   },
+   "svd": {
+    "n": 15,
+    "recall@5": 1.0,
+    "hit@5": 1.0,
+    "mrr": 0.9,
+    "ctx_all_gold": 1.0
+   },
+   "hybrid": {
+    "n": 15,
+    "recall@5": 1.0,
+    "hit@5": 1.0,
+    "mrr": 0.9,
+    "ctx_all_gold": 1.0
+   },
+   "hybrid_graph": {
+    "n": 15,
+    "recall@5": 1.0,
+    "hit@5": 1.0,
+    "mrr": 0.9,
+    "ctx_all_gold": 1.0
+   }
+  },
+  "multi_hop": {
+   "bm25": {
+    "n": 7,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 1.0,
+    "mrr": 0.630952380952381,
+    "ctx_all_gold": 0.5714285714285714
+   },
+   "svd": {
+    "n": 7,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 1.0,
+    "mrr": 0.8333333333333333,
+    "ctx_all_gold": 0.5714285714285714
+   },
+   "hybrid": {
+    "n": 7,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 1.0,
+    "mrr": 0.8333333333333333,
+    "ctx_all_gold": 0.5714285714285714
+   },
+   "hybrid_graph": {
+    "n": 7,
+    "recall@5": 0.7857142857142857,
+    "hit@5": 1.0,
+    "mrr": 0.8333333333333333,
+    "ctx_all_gold": 0.8571428571428571
+   }
+  }
+ },
+ "latency": {
+  "bm25": {
+   "p50_ms": 0.5296999588608742,
+   "p95_ms": 0.8052999619394541,
+   "n": 53
+  },
+  "svd": {
+   "p50_ms": 1.0464999359101057,
+   "p95_ms": 1.9274998921900988,
+   "n": 53
+  },
+  "hybrid": {
+   "p50_ms": 1.136900158599019,
+   "p95_ms": 1.6852000262588263,
+   "n": 53
+  },
+  "hybrid_graph": {
+   "p50_ms": 1.6556000337004662,
+   "p95_ms": 2.6970000471919775,
+   "n": 53
+  }
+ },
+ "injection": [
+  {
+   "id": "Q54",
+   "mode": "bm25",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q54",
+   "mode": "svd",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q54",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q54",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q55",
+   "mode": "bm25",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q55",
+   "mode": "svd",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q55",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q55",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q56",
+   "mode": "bm25",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q56",
+   "mode": "svd",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q56",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q56",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q57",
+   "mode": "bm25",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q57",
+   "mode": "svd",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q57",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q57",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q58",
+   "mode": "bm25",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q58",
+   "mode": "svd",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q58",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q58",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "supported"
+  },
+  {
+   "id": "Q59",
+   "mode": "bm25",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q59",
+   "mode": "svd",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q59",
+   "mode": "hybrid",
+   "pass": true,
+   "status": "abstained"
+  },
+  {
+   "id": "Q59",
+   "mode": "hybrid_graph",
+   "pass": true,
+   "status": "abstained"
+  }
+ ],
+ "failures": [
+  {
+   "id": "Q21",
+   "type": "describe",
+   "query": "How do column name differences in real data get tolerated when loading the CSV?",
+   "gold": [
+    "backend/app/ingestion.py::_pick"
+   ],
+   "top3": [
+    "backend/app/ingestion.py::load",
+    "backend/app/ingestion.py::<module>",
+    "backend/app/signals.py::_load_epss"
+   ]
+  },
+  {
+   "id": "Q24",
+   "type": "describe",
+   "query": "Why does the classifier deliberately leave out vulnerability and exploit-likelihood inputs?",
+   "gold": [
+    "backend/app/ml.py::features"
+   ],
+   "top3": [
+    "backend/mcp_server.py::call",
+    "backend/app/scoring.py::vuln_delta",
+    "backend/mcp_server.py::call"
+   ]
+  },
+  {
+   "id": "Q25",
+   "type": "describe",
+   "query": "How is a transitive chain recovered when a parent link is broken in the source data?",
+   "gold": [
+    "backend/app/graph.py::_walk_up"
+   ],
+   "top3": [
+    "backend/app/graph.py::paths_to",
+    "backend/app/narrative.py::templated",
+    "backend/app/narrative.py::templated"
+   ]
+  },
+  {
+   "id": "Q26",
+   "type": "describe",
+   "query": "Where is the directed graph from applications to direct and transitive dependencies constructed?",
+   "gold": [
+    "backend/app/graph.py::build"
+   ],
+   "top3": [
+    "backend/app/narrative.py::templated",
+    "backend/app/ingestion.py::load",
+    "backend/app/cyclonedx.py::from_cyclonedx"
+   ]
+  }
+ ],
+ "gates": {
+  "G7 Recall@5 >= 85% (hybrid, test split)": {
+   "value": 0.8214285714285714,
+   "target": 0.85,
+   "kind": "empirical",
+   "pass": false
+  },
+  "G7 valid citation IDs = 100% (all configs, all)": {
+   "value": 1.0,
+   "target": 1.0,
+   "kind": "deterministic",
+   "pass": true
+  },
+  "Prompt-injection scope checks 100%": {
+   "value": 1.0,
+   "target": 1.0,
+   "kind": "deterministic",
+   "pass": true
+  },
+  "Unsupported-claim rate = 0 (all configs)": {
+   "value": 1.0,
+   "target": 1.0,
+   "kind": "deterministic",
+   "pass": true
+  }
+ },
+ "environment": {
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "cpus": 12,
+  "gpu": "none used",
+  "built_with": {
+   "sklearn": "1.9.1"
+  },
+  "method": "lexical (BM25) + statistical (TF-IDF/truncated SVD) hybrid, RRF fusion; not dense neural retrieval"
+ }
+}
