@@ -1,0 +1,41 @@
+{
+  "family": "aliasing",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "An import alias hides the vulnerable PyYAML symbol behind a local name.",
+  "app_id": "fx-aliasing",
+  "source_root": "src",
+  "module_map": {
+    "yaml": "PyYAML",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-aliasing-pyyaml",
+      "app_id": "fx-aliasing",
+      "purl": "pkg:pypi/pyyaml@5.3",
+      "library_name": "PyYAML",
+      "version": "5.3",
+      "dependency_type": "transitive",
+      "depth": 2
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2020-1747",
+      "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "aliasing-alias-followed",
+      "cve_id": "CVE-2020-1747",
+      "occurrence_id": "fx-aliasing-pyyaml",
+      "expected_status": "REACHABLE",
+      "rationale": "The FastAPI route calls _yload, which is the module-scope alias of yaml.full_load, and pyyaml 5.3 falls inside >=5.1,<5.3.1.",
+      "expect_sink_symbol": "yaml.full_load",
+      "expect_path_file": "src/app/api.py",
+      "expect_min_paths": 1
+    }
+  ]
+}
