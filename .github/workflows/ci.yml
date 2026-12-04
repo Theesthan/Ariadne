@@ -147,9 +147,13 @@ jobs:
           python -m pip install --disable-pip-version-check "cyclonedx-bom==7.6.0"
           python -m pip install --disable-pip-version-check -e "backend[ml]"
       - name: Backend SBOM (CycloneDX)
+        # Generated from the pinned runtime requirements, not from the environment. An editable
+        # install emits file:// references for the local package, and Ariadne's own upload guard
+        # rejects an SBOM that references local file paths. The guard is right, so the SBOM is the
+        # one that matters anyway: exactly what the deployment installs.
         run: |
           mkdir -p sbom
-          cyclonedx-py environment --output-format JSON --output-file sbom/ariadne-backend.cdx.json
+          cyclonedx-py requirements requirements.txt --output-format JSON --output-file sbom/ariadne-backend.cdx.json
       - name: Frontend SBOM (CycloneDX)
         run: |
           cd frontend && npm ci --no-audit --no-fund
