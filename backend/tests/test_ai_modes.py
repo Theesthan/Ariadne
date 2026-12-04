@@ -103,3 +103,37 @@ def test_graded_numbers_are_identical_in_both_modes(
 def test_oversized_question_is_rejected(paused: None) -> None:
     res = client.post("/api/copilot", json={"question": "x" * 5000, "mode": "auto"})
     assert res.status_code == 413
+
+
+# --- read-only posture (PRD v3 B10, OWASP A08) -------------------------------------------------
+
+@pytest.fixture
+def readonly(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ARIADNE_READONLY", "1")
+
+
+def test_upload_is_refused_when_the_deployment_is_read_only(readonly: None) -> None:
+    """Accepting arbitrary archives into a public function is the integrity risk we named.
+
+    The refusal has to be explicit and legible, not a validation error that happens to reject.
+    """
+    res = client.post("/api/upload", files={"file": ("bom.json", b"{}", "application/json")})
+    assert res.status_code == 503
+    assert "read-only" in res.text.lower() or "read only" in res.text.lower()
+
+
+def test_reanalysis_is_refused_when_the_deployment_is_read_only(readonly: None) -> None:
+    res = client.post("/api/analyze")
+    assert res.status_code == 503
+
+
+def test_reads_still_work_when_read_only(readonly: None) -> None:
+    assert client.get("/api/apps").status_code == 200
+    assert client.get("/api/health").status_code == 200
+
+
+def test_upload_is_allowed_when_not_read_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """The guard is posture, not a permanent amputation: locally the feature still exists."""
+    monkeypatch.delenv("ARIADNE_READONLY", raising=False)
+    res = client.post("/api/upload", files={"file": ("bom.json", b"{}", "application/json")})
+    assert res.status_code != 503

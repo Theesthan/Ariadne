@@ -1,4 +1,4 @@
-"""Remediation planner — deterministic math. The P6 agent only sequences and narrates these; it never recomputes them."""
+"""Remediation planner: deterministic math. The P6 agent only sequences and narrates these; it never recomputes them."""
 from __future__ import annotations
 
 from pydantic import BaseModel
@@ -41,12 +41,12 @@ def plan(run: Run) -> list[Action]:
             text = (
                 f"Upgrade {library} {', '.join(versions)} → {to_version}"
                 if to_version
-                else f"No patch for {library} {', '.join(versions)} — isolate or replace"
+                else f"No patch for {library} {', '.join(versions)}: isolate or replace"
             )
         elif kind == "replace_license":
-            text = f"Replace or re-license {library} ({fs[0].license}) — copyleft in a proprietary app"
+            text = f"Replace or re-license {library} ({fs[0].license}): copyleft in a proprietary app"
         else:
-            text = f"Refresh or replace {library} — unmaintained (>2y)"
+            text = f"Refresh or replace {library}: unmaintained (>2y)"
         actions.append(
             Action(
                 action=text,

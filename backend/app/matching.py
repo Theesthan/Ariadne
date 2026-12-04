@@ -33,7 +33,7 @@ def version_matches(version: str, spec: str) -> bool:
     if spec == version:
         return True
 
-    # "[2.0,2.14.1]" / "(,2.15)" — maven-style interval notation
+    # "[2.0,2.14.1]" / "(,2.15)": maven-style interval notation
     if spec[0] in "[(" and spec[-1] in "])":
         lo, _, hi = spec[1:-1].partition(",")
         v = _parse(version)
@@ -46,7 +46,7 @@ def version_matches(version: str, spec: str) -> bool:
             return False
         return True
 
-    # ">=1.0.0 <2.0.0" / ">=1.0.0,<2.0.0" — every clause must hold
+    # ">=1.0.0 <2.0.0" / ">=1.0.0,<2.0.0": every clause must hold
     clauses = [c for c in re.split(r"[,\s]+", spec) if c]
     if len(clauses) > 1 or _COMPARATOR.match(spec):
         v = _parse(version)
@@ -96,5 +96,5 @@ class Matcher:
         hits = self.match(dep)
         if not hits:
             return None
-        # KEV first, then CVSS, then EPSS — the modern triage order.
+        # KEV first, then CVSS, then EPSS: the modern triage order.
         return max(hits, key=lambda c: (c.kev, c.cvss, c.epss))

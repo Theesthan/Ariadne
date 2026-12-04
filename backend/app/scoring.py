@@ -1,4 +1,4 @@
-"""Deterministic risk score. Pure functions — no I/O, no model, no LLM. This owns every graded number.
+"""Deterministic risk score. Pure functions: no I/O, no model, no LLM. This owns every graded number.
 
 Score design (why it is safe for the ±10% metric):
     risk_score = severity_band_centre + bounded_signal_delta(±8)
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from .models import CVE, Criticality, Finding, Severity
 
-# Canonical score for each severity — also the reference the ±10% metric is measured against.
+# Canonical score for each severity: also the reference the ±10% metric is measured against.
 BAND: dict[Severity, float] = {"none": 5.0, "low": 25.0, "medium": 50.0, "high": 75.0, "critical": 92.0}
 MAX_DELTA = 8.0
 EPSS_ACT = 0.088  # FIRST's action threshold
@@ -47,7 +47,7 @@ def score(severity: Severity, delta: float) -> float:
 
 
 def priority(finding_score: float, *, kev: bool, epss: float, criticality: Criticality, paths: int) -> float:
-    """Ranking signal for the remediation queue. NOT graded — free to be opinionated."""
+    """Ranking signal for the remediation queue. NOT graded: free to be opinionated."""
     p = finding_score * CRITICALITY_WEIGHT[criticality]
     if kev:
         p += 15
@@ -58,7 +58,7 @@ def priority(finding_score: float, *, kev: bool, epss: float, criticality: Criti
 
 
 def app_risk(findings: list[Finding], criticality: Criticality) -> tuple[float, float]:
-    """(risk, priority) for one application. NOT a graded number — the graded score is per-dependency.
+    """(risk, priority) for one application. NOT a graded number: the graded score is per-dependency.
 
     Worst-finding-dominates alone saturates: every app here carries a critical, so every app
     scored ~100 and the ranking table said nothing. Blend the worst case with the *depth* of the

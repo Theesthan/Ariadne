@@ -1,4 +1,4 @@
-# Ariadne v3 — Evidence-Grounded Software Supply-Chain Security Intelligence
+# Ariadne v3: Evidence-Grounded Software Supply-Chain Security Intelligence
 
 **Product requirements document · v3.0 · 4 December 2026**
 **Repository:** https://github.com/Theesthan/Ariadne
@@ -145,7 +145,7 @@ Two invariants hold the architecture together.
 
 ## 7. Functional requirements
 
-### B02 — Source extraction and symbol resolution
+### B02: Source extraction and symbol resolution
 
 Modules: `ast_graph.py`, `symbol_resolution.py`, `languages/python.py`, with a `LanguageAdapter` protocol.
 
@@ -162,7 +162,7 @@ Correctness requirements that distinguish this from a grep:
 
 **Acceptance:** fixture families covering aliasing, scope shadowing, relative imports, recursion, multiple entrypoints, a genuinely unreachable known call, dynamic unknown dispatch, and one package at two installed versions where only one is affected. Identical inputs yield byte-identical IDs and locations across runs.
 
-### B03 — Affected-symbol catalog and evidence graph
+### B03: Affected-symbol catalog and evidence graph
 
 `sink_catalog.py` plus `backend/data/sinks/manifest.jsonl`. Entry schema: `advisory_id`, `aliases`, `package_purl_base`, `affected_version_range`, `symbol_fqn`, `source_url`, `source_revision`, `evidence_type`, `review_status`, `catalog_version`. Sources: advisory affected-symbol fields where they exist, maintainer patches, and manually reviewed mappings. Missing symbol data is the common case and is represented, not filled in. Synthetic test-only sinks are marked distinctly from reviewed real mappings, and that distinction is visible in output. **A vulnerable symbol is never inferred from CVE prose, and never from model output.**
 
@@ -179,7 +179,7 @@ A path is valid only when it traverses call edges and terminates in a verified v
 
 Optional runtime instrumentation on controlled fixtures may establish an observed path. It can never prove the absence of other paths. Repository code is never executed during static analysis.
 
-### B04 — Conservative VEX reconciliation and provenance
+### B04: Conservative VEX reconciliation and provenance
 
 The frozen scoring formula is untouched. Policy changes are reported separately from graded results.
 
@@ -198,7 +198,7 @@ Internal reachability vocabulary stays independent of standard VEX status. Expor
 
 **Provenance.** Run ID is SHA-256 over a canonical manifest covering SBOM digests, feed snapshot hashes, VEX document digests, source digest, catalog version, config, analyzer version and seed. Snapshot writes are atomic, published runs are immutable, and a run is published only after success. Every output traces to its exact inputs.
 
-### B05 — Secure SDLC (new in v3)
+### B05: Secure SDLC (new in v3)
 
 Secure coding is not a section in this document, it is the method. Every control below has a test, and that test is written as the attack.
 
@@ -219,7 +219,7 @@ Beyond the mapping: strict pydantic schemas at every boundary, per-IP rate limit
 
 **CI/CD as a gate, not a badge.** `.github/workflows`: ruff, type checking, full pytest, frontend build and lint, the six evaluation gates with nonzero exit failing the job, bandit, semgrep, pip-audit, npm audit, a self-SBOM artifact, and a separately named `security` job running the adversarial suite so its failure is unambiguous.
 
-### B06 — API, MCP and evidence UX
+### B06: API, MCP and evidence UX
 
 The seven existing read-only MCP tools and their schemas are preserved. One new tool this sprint: `trace_ast_reachability(app_id, cve_id, run_id?)`. Tool count is reported honestly as **eight**. `verify_remediation_patch` is deferred with B11; were it present it would be a read-only lookup of an authorised job that returns `NOT_RUN` when nothing ran, and it would never launch a shell or modify a file.
 
@@ -233,13 +233,13 @@ The trace response carries `run_id`, `app_id`, `cve_id`, `package_occurrence_id`
 
 UX requirements: the finding drawer shows package depth, the static call chain with file and line, sink provenance, the policy applied, and the limitations of the conclusion. The Contagion view defaults to all findings; a reachable-only filter visibly excludes unknowns and does not change scores. Accessibility is a requirement, not a nicety: full keyboard operation, no status conveyed by colour alone, explicit empty, loading and error states, bounded graph rendering, and `prefers-reduced-motion` honoured.
 
-### B08 — Hybrid code retrieval (advisory)
+### B08: Hybrid code retrieval (advisory)
 
 `code_rag.py`. Function-level chunks with bounded token size, source revision, file path, line range and a stable evidence ID. BM25 implemented directly, paired with TF-IDF and truncated SVD cosine similarity, fused by reciprocal rank fusion where `score = sum over rankers of 1 / (k + rank)` and `k` is validated on a development set and recorded. Authorisation filtering by app and run happens **before** retrieval. Bounded typed two-hop graph expansion preserves evidence IDs and caps tokens.
 
 Retrieval output is never a graded finding. Answers cite evidence IDs and the run ID, and abstain when evidence is missing. Evaluation reports Recall@5, MRR, citation validity, coverage, unsupported-claim rate and p95 latency across four configurations (BM25 only, TF-IDF and SVD only, hybrid, hybrid plus graph), with the labeled question count stated exactly and the labeling method described. Injection questions must not expand permissions or fabricate IDs.
 
-### B09 — Structural triage model (advisory)
+### B09: Structural triage model (advisory)
 
 `ml_exploitability.py`. The existing unknown-risk classifier in `ml.py` is untouched.
 
@@ -251,7 +251,7 @@ Reported: PR-AUC, ROC-AUC, precision, recall, Brier, ECE with its bin definition
 
 The label file is offline training and evaluation data only and is never read on a live scoring path.
 
-### B10 — Deployment (new in v3)
+### B10: Deployment (new in v3)
 
 **Vercel, Python serverless, over published immutable snapshots.**
 

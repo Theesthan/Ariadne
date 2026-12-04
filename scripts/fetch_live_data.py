@@ -5,7 +5,7 @@
 - FIRST EPSS scores -> epss_snapshot.csv   (30-day exploit probability for every CVE)
 
 Run before a demo for live data; the engine works offline from these snapshots afterwards
-(PRD forbids live calls on the scoring path). Both files are gitignored — they are ~30 MB
+(PRD forbids live calls on the scoring path). Both files are gitignored: they are ~30 MB
 and go stale by design.
 
     python scripts/fetch_live_data.py
@@ -42,7 +42,7 @@ def main() -> int:
 
     print("[live] fetching FIRST EPSS scores…")
     raw = gzip.decompress(fetch(EPSS_URL)).decode("utf-8")
-    # first line is a '#model_version…' comment that breaks DictReader — drop it
+    # first line is a '#model_version…' comment that breaks DictReader: drop it
     lines = [ln for ln in raw.splitlines() if not ln.startswith("#")]
     rows = list(csv.DictReader(io.StringIO("\n".join(lines))))
     with (DATA / "epss_snapshot.csv").open("w", newline="", encoding="utf-8") as fh:
@@ -53,7 +53,7 @@ def main() -> int:
 
     log4j = next((v for v in kev["vulnerabilities"] if v["cveID"] == "CVE-2021-44228"), None)
     if log4j:
-        print(f"[live] sanity: CVE-2021-44228 (Log4Shell) is on today's KEV list — added {log4j.get('dateAdded')}")
+        print(f"[live] sanity: CVE-2021-44228 (Log4Shell) is on today's KEV list: added {log4j.get('dateAdded')}")
     return 0
 
 

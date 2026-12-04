@@ -1,7 +1,7 @@
 """Grounded analyst copilot.
 
 Retrieval is deterministic: the question routes to a query over the engine's own findings, and the
-answer is built from those rows. The LLM (if present) may only *phrase* the retrieved facts — it never
+answer is built from those rows. The LLM (if present) may only *phrase* the retrieved facts: it never
 counts, ranks, or scores. With no model at all the copilot still answers correctly, just plainly.
 """
 from __future__ import annotations
@@ -30,7 +30,7 @@ NAV_VERBS = ("go to", "take me", "open", "navigate", "show me", "bring up", "jum
 
 
 def _resolve_app(run: Run, q: str):
-    """'open app 1', 'app01', 'payments', 'the payments api', a typo'd name — all should land.
+    """'open app 1', 'app01', 'payments', 'the payments api', a typo'd name: all should land.
     A navigation intent that misses feels broken; be generous, and prefer exactness first."""
     import difflib
 
@@ -68,7 +68,7 @@ def _resolve_component(run: Run, q: str) -> str | None:
     import difflib
 
     libs = {f.library_name.lower(): f.library_name for f in run.risky() if f.status in ("vulnerable", "transitive_vuln")}
-    tokens = re.findall(r"[a-z0-9][a-z0-9\-\.]*", q)  # keep '27' — n-grams need the short numeric parts
+    tokens = re.findall(r"[a-z0-9][a-z0-9\-\.]*", q)  # keep '27': n-grams need the short numeric parts
     # candidates: each token, plus hyphen-joined 2/3-grams so 'lib npm 27' finds lib-npm-27
     candidates = list(tokens)
     candidates += ["-".join(tokens[i : i + n]) for n in (2, 3) for i in range(len(tokens) - n + 1)]
@@ -92,7 +92,7 @@ def _resolve_component(run: Run, q: str) -> str | None:
 
 
 def detect_action(run: Run, question: str) -> dict | None:
-    """Deterministic UI intents — the agent can *do* things, not just answer.
+    """Deterministic UI intents: the agent can *do* things, not just answer.
     Navigation and detonation never need a model; they need to be instant."""
     q = question.lower().strip()
     wants_nav = (
@@ -101,7 +101,7 @@ def detect_action(run: Run, question: str) -> dict | None:
         or q.startswith(("detonate", "trace", "upload"))
     )
 
-    # detonate <component> — straight into the contagion view with the wave armed.
+    # detonate <component>: straight into the contagion view with the wave armed.
     # Resolve the component BEFORE falling through: a typo'd component must never
     # fuzzy-match an application instead.
     if "detonate" in q or "blast" in q or "explode" in q:
@@ -110,9 +110,9 @@ def detect_action(run: Run, question: str) -> dict | None:
             return {
                 "action": "navigate",
                 "href": f"/contagion?target={lib}",
-                "say": f"Detonating {lib} — opening the contagion board.",
+                "say": f"Detonating {lib}: opening the contagion board.",
             }
-        return {"action": "navigate", "href": "/contagion", "say": "Opening the contagion board — pick a target there."}
+        return {"action": "navigate", "href": "/contagion", "say": "Opening the contagion board: pick a target there."}
 
     # resolution order matters: a component name is the most specific ask, a console page word
     # ("report") must beat a fuzzy app match ("reporting-svc"), and the app resolver goes last
@@ -133,11 +133,11 @@ def detect_action(run: Run, question: str) -> dict | None:
             return {
                 "action": "navigate",
                 "href": f"/apps/{app.app_id}",
-                "say": f"Opening {app.name} — findings and the dependency graph.",
+                "say": f"Opening {app.name}: findings and the dependency graph.",
             }
 
     if "upload" in q and ("sbom" in q or "bom" in q or "file" in q):
-        return {"action": "navigate", "href": "/dashboard", "say": "Upload lives on the dashboard — opening it."}
+        return {"action": "navigate", "href": "/dashboard", "say": "Upload lives on the dashboard: opening it."}
     return None
 
 
@@ -199,31 +199,31 @@ def compose(run: Run, question: str) -> tuple[str, list[Finding]]:
     lines: list[str] = []
 
     if intent == "remediation":
-        lines.append("Fix in this order — ranked by risk removed per action:")
+        lines.append("Fix in this order: ranked by risk removed per action:")
         for i, a in enumerate(extra["actions"], 1):
             lines.append(
-                f"{i}. {a['action']} — clears {len(a['clears'])} finding(s) across "
+                f"{i}. {a['action']}: clears {len(a['clears'])} finding(s) across "
                 f"{len(a['apps'])} app(s) ({', '.join(a['apps'])}), removing {a['delta_risk']:.0f} points of risk."
             )
     elif intent == "kev":
         lines.append(
-            f"{extra['count']} finding(s) are on the CISA KEV list — confirmed active exploitation, "
+            f"{extra['count']} finding(s) are on the CISA KEV list: confirmed active exploitation, "
             f"affecting {', '.join(extra['apps'])}. These start the CRA 24-hour reporting clock."
         )
         for f in cited:
             lines.append(f"· {f.library_name}@{f.version} ({f.cve_id}, CVSS {f.cvss}) in {f.app_id} at depth {f.depth}.")
     elif intent == "license":
-        lines.append(f"{extra['count']} licence conflict(s) across {len(extra['apps'])} app(s) — copyleft or undeclared licences in proprietary code.")
+        lines.append(f"{extra['count']} licence conflict(s) across {len(extra['apps'])} app(s): copyleft or undeclared licences in proprietary code.")
         for f in cited:
             lines.append(f"· {f.library_name}@{f.version} is {f.license} ({f.license_category}) in {f.app_id}.")
     elif intent == "transitive":
         lines.append(
-            f"{extra['count']} vulnerabilities arrive transitively — they are not in any lockfile you wrote. "
+            f"{extra['count']} vulnerabilities arrive transitively: they are not in any lockfile you wrote. "
             f"The deepest sits {extra['max_depth']} hops down."
         )
         for f in cited:
             chain = " → ".join([f.app_id, *(f.paths[0].labels if f.paths else [])])
-            lines.append(f"· {f.library_name}@{f.version} ({f.cve_id}) — {chain}")
+            lines.append(f"· {f.library_name}@{f.version} ({f.cve_id}): {chain}")
     elif intent == "component":
         name = extra["component"]
         lines.append(f"{name} is vulnerable in {len(extra['apps'])} application(s): {', '.join(extra['apps'])}.")
@@ -236,13 +236,13 @@ def compose(run: Run, question: str) -> tuple[str, list[Finding]]:
             f"{extra['kev']} are actively exploited (KEV). Highest-priority items:"
         )
         for f in cited:
-            lines.append(f"· {f.library_name}@{f.version} in {f.app_id} — {f.status}, {f.severity} (risk {f.risk_score:.0f}).")
+            lines.append(f"· {f.library_name}@{f.version} in {f.app_id}: {f.status}, {f.severity} (risk {f.risk_score:.0f}).")
 
     return "\n".join(lines), cited
 
 
 SYSTEM = """You are Ariadne, a supply-chain security analyst. Answer the question using ONLY the
-GROUNDED FACTS below — they came from a deterministic scanner and are authoritative. Never invent a
+GROUNDED FACTS below: they came from a deterministic scanner and are authoritative. Never invent a
 CVE, version, count, or score. Never contradict a number in the facts. Be terse and concrete.
 If the facts do not answer the question, say so.
 
@@ -259,7 +259,7 @@ def stream(run: Run, question: str) -> Iterator[str]:
     if not narrative.ollama_available():
         for chunk in re.findall(r".{1,90}(?:\s|$)", grounded, flags=re.S):
             yield chunk
-        yield "\n\n— grounded in the deterministic engine (no model required)."
+        yield "\n\n: grounded in the deterministic engine (no model required)."
         return
 
     body = json.dumps(
@@ -283,6 +283,6 @@ def stream(run: Run, question: str) -> Iterator[str]:
                     yield piece["response"]
                 if piece.get("done"):
                     break
-        yield f"\n\n— {len(cited)} finding(s) cited, grounded in the deterministic engine."
+        yield f"\n\n: {len(cited)} finding(s) cited, grounded in the deterministic engine."
     except (urllib.error.URLError, OSError, TimeoutError, ValueError):
         yield grounded  # the model died mid-demo; the facts still land

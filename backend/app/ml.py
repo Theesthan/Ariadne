@@ -33,7 +33,7 @@ class Insight:
     n_train: int
     n_test: int
     importances: list[tuple[str, float]]
-    suspicious: list[dict]  # backbone said clean, model disagrees — the "unknown unknowns"
+    suspicious: list[dict]  # backbone said clean, model disagrees: the "unknown unknowns"
 
 
 FEATURES = [
@@ -121,7 +121,7 @@ def train(run: Run, sample_dir: str | FsPath, *, seed: int = 42) -> Insight:
         reverse=True,
     )[:6]
 
-    # Where the model disagrees with a *clean* verdict — the components with no CVE today that
+    # Where the model disagrees with a *clean* verdict: the components with no CVE today that
     # nonetheless look like the risky ones. This is the only place the model adds information.
     all_proba = clf.predict_proba(Xa)[:, 1]
     suspicious = sorted(

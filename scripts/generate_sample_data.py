@@ -22,9 +22,9 @@ for lic in WEAK:
                "risk_level": "review", "note": "OK for dynamic linking; review if modified/static."})
 for lic in STRONG:
     LR.append({"license": lic, "category": "strong-copyleft", "proprietary_conflict": True,
-               "risk_level": "critical", "note": "Viral copyleft — conflicts with proprietary code."})
+               "risk_level": "critical", "note": "Viral copyleft: conflicts with proprietary code."})
 LR.append({"license": "NOASSERTION", "category": "unknown", "proprietary_conflict": True,
-           "risk_level": "high", "note": "No license declared — unknown legal status."})
+           "risk_level": "high", "note": "No license declared: unknown legal status."})
 LICENSE_RULES = LR[:15]
 
 REAL = [("log4j-core","maven"),("jackson-databind","maven"),("spring-core","maven"),
@@ -115,11 +115,11 @@ for ai,app in enumerate(applications):
             ex=f"{lib}@{v} has {cve['cve_id']} (CVSS {cve['cvss']}, EPSS {cve['epss']}{', CISA KEV' if cve['kev'] else ''}) as a {ch} at depth {d['depth']}."
         elif st=="license_conflict":
             lic=random.choice(STRONG+["NOASSERTION"]); sv="critical" if lic in STRONG else "high"
-            rt="license_conflict"; ex=f"{lib} is {lic} in a proprietary app — {'viral copyleft' if lic in STRONG else 'undeclared license'} conflict."
+            rt="license_conflict"; ex=f"{lib} is {lic} in a proprietary app: {'viral copyleft' if lic in STRONG else 'undeclared license'} conflict."
         elif st=="unmaintained":
             last=stale(); sv="medium"; rt="unmaintained"
             yrs=round((TODAY-date.fromisoformat(last)).days/365,1)
-            ex=f"{lib} last updated {yrs} years ago (>2y) — maintenance risk."
+            ex=f"{lib} last updated {yrs} years ago (>2y): maintenance risk."
         d["license"],d["last_updated"]=lic,last
         dep_rows.append({"app_id":aid,"dep_id":d["dep_id"],"library_name":lib,"version":v,
                          "ecosystem":eco,"purl":purl(eco,lib,v),"license":lic,

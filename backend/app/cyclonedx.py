@@ -59,7 +59,7 @@ def from_cyclonedx(doc: dict, app_id: str, app_name: str) -> tuple[Application, 
         edges[d.get("ref")] = list(d.get("dependsOn") or [])
 
     # Depth by BFS from the root. Spec-1.2 exports (keycloak, dropwizard) often carry a
-    # dependency graph but no usable metadata root — then the roots are the components that
+    # dependency graph but no usable metadata root: then the roots are the components that
     # are depended on by nothing: without this fallback every component looks direct (depth 0)
     # and the transitive story silently vanishes.
     all_targets = {t for deps in edges.values() for t in deps}
@@ -115,7 +115,7 @@ def _map_parent(ref: str, by_ref: dict, app_id: str) -> str:
 
 
 def from_spdx(doc: dict, app_id: str, app_name: str) -> tuple[Application, list[Dependency]]:
-    """SPDX carries relationships too, but the common export is a flat package list — treat it as direct."""
+    """SPDX carries relationships too, but the common export is a flat package list: treat it as direct."""
     packages = doc.get("packages") or []
     deps = []
     for i, p in enumerate(packages, start=1):

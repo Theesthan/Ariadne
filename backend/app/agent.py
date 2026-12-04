@@ -1,7 +1,7 @@
-"""The tool-calling agent, driven by the local Claude Code CLI — your subscription, no API key.
+"""The tool-calling agent, driven by the local Claude Code CLI: your subscription, no API key.
 
 Why the CLI and not the API: it authenticates with the user's existing Claude subscription, so the
-whole product stays key-free. Cost is the catch — the CLI ships a large system prompt on every call,
+whole product stays key-free. Cost is the catch: the CLI ships a large system prompt on every call,
 so the entire design here is about *not paying it more than once per question*:
 
   · empty working directory      → no CLAUDE.md, no project skills, no repo context loaded
@@ -181,7 +181,7 @@ def _argv(prompt: str, stream: bool) -> list[str]:
 
 def raw(prompt: str, system: str, *, timeout: float | None = None) -> str:
     """One-shot completion, no tools, no MCP, no project context. The cheapest call we can make
-    through the CLI (~12k tokens) — used for per-finding narratives, where the facts are already
+    through the CLI (~12k tokens): used for per-finding narratives, where the facts are already
     in the prompt and there is nothing to look up."""
     with tempfile.TemporaryDirectory() as clean:
         proc = subprocess.run(
@@ -296,7 +296,7 @@ def stream(question: str, run_id: str = "") -> Iterator[dict]:
     answer = "".join(answer_parts).strip()
     # The CLI reports upstream failures as ordinary text ("API Error: ..."), so an unchecked stream
     # would happily present an outage as an answer. Raise instead, and let the caller fall back to
-    # deterministic retrieval — which is always right and always instant.
+    # deterministic retrieval: which is always right and always instant.
     if not answer or answer.lstrip().startswith(("API Error", "Error:", "Execution error")):
         raise RuntimeError(answer[:200] or "agent returned nothing")
     remember(question, run_id, answer, cost, len(tools))

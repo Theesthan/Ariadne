@@ -38,7 +38,7 @@ def _recall(labels, preds, statuses) -> float:
 
 
 def test_transitive_resolution_is_total(labels, preds):
-    """PRD §3: 100%. Sacred — no labelled transitive vulnerability may ever be missed."""
+    """PRD §3: 100%. Sacred: no labelled transitive vulnerability may ever be missed."""
     missed = [
         d for d, l in labels.items()
         if l["risk_status"] == "transitive_vuln" and (d not in preds or preds[d].status == "clean")
@@ -94,7 +94,7 @@ def test_log4shell_money_shot(run):
 
 
 def test_agent_intent_resolution(run):
-    """The dock's 'take me to / open / detonate' layer — a navigation miss on stage reads as broken.
+    """The dock's 'take me to / open / detonate' layer: a navigation miss on stage reads as broken.
     Typos, shorthand, spaces-for-hyphens and page-vs-app collisions must all resolve."""
     from app import copilot
 
@@ -116,7 +116,7 @@ def test_agent_intent_resolution(run):
 
 def test_ml_can_never_lower_an_established_fact(run):
     """The classifier may raise suspicion on a clean component; it may not touch a finding the
-    backbone established. PRD §0 — if a model disagrees with a fact, the fact wins."""
+    backbone established. PRD §0: if a model disagrees with a fact, the fact wins."""
     from app import ml
 
     for f in run.risky():

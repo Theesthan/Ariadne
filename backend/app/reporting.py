@@ -1,4 +1,4 @@
-"""DORA / EU-CRA evidence report. Deterministic numbers only — the narrative layer never touches these."""
+"""DORA / EU-CRA evidence report. Deterministic numbers only: the narrative layer never touches these."""
 from __future__ import annotations
 
 from datetime import date
@@ -10,37 +10,37 @@ from .remediation import plan
 CONTROLS = [
     {
         "framework": "DORA",
-        "ref": "Art. 8 — ICT risk identification",
+        "ref": "Art. 8: ICT risk identification",
         "requirement": "Identify all ICT assets and their dependencies on a continuous basis.",
         "evidence": "components_analysed",
     },
     {
         "framework": "DORA",
-        "ref": "Art. 28-30 — ICT third-party risk",
+        "ref": "Art. 28-30: ICT third-party risk",
         "requirement": "Maintain a register of third-party ICT components and their concentration risk.",
         "evidence": "third_party_components",
     },
     {
         "framework": "DORA",
-        "ref": "Art. 10 — Detection",
+        "ref": "Art. 10: Detection",
         "requirement": "Prompt detection of anomalous activities and vulnerabilities.",
         "evidence": "actively_exploited",
     },
     {
         "framework": "EU CRA",
-        "ref": "Annex I §2(1) — SBOM",
+        "ref": "Annex I §2(1): SBOM",
         "requirement": "Machine-readable SBOM covering at least the top-level dependencies.",
         "evidence": "sbom_coverage",
     },
     {
         "framework": "EU CRA",
-        "ref": "Art. 14 — 24h reporting of exploited vulnerabilities",
+        "ref": "Art. 14: 24h reporting of exploited vulnerabilities",
         "requirement": "Report actively exploited vulnerabilities within 24 hours of awareness.",
         "evidence": "kev_findings",
     },
     {
         "framework": "OWASP",
-        "ref": "A06:2021 — Vulnerable & outdated components",
+        "ref": "A06:2021: Vulnerable & outdated components",
         "requirement": "Detect components that are vulnerable, unsupported, or out of date.",
         "evidence": "vulnerable_or_stale",
     },
@@ -84,7 +84,7 @@ def build(run: Run) -> dict:
                 "cvss": f.cvss,
                 "epss": f.epss,
                 "depth": f.depth,
-                "reason": "CISA KEV — active exploitation confirmed",
+                "reason": "CISA KEV: active exploitation confirmed",
             }
             for f in kev
         ],

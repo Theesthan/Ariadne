@@ -62,8 +62,8 @@ configuration rather than deployment plumbing. See §6.
 
 Every analysis publishes two things:
 
-* `backend/data/latest_run.json` — the pointer the dashboard and the MCP server read.
-* `backend/data/runs/<run_id>/{snapshot.json,manifest.json}` — the immutable archive.
+* `backend/data/latest_run.json`: the pointer the dashboard and the MCP server read.
+* `backend/data/runs/<run_id>/{snapshot.json,manifest.json}`: the immutable archive.
 
 The run ID is `sha256(canonical(manifest))[:16]`, so it is a claim about the inputs. To see exactly
 what a run committed to:

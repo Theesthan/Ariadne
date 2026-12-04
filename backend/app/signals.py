@@ -35,7 +35,7 @@ def enrich(cves: list[CVE], data_dir: FsPath = DATA) -> list[CVE]:
     ]
 
 
-@lru_cache(maxsize=4)  # the real EPSS snapshot is 347k rows — parse once per process, not per analyze
+@lru_cache(maxsize=4)  # the real EPSS snapshot is 347k rows: parse once per process, not per analyze
 def _load_epss(path: FsPath) -> dict[str, float]:
     if not path.exists():
         return {}

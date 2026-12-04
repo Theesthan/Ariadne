@@ -42,9 +42,11 @@ def published_snapshot():
     return snapshot.read()
 
 
-def test_tool_registry_is_static_and_seven_tools_wide():
+def test_tool_registry_is_static_and_eight_tools_wide():
+    """Eight since trace_ast_reachability landed. The count is pinned so it stays honest:
+    the README and the PRD both state it, and a tool added without updating them fails here."""
     names = [t["name"] for t in mcp_server.TOOLS]
-    assert len(names) == len(set(names)) == 7
+    assert len(names) == len(set(names)) == 8
     assert set(names) == mcp_server.TOOL_NAMES
 
 

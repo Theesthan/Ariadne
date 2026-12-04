@@ -8,7 +8,7 @@ from pathlib import Path as FsPath
 
 from .models import Application, CVE, Dependency, LicenseRule
 
-# Real exam files may name columns differently — map them here rather than editing parsers.
+# Real exam files may name columns differently: map them here rather than editing parsers.
 ALIASES: dict[str, tuple[str, ...]] = {
     "app_id": ("app_id", "application_id", "app"),
     "dep_id": ("dep_id", "dependency_id", "id"),
@@ -99,7 +99,7 @@ def _normalize_cve(raw: dict) -> dict:
     versions = out.get("affected_versions") or out.get("versions") or []
     out["affected_versions"] = [versions] if isinstance(versions, str) else list(versions)
     out["published"] = _as_date(out.get("published"))
-    # Real NVD-style feeds carry no EPSS/KEV — enrich from the offline snapshot (signals.py).
+    # Real NVD-style feeds carry no EPSS/KEV: enrich from the offline snapshot (signals.py).
     out.setdefault("epss", 0.0)
     out.setdefault("kev", False)
     return out

@@ -1,7 +1,7 @@
 [project]
 name = "ariadne"
 version = "0.1.0"
-description = "Ariadne — software supply-chain risk intelligence engine (PS-02)"
+description = "Ariadne: software supply-chain risk intelligence engine (PS-02)"
 requires-python = ">=3.11"
 dependencies = [
     "fastapi>=0.115",

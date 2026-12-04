@@ -1,8 +1,8 @@
 name: security
 
 # Two kinds of gate, kept apart so a red build names its own cause:
-#   security-gate   — our adversarial fixtures. A failure means a control regressed.
-#   security-scan   — third-party scanners. A high-severity finding fails the build.
+#   security-gate  : our adversarial fixtures. A failure means a control regressed.
+#   security-scan  : third-party scanners. A high-severity finding fails the build.
 on:
   push:
     branches: ["**"]

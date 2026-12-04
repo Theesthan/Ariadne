@@ -69,7 +69,7 @@ def templated(f: Finding) -> Narrative:
     if f.status in ("vulnerable", "transitive_vuln"):
         hops = " → ".join(d["path"]) if len(d["path"]) > 1 else d["component"]
         buried = (
-            f"It is not in your lockfile — it arrives {f.depth} hop(s) down, pulled in by "
+            f"It is not in your lockfile: it arrives {f.depth} hop(s) down, pulled in by "
             f"{d['path'][-2] if len(d['path']) > 1 else 'a direct dependency'}."
             if f.status == "transitive_vuln"
             else "It is a direct dependency, so the fix is yours to make."
@@ -81,13 +81,13 @@ def templated(f: Finding) -> Narrative:
                 "which overrides any CVSS debate and starts the CRA 24-hour reporting clock."
             )
         if (f.epss or 0) >= 0.088:
-            why.append(f"EPSS puts the 30-day exploit probability at {(f.epss or 0) * 100:.1f}% — above the 8.8% act-now threshold.")
+            why.append(f"EPSS puts the 30-day exploit probability at {(f.epss or 0) * 100:.1f}%: above the 8.8% act-now threshold.")
         if f.cvss:
             why.append(f"CVSS {f.cvss:.1f} ({f.severity}){f' · {f.cwe}' if f.cwe else ''}.")
         fix = (
             f"Upgrade {f.library_name} to {f.fixed_version}."
             if f.fixed_version
-            else f"No patch is published for {f.library_name}@{f.version} — pin away from it, isolate the call path, or replace the component."
+            else f"No patch is published for {f.library_name}@{f.version}: pin away from it, isolate the call path, or replace the component."
         )
         if f.status == "transitive_vuln" and f.fixed_version:
             fix += f" Because it is transitive, force the resolution (npm overrides / maven dependencyManagement / pip constraint) or bump {d['path'][1] if len(d['path']) > 2 else 'the parent'}."
@@ -103,7 +103,7 @@ def templated(f: Finding) -> Narrative:
             attack_chain=f"{f.library_name} ships under {f.license} ({f.license_category}) inside a proprietary application.",
             why_it_matters=(
                 "Viral copyleft obliges you to release the linked source. In a bank's proprietary codebase that is a "
-                "legal exposure, not a security one — and it is the kind of finding an auditor asks about first."
+                "legal exposure, not a security one: and it is the kind of finding an auditor asks about first."
                 if f.license_category == "strong-copyleft"
                 else "The licence is undeclared, so the legal status of this component is unknown and cannot be signed off."
             ),
@@ -116,7 +116,7 @@ def templated(f: Finding) -> Narrative:
         return Narrative(
             attack_chain=f"{f.library_name}@{f.version} has had no release in {years:.1f} years.",
             why_it_matters=(
-                "An unmaintained component will not receive a patch when the next CVE lands — the exposure is future, "
+                "An unmaintained component will not receive a patch when the next CVE lands: the exposure is future, "
                 "not present. DORA treats this as concentration risk in the third-party register."
             ),
             fix=f"Move to a maintained fork or replace {f.library_name}; if neither is possible, record an accepted risk.",
@@ -211,7 +211,7 @@ def _json(text: str) -> dict:
 
 
 def from_claude(f: Finding) -> Narrative | None:
-    """The Claude Code CLI — the user's own subscription, no API key. Cached per finding, because
+    """The Claude Code CLI: the user's own subscription, no API key. Cached per finding, because
     a narrative for a settled finding never changes and the demo reopens the same cards."""
     from . import agent
 

@@ -1,133 +1,192 @@
-# Ariadne — Software Supply-Chain Risk Intelligence
+# Ariadne
 
-> *Follow the thread from a buried CVE to every exposed application.*
-> Société Générale × PSG — iHackplace Cyber Security Hackathon, **PS 02 (SBOM Analyzer, Option A)**
+**Evidence-grounded software supply-chain security intelligence.**
+Follow the thread from a buried CVE to every exposed application, with the evidence attached.
 
-Log4Shell proved organisations could not answer one question: **which of our applications use the
-vulnerable library, how deep is it buried, and what do we patch first?** Ariadne answers it — with a
-deterministic engine you can audit, and an AI layer that explains, prioritises, and converses.
+> 370 tests · 6/6 evaluation gates · 10/10 reachability fixtures · conservative VEX policy with
+> 20 named suppression invariants · zero API keys · zero running cost
 
 ---
 
-## Run it (cold start ≈ 25 s · no API key · no cloud)
+## The problem
 
-```bash
-# 1 — engine
-cd backend
-uv venv --python 3.12 && uv pip install -e ".[ml,dev]"
-.venv/Scripts/python -m uvicorn app.main:app --port 8000 --app-dir .   # → http://127.0.0.1:8000
+An application does not import a vulnerability. It imports a library, which imports a library,
+which imports the one with the CVE. Scanners report that third-level package in every application
+that transitively contains it, which is true and useless: a queue of hundreds of findings with no
+basis for ordering gets ignored, and the one finding that mattered gets ignored with it.
 
-# 2 — dashboard  (new terminal)
-cd frontend
-npm install && npm run dev                                             # → http://localhost:3000
+Four different facts get conflated:
 
-# 3 — prove the numbers
-cd backend && .venv/Scripts/python -m pytest -q                        # 20 passed
-cd .. && python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
-```
-
-### The AI layer — no API key, ever
-
-Ariadne picks the best brain available and degrades cleanly:
-
-| | how | when it's used |
-|---|---|---|
-| **Agent** | the local **Claude Code CLI** (your own subscription) driving Ariadne's **MCP tools** | automatically, if `claude` is on `PATH` |
-| **Ollama** | local `llama3.1`, for narratives | if the daemon is up |
-| **Grounded retrieval** | deterministic query over the findings | always available, needs no model at all |
-
-The agent is a genuine tool-caller: it decides which of the seven engine tools to call
-(`query_findings`, `contagion`, `remediation_plan`, `compliance_report`, …) and answers only from what
-they return. **It never computes a number** — it asks the deterministic engine for one.
-
-Before a demo, cache the answers so nothing is slow on stage:
-
-```bash
-python scripts/prewarm_agent.py     # ~$0.30, then every demo question answers in ~200 ms
-```
-
-Cost is engineered down hard: an empty working directory (no project context), `--system-prompt` to
-replace the CLI's default, `--tools ""` to drop every built-in, and a content-hashed `run_id` so the
-answer cache survives restarts. That took a call from **44k tokens → 22k**, and repeat questions to zero.
-
-## The results
-
-```
-Vulnerability detection       100.0%   target >85%      PASS
-Transitive resolution         100.0%   target 100%      PASS
-License conflict detection    100.0%   target >90%      PASS
-False positive rate             0.0%   target <20%      PASS
-Risk-score within +/-10       100.0%   target >=90%     PASS
-Severity accuracy             100.0%   target >=80%     PASS
-```
-
-The gate **exits non-zero** if any target regresses, and `backend/tests/` fails the build if the
-transitive-resolution metric ever drops below 100 %.
-
-## The one architectural rule
-
-**A deterministic backbone produces every graded number. The AI layer sits on top and may never
-become the sole source of one.**
-
-```
-  SBOM ─┬─ ingest → purl → NetworkX DAG ─┬─ CVE match (purl + version ranges)
-        │                                ├─ licence matrix
-        │                                └─ staleness
-        │                                           ↓
-        │                        multi-signal score:  CVSS 4.0 + EPSS + CISA KEV + VEX
-        │                                           ↓
-        │                          ◄── DETERMINISTIC · GRADED · TESTED ──►
-        │                                           ↓
-        └─────────────────────────► AI LAYER (advisory only)
-                                    · tool-calling agent  (Claude CLI -> MCP -> these same facts)
-                                    · grounded narratives (claude | ollama | templated)
-                                    · ML classifier       (blinded to the CVE columns)
-                                    · remediation planner (typed tools do the maths)
-```
-
-Three tests enforce it: a hostile VEX document cannot suppress a finding, the ML model cannot lower an
-established fact, and no labelled transitive vulnerability may ever be missed. The agent physically
-*cannot* invent a number — its only window onto the data is the MCP tool surface, which returns the
-engine's own rows.
-
-## What's in the box
-
-| | |
+| Fact | What it actually means |
 |---|---|
-| **Portfolio board** | 10 apps ranked by `risk × business criticality`; scanline scan, severity bars |
-| **App detail** | radial risk gauge, dependency-depth rings, every finding with its **traced path** `app → A → B → log4j` |
-| **Contagion** | detonate a component, watch risk propagate along real transitive edges — `log4j-core` lights **3 apps at depth 3** |
-| **Remediation** | ranked by risk removed per action — *one bump clears 3 findings across 3 apps* |
-| **Copilot** | a **tool-calling agent** — watch it choose `query_findings`/`contagion` and answer from the result; still answers with **no model installed** |
-| **Report** | DORA / EU-CRA control mapping + the Art. 14 24-hour reportable list; browser print = PDF |
-| **Upload** | real **CycloneDX / SPDX** SBOMs run through the identical engine |
+| The package is present | The SBOM lists a version inside an affected range |
+| A static path exists | Application code can reach the affected symbol, on paper |
+| The path runs | Instrumentation observed the call |
+| It is exploitable here | Someone demonstrated it in this configuration |
 
-## The modern method (bank-grade, not a vulnerability grep)
+None implies the next. Most tooling reports the first and lets you assume the fourth.
 
-CVSS alone over-reports. Ariadne scores the way 2025 practice actually does: **CVSS 4.0** (severity)
-+ **EPSS** (30-day exploit probability, act at ≥ 0.088) + **CISA KEV** (confirmed exploitation —
-overrides CVSS) + **VEX/reachability** (kills false positives). Mapped to **DORA** Art. 8 / 10 / 28-30
-and **EU CRA** Annex I §2(1) / Art. 14.
+Ariadne separates them, says which one it actually has, and refuses to suppress a finding without
+evidence that earns the suppression.
 
-## Layout
+---
+
+## What makes it different
+
+**1. Code-level reachability, with file and line.**
+A Python call graph built from the standard library `ast` module resolves imports, aliases, lexical
+scope, relative imports and recursion from an entrypoint to a versioned vulnerable symbol. Four
+states, and the distinction between them is the product:
+
+| State | Meaning |
+|---|---|
+| `REACHABLE` | A resolved static path exists. Positive evidence, **not** proof of exploitability |
+| `POTENTIALLY_REACHABLE` | A candidate chain with an ambiguous or unresolved hop. Stays in triage |
+| `NOT_OBSERVED` | No path resolved inside the declared scope. **Suppresses nothing** |
+| `UNKNOWN` | Missing source, mapping or version, or a budget was exceeded. Shown, with the reason |
+
+**2. Suppression has to be earned.**
+A VEX document saying `not_affected` is an assertion, not a fact. Every statement is validated for
+issuer trust, product identity, version scope, expiry and staleness. An untrusted negative cannot
+suppress. A positive static path overrides automatic suppression. A KEV-listed CVE is never
+silently cleared. Contradictions record a conflict and stay visible. 20 invariants, each with a
+named test, and a release gate that runs 12 hostile VEX documents against every reachability state.
+
+**3. The deterministic backbone owns every graded number.**
+Scoring is pure: no I/O, no model, no network. Retrieval, the triage model and the agent sit
+strictly downstream and may re-rank or explain, never author a number. The proof is that the whole
+AI layer can be switched off and the graded output is byte-identical, which is asserted by test.
+
+---
+
+## Run it
+
+```bash
+# engine
+cd backend
+pip install -e ".[ml,dev]"
+python -m uvicorn app.main:app --port 8000
+
+# console (new terminal)
+cd frontend
+npm install && npm run dev            # http://localhost:3000
+```
+
+The console proxies `/api/*` to the engine, so you only open the console.
+
+### Prove the numbers yourself
+
+```bash
+python -m pytest backend/tests -q -c backend/pyproject.toml   # 370 passed, 2 skipped
+python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
+python scripts/evaluate_reachability.py                        # 10/10, precision and recall 1.00
+python scripts/evaluate_retrieval.py                           # ablation table, G7 currently FAILS
+python scripts/publish_snapshot.py --check                     # published run still reproduces
+```
+
+The two skips need symlink privileges that Windows does not grant by default; they run in CI.
+
+---
+
+## What the measurements actually say
+
+Published in full in [`reports/limitations.md`](reports/limitations.md). The short version, including
+what missed:
+
+| Gate | Result |
+|---|---|
+| G1 v1 regression | PASS |
+| G2 zero unsafe suppressions | PASS, across 12 hostile documents x 2 targets x 4 states |
+| G3 resolver correctness | PASS, 10/10 |
+| G4 reachability accuracy | PASS on 10 labelled cases, precision and recall 1.00. 95% CI 0.61 to 1.00 at n=6, so no real-world claim is made |
+| G5 provenance | PASS, every positive trace resolves to file and line, reruns are deterministic |
+| G6 security | PASS, scope, traversal, hostile VEX, injection and resource limits |
+| G7 retrieval | **FAIL. Recall@5 82.1% against an 85% target.** Not retuned. Citation validity 100% |
+| G8 triage model | **NOT SUPPORTED.** No independent labels exist, so the extractor ships and no score is served |
+| G9 remediation sandbox | **NOT BUILT.** Cut deliberately: an unvalidated sandbox is a false guarantee |
+
+Two of those are failures and one is a cut. They are in the README because a tool whose entire
+claim is auditability does not get to publish only its wins.
+
+---
+
+## Security engineering
+
+| Area | What is in the repo |
+|---|---|
+| Threat model | [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md): trust boundaries, assets, attacker capabilities, accepted risks |
+| OWASP Top 10 | Mapped control by control in [`docs/PRD_v3.md`](docs/PRD_v3.md) section 7, each with its test |
+| Hostile input | SBOM upload caps size, content type, archive magic bytes, nesting depth, component count and every embedded path, before the parser runs |
+| Prompt injection | Advisory text, component names, licence strings and VEX justifications are data, never instructions. Injection fixtures prove the agent cannot gain tools, fabricate IDs or move a number |
+| Scope control | No route or MCP tool accepts a path, URL or shell argument. The one caller-supplied path (source excerpts) is resolved inside a bound snapshot or rejected |
+| Supply chain | `pip-audit`, `npm audit`, `bandit`, `semgrep` and `trivy` in CI, pinned. Ariadne publishes a CycloneDX SBOM of itself |
+| CI gates | `lint`, `typecheck`, `backend-tests`, `eval-gates`, `frontend`, `sbom`, plus a separate `security-gate` job so its failure is unambiguous |
+
+---
+
+## The AI layer, and switching it off
+
+Three modes, selected by `ARIADNE_AI_MODE`:
+
+| Mode | Behaviour |
+|---|---|
+| `agent` | The local Claude Code CLI driving Ariadne's 8 read-only MCP tools. No API key: it uses your own subscription |
+| `grounded` | Deterministic retrieval over the snapshot. No model, no key, no cost |
+| `paused` | The model surface reports that AI is paused, as a designed UI state. Deterministic navigation intents keep working. **Deployed default** |
+
+The agent is a real tool-caller: it decides which of the eight tools to call
+(`query_findings`, `contagion`, `trace_ast_reachability`, `compliance_report`, and so on) and answers
+only from what they return. It cites evidence IDs and the run ID, and it never computes a number.
+
+Graded output is identical in all three modes, because no mode has the authority to produce one.
+
+---
+
+## Deployment
+
+One Vercel project: the Next.js console plus the FastAPI engine as a Python serverless function at
+`api/index.py`. Same ASGI app as local, so there is no second implementation of the contract. Full
+instructions in [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md).
+
+The deployed instance is read only over a committed, hash-pinned run snapshot. Upload and
+re-analysis return an explicit 503, because accepting arbitrary archives into a public function is
+the exact integrity risk the threat model names.
+
+A published run is identified by a SHA-256 over its full input manifest (dataset digests, feed
+digests, config, analyzer version, runtime), so two runs with the same ID are the same run by
+construction, and published runs are never rewritten.
+
+---
+
+## Repository map
 
 ```
-backend/app/   ingestion · graph · matching · signals(EPSS/KEV/VEX) · licensing · maintenance
-               scoring(pure) · engine · remediation · reporting
-               narrative · copilot · agent · snapshot · ml · cyclonedx
-backend/mcp_server.py   the 7 tools the agent is allowed to call
-backend/tests/ the metrics are the test suite
-frontend/src/  app/(portfolio · apps/[id] · contagion · remediation · copilot · report)
-               components/(AppTable · RiskGauge · DepGraph · Contagion · FindingCard · Copilot · Upload)
-scripts/       generate_sample_data.py · self_evaluation.py
-docs/          PRD · DATA_NOTES · DEMO · DESIGN_DOC_Dashboard · DESIGN_UNIQUENESS_AND_MOTION · MASTERPLAN
+backend/app/
+  engine.py scoring.py graph.py matching.py signals.py   deterministic backbone
+  ast_graph.py symbol_resolution.py ast_reachability.py  code reachability
+  sink_catalog.py evidence.py languages/                 versioned symbol catalog
+  policy.py security.py snapshot.py published.py         VEX policy, hardening, provenance
+  code_rag.py ml_exploitability.py artifacts.py          advisory layers
+  routes_evidence.py main.py                             API surface
+backend/mcp_server.py                                    8 read-only agent tools
+frontend/src/                                            Next.js 16 console, hand-built SVG, GSAP
+sample_data/repos/                                       9 reachability fixture families
+scripts/                                                 evaluation, training, publishing
+docs/                                                    PRD v3, threat model, ADRs, runbook, deployment
+reports/                                                 measured results and limitations
 ```
 
-`sample_data/` is a **synthetic** fixture (see `docs/DATA_NOTES.md`) matching the documented schema, so
-the engine could be built and calibrated before the real files were available. Swap the real files in;
-`backend/app/ingestion.py:ALIASES` absorbs column-name drift.
+## Documents
 
-## Stack
+- [`docs/PRD_v3.md`](docs/PRD_v3.md): the specification, the scope decisions and the reasons for each cut
+- [`docs/THREAT_MODEL.md`](docs/THREAT_MODEL.md) and [`SECURITY.md`](SECURITY.md)
+- [`docs/adr/`](docs/adr): why stdlib `ast` instead of tree-sitter, why conservative VEX, why no vector database
+- [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) and [`docs/runbook.md`](docs/runbook.md)
+- [`reports/limitations.md`](reports/limitations.md): what was measured, and what was missed
+- [`docs/MODEL_CARD.md`](docs/MODEL_CARD.md) and [`docs/DATA_CARD.md`](docs/DATA_CARD.md)
 
-Python 3.12 · FastAPI · NetworkX · pydantic v2 · scikit-learn · Next.js 16 · React 19 · Tailwind v4 · GSAP.
-No cloud, no auth, no database cluster, no API key. `docs/DEMO.md` is the three-minute script.
+---
+
+Ariadne began as a hackathon entry for the Société Générale PS-02 SBOM analyzer problem. v3 is the
+rebuild: code-level evidence, a conservative suppression policy, a secure SDLC, and published
+numbers including the ones that missed.

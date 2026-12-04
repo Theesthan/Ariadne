@@ -34,7 +34,7 @@ QUESTIONS = [
 
 def main() -> int:
     if not agent.available():
-        print("[prewarm] claude CLI not found — the copilot will use deterministic retrieval (still correct).")
+        print("[prewarm] claude CLI not found: the copilot will use deterministic retrieval (still correct).")
         return 0
 
     run = engine.analyze(FsPath(__file__).resolve().parents[1] / "sample_data")
@@ -63,7 +63,7 @@ def main() -> int:
         print(f"  {n.source:15} [{took:>6}]  {f.library_name}@{f.version} ({f.app_id})")
 
     print(f"\n[prewarm] {len(QUESTIONS)} questions + {len(top)} narratives ready. Spent ~${spent:.2f} on Q&A.")
-    print("[prewarm] Repeat asks are free. NOTE: the Q&A cache is keyed by run_id — re-run after a")
+    print("[prewarm] Repeat asks are free. NOTE: the Q&A cache is keyed by run_id: re-run after a")
     print("[prewarm] re-analyse or an SBOM upload. Narrative cache is keyed by finding, so it survives.")
     return 0
 

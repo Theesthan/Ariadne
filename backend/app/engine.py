@@ -27,7 +27,7 @@ from .policy import Reach, VexDecision, VexPolicy
 
 TODAY = date(2026, 7, 11)  # fixture "now"; override per run for real data
 
-ANALYZER_VERSION = "2.0.0-a04"
+ANALYZER_VERSION = "2.1.0"  # bump whenever analyzer behaviour or emitted text changes: the run ID digests this
 SCHEMA_VERSION = "2"
 SEED = 20261204  # fixed so approximate graph features and any sampling stay reproducible
 SINK_CATALOG = FsPath(__file__).resolve().parent.parent / "data" / "sinks" / "manifest.jsonl"
@@ -264,12 +264,12 @@ def _assess(
         delta = 0.0 if lic_rule.category == "strong-copyleft" else 2.0
         explanation = (
             f"{dep.library_name} is {dep.license} ({lic_rule.category}) inside a "
-            f"{app.distribution} application — {lic_rule.note}"
+            f"{app.distribution} application: {lic_rule.note}"
         )
     elif age is not None and age > maintenance.STALE_DAYS:
         status, severity = "unmaintained", "medium"
         delta = scoring.stale_delta(age)
-        explanation = f"{dep.library_name} last updated {age / 365:.1f} years ago (>2y) — maintenance risk."
+        explanation = f"{dep.library_name} last updated {age / 365:.1f} years ago (>2y): maintenance risk."
 
     decision = policy.reconcile(
         by_cve.get(cve.cve_id.upper(), ()) if cve else (),

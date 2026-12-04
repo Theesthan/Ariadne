@@ -1,4 +1,4 @@
-"""NetworkX dependency DAG. Owns the 100% transitive-resolution metric — keep it dumb and total."""
+"""NetworkX dependency DAG. Owns the 100% transitive-resolution metric: keep it dumb and total."""
 from __future__ import annotations
 
 import networkx as nx
@@ -42,7 +42,7 @@ def paths_to(g: nx.DiGraph, ds: Dataset, app_id: str, dep_id: str) -> list[Path]
         chains.append(nodes[1:])  # drop the app root
         if len(chains) >= MAX_PATHS:
             break
-    if not chains:  # broken parent link in the source data — walk parent_id up as a fallback
+    if not chains:  # broken parent link in the source data: walk parent_id up as a fallback
         chains = [_walk_up(ds, dep_id)]
     return [
         Path(app_id=app_id, nodes=c, labels=[_label(ds, n) for n in c])

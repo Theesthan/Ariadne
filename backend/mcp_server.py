@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Ariadne MCP server (stdio) — the engine's findings, exposed as tools the agent can call.
+"""Ariadne MCP server (stdio): the engine's findings, exposed as tools the agent can call.
 
 Pure reads over the snapshot written by the API. No LLM here, no scoring here: the agent decides
 *which* questions to ask; the numbers it gets back are the deterministic engine's.
@@ -11,7 +11,7 @@ This is a window, not a door (PRD v2 A05/G6):
   * every string leaving a tool is scrubbed and held to the identifiers the run established, so
     injected prose cannot hand the agent a CVE ID the engine never produced.
 
-Tool descriptions are deliberately terse — every word is a token on every single agent call.
+Tool descriptions are deliberately terse: every word is a token on every single agent call.
 """
 from __future__ import annotations
 
@@ -20,6 +20,8 @@ import sys
 from pathlib import Path as FsPath
 
 sys.path.insert(0, str(FsPath(__file__).resolve().parent))
+
+from fastapi import HTTPException
 
 from app import security, snapshot
 
@@ -90,6 +92,27 @@ TOOLS = [
         "name": "compliance_report",
         "description": "DORA/EU-CRA control mapping and the Art.14 list reportable within 24h.",
         "inputSchema": {"type": "object", "properties": {}},
+    },
+    {
+        "name": "trace_ast_reachability",
+        "description": (
+            "Code-level reachability evidence for one application and advisory: the resolved call "
+            "path from an entrypoint to the affected symbol, with file and line. Status is one of "
+            "REACHABLE, POTENTIALLY_REACHABLE, NOT_OBSERVED or UNKNOWN. REACHABLE is positive "
+            "evidence of a static path, never a proof of exploitability, and NOT_OBSERVED means no "
+            "path was resolved inside the analysis scope, never that the finding is safe. An "
+            "application with no bound source snapshot returns UNKNOWN with a reason."
+        ),
+        "inputSchema": {
+            "type": "object",
+            "properties": {
+                "app_id": {"type": "string"},
+                "cve_id": {"type": "string"},
+                "occurrence_id": {"type": "string"},
+                "run_id": {"type": "string"},
+            },
+            "required": ["app_id"],
+        },
     },
 ]
 TOOL_NAMES = frozenset(t["name"] for t in TOOLS)
@@ -212,6 +235,21 @@ def _dispatch(name: str, args: dict, doc: dict) -> object:
             "max_depth": max(f["depth"] for f in hits),
             "paths": [f["path"] for f in hits],
         }
+
+    if name == "trace_ast_reachability":
+        # The agent names an application and an advisory. It never names a path, so there is no
+        # filesystem input on this surface at all: routes_evidence resolves the bound snapshot.
+        from app.routes_evidence import _trace
+
+        app_id = _text(args.get("app_id"))
+        if not app_id:
+            raise ValueError("app_id is required")
+        cve_id = _text(args.get("cve_id")) or None
+        occurrence_id = _text(args.get("occurrence_id")) or None
+        try:
+            return _trace(app_id, cve_id, occurrence_id)
+        except HTTPException as exc:
+            return {"error": security.scrub_untrusted(str(exc.detail), max_chars=200)}
 
     r = doc.get("report", {})
     return {"portfolio": r.get("portfolio"), "controls": r.get("controls"), "reportable_24h": r.get("reportable_24h")}

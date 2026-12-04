@@ -1,4 +1,4 @@
-"""FastAPI surface. Contract frozen in PRD §16 — the frontend depends on it.
+"""FastAPI surface. Contract frozen in PRD §16: the frontend depends on it.
 
 Every route here treats its caller as hostile: path and query parameters go through
 `security.safe_component`, page sizes are bounded, the upload path validates before the engine ever
@@ -39,7 +39,7 @@ from .routes_evidence import router as evidence_router  # noqa: E402  (after app
 
 app.include_router(evidence_router)
 
-RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one dataset — SQLite buys nothing here.
+RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one dataset: SQLite buys nothing here.
 STALE = False  # true when we are serving the previous successful run because a re-analysis failed
 
 security.set_run_id_provider(lambda: RUNS["latest"].run_id if "latest" in RUNS else None)
@@ -73,7 +73,7 @@ def current() -> engine.Run:
 
 
 def _publish(run: engine.Run) -> engine.Run:
-    """One place where a run becomes 'current' — and where the agent's snapshot is refreshed."""
+    """One place where a run becomes 'current': and where the agent's snapshot is refreshed."""
     snapshot.publish(run)  # archive first: the pointer only moves once the evidence is on disk
     RUNS[run.run_id] = run
     RUNS["latest"] = run
@@ -123,8 +123,25 @@ def health_ready() -> JSONResponse:
     )
 
 
+def _reject_if_readonly(action: str) -> None:
+    """Writes are a posture decision, not a code decision.
+
+    On the public deployment `ARIADNE_READONLY=1`, so re-analysis and SBOM upload answer with an
+    explicit 503 rather than failing somewhere deeper in the parser. Accepting arbitrary archives
+    into a function anyone can reach is the integrity risk the threat model names, and the demo
+    does not need it. Locally the feature is untouched.
+    """
+    if deployment.readonly():
+        raise HTTPException(
+            503,
+            f"{action} is disabled: this deployment is read-only over a published run snapshot. "
+            "Run Ariadne locally to analyse your own SBOM.",
+        )
+
+
 @app.post("/api/analyze")
 def analyze() -> dict:
+    _reject_if_readonly("re-analysis")
     run = refresh()
     engine.write_predictions(run)
     return {
@@ -216,7 +233,7 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
     paused = deployment.ai_paused()
     use_agent = not paused and (mode == "agent" or (mode == "auto" and agent.available()))
 
-    # UI intents ("take me to…", "detonate log4j-core") resolve deterministically and instantly —
+    # UI intents ("take me to…", "detonate log4j-core") resolve deterministically and instantly:
     # the dock executes the action; no model round-trip for navigation.
     act = copilot.detect_action(run, question)
     if act:
@@ -248,7 +265,7 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
                 for ev in agent.stream(question, run_id=run.run_id):
                     yield _sse(ev)
                 return
-            except Exception as e:  # CLI missing, unauthenticated, timed out — the demo must not die
+            except Exception as e:  # CLI missing, unauthenticated, timed out: the demo must not die
                 yield _sse({"type": "tool", "name": "fallback", "args": {"reason": str(e)[:120]}})
         for chunk in copilot.stream(run, question):
             yield _sse({"type": "text", "text": chunk})
@@ -320,7 +337,7 @@ def remediation_queue(limit: int = Query(20, ge=1, le=200)) -> list[dict]:
 
 @app.get("/api/contagion/{target}")
 def contagion(target: str) -> dict:
-    """Blast radius of one CVE *or* one library across the portfolio — the demo hero.
+    """Blast radius of one CVE *or* one library across the portfolio: the demo hero.
 
     Library scope matters: a portfolio shares *components*, and different apps often pin
     different vulnerable versions of the same library (each with its own CVE).
@@ -347,7 +364,7 @@ def contagion(target: str) -> dict:
 
 @app.get("/api/contagion")
 def contagion_targets(limit: int = Query(10, ge=1, le=200)) -> list[dict]:
-    """Ranked blast-radius candidates — what the Contagion view offers to detonate."""
+    """Ranked blast-radius candidates: what the Contagion view offers to detonate."""
     run = current()
     by_lib: dict[str, list] = {}
     for f in run.risky():
@@ -376,6 +393,7 @@ async def upload_sbom(file: UploadFile = File(...)) -> dict:
     encoding, nesting depth, component count and every embedded file path are checked *before* the
     parser runs. Same graph, same matcher, same deterministic score once it is through.
     """
+    _reject_if_readonly("SBOM upload")
     cfg = security.CONFIG
     raw = await file.read(cfg.max_upload_bytes + 1)
     try:
@@ -452,7 +470,7 @@ def vex_policy() -> dict:
 @app.get("/api/ml/insight")
 def ml_insight() -> dict:
     """The classifier's held-out score, what it learned, and the components it suspects.
-    Advisory only — `predictions.csv` stays deterministic (PRD §0)."""
+    Advisory only: `predictions.csv` stays deterministic (PRD §0)."""
     i = ml.train(current(), DATA_DIR)
     return {
         "trained": i.trained,
@@ -463,7 +481,7 @@ def ml_insight() -> dict:
         "importances": [{"feature": k, "importance": round(v, 4)} for k, v in i.importances],
         "suspicious": i.suspicious,
         "note": (
-            "The model is blinded to the CVE/EPSS/KEV columns on purpose — with them it would merely "
+            "The model is blinded to the CVE/EPSS/KEV columns on purpose: with them it would merely "
             "relearn the backbone's lookup table. It predicts risk from structure alone (depth, licence, "
             "staleness, breadth), so it can flag components no CVE database has heard of yet."
         ),

@@ -77,7 +77,7 @@ class Finding(BaseModel):
     status: RiskStatus
     severity: Severity
     risk_score: float  # 0-100, graded (deterministic backbone owns this)
-    priority: float  # 0-100, ranking signal (EPSS/KEV boosted) — not graded
+    priority: float  # 0-100, ranking signal (EPSS/KEV boosted): not graded
     # vulnerability signals
     cve_id: str | None = None
     cvss: float | None = None
