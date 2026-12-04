@@ -117,10 +117,9 @@ class Edge(NamedTuple):
 
 def evidence_id(app_id: str, path: str, qualname: str, part: int) -> str:
     """Stable across line shifts and revisions: depends only on app, path, symbol and part."""
-    # sha1 here is a content key for a stable evidence ID, not a security primitive.
-    digest = hashlib.sha1(
-        f"{app_id}|{path}|{qualname}|{part}".encode(), usedforsecurity=False
-    ).hexdigest()
+    # A content key for a stable evidence ID, not a security primitive. sha256 anyway: the cost
+    # is identical at this size and it removes a standing question from every future scan.
+    digest = hashlib.sha256(f"{app_id}|{path}|{qualname}|{part}".encode()).hexdigest()
     return "EV-" + digest[:12]
 
 

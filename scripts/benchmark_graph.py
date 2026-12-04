@@ -140,6 +140,9 @@ def main() -> int:
         return 0
     results = []
     for n in args.sizes:
+        # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
+        # Re-executes this very file with the running interpreter. Every argument is an int
+        # from argparse, the argv is a fixed list and shell=False, so there is no shell to inject into.
         p = subprocess.run([sys.executable, __file__, "--child", str(n), "--engine-max", str(args.engine_max)],
                            capture_output=True, text=True, encoding="utf-8", check=False)
         line = next((ln for ln in p.stdout.splitlines() if ln.startswith("RESULT ")), None)
