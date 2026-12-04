@@ -1,0 +1,41 @@
+{
+  "family": "recursion",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "A self-recursive helper puts a cycle between the entrypoint and the sink.",
+  "app_id": "fx-recursion",
+  "source_root": "src",
+  "module_map": {
+    "yaml": "PyYAML",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-recursion-pyyaml",
+      "app_id": "fx-recursion",
+      "purl": "pkg:pypi/pyyaml@5.2",
+      "library_name": "PyYAML",
+      "version": "5.2",
+      "dependency_type": "transitive",
+      "depth": 3
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2020-1747",
+      "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "recursion-terminates-and-finds-sink",
+      "cve_id": "CVE-2020-1747",
+      "occurrence_id": "fx-recursion-pyyaml",
+      "expected_status": "REACHABLE",
+      "rationale": "walk calls _descend, which recurses into itself before calling _finish, which calls yaml.full_load. Traversal must terminate on the cycle and still report the path.",
+      "expect_sink_symbol": "yaml.full_load",
+      "expect_path_file": "src/app/main.py",
+      "expect_min_paths": 1
+    }
+  ]
+}

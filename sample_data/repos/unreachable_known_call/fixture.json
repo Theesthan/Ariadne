@@ -1,0 +1,40 @@
+{
+  "family": "unreachable_known_call",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "The vulnerable call really exists but sits in dead code no entrypoint reaches.",
+  "app_id": "fx-unreachable",
+  "source_root": "src",
+  "module_map": {
+    "yaml": "PyYAML",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-unreachable-pyyaml",
+      "app_id": "fx-unreachable",
+      "purl": "pkg:pypi/pyyaml@5.1.2",
+      "library_name": "PyYAML",
+      "version": "5.1.2",
+      "dependency_type": "transitive",
+      "depth": 2
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2020-1747",
+      "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "unreachable-dead-code-call",
+      "cve_id": "CVE-2020-1747",
+      "occurrence_id": "fx-unreachable-pyyaml",
+      "expected_status": "NOT_OBSERVED",
+      "rationale": "_legacy_import calls yaml.full_load, but no entrypoint calls _legacy_import, so there is no resolved path inside the declared scope. NOT_OBSERVED suppresses nothing.",
+      "expect_sink_symbol": "yaml.full_load",
+      "expect_max_paths": 0
+    }
+  ]
+}

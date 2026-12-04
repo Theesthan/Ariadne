@@ -1,0 +1,42 @@
+{
+  "family": "multi_entrypoint",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "A Flask route and a __main__ guarded CLI function independently reach the sink.",
+  "app_id": "fx-multi",
+  "source_root": "src",
+  "module_map": {
+    "PIL": "Pillow",
+    "flask": "Flask"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-multi-pillow",
+      "app_id": "fx-multi",
+      "purl": "pkg:pypi/pillow@8.4.0",
+      "library_name": "Pillow",
+      "version": "8.4.0",
+      "dependency_type": "direct",
+      "depth": 1
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2022-22817",
+      "aliases": ["GHSA-8vj2-vxx3-667w", "PYSEC-2022-10"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "multi-entrypoint-two-sources",
+      "cve_id": "CVE-2022-22817",
+      "occurrence_id": "fx-multi-pillow",
+      "expected_status": "REACHABLE",
+      "rationale": "evaluate_expression (Flask route) and cli_main (reached from the __main__ guard) both call PIL.ImageMath.eval, and pillow 8.4.0 falls inside <9.0.1. The /health route reaches nothing and must not invent a path.",
+      "expect_sink_symbol": "PIL.ImageMath.eval",
+      "expect_path_file": "src/app/web.py",
+      "expect_min_paths": 2,
+      "expect_min_entrypoints": 2
+    }
+  ]
+}

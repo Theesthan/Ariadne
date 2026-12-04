@@ -1,0 +1,41 @@
+{
+  "family": "synthetic_sink",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "A reachable path that terminates on a catalog entry marked synthetic, so the label has to travel into the output.",
+  "app_id": "fx-synthetic",
+  "source_root": "src",
+  "module_map": {
+    "ariadne_fixture_lib": "ariadne-fixture-lib",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-synthetic-lib",
+      "app_id": "fx-synthetic",
+      "purl": "pkg:pypi/ariadne-fixture-lib@1.4.0",
+      "library_name": "ariadne-fixture-lib",
+      "version": "1.4.0",
+      "dependency_type": "direct",
+      "depth": 1
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "ARIADNE-SYNTH-0001",
+      "aliases": []
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "synthetic-sink-is-labelled",
+      "cve_id": "ARIADNE-SYNTH-0001",
+      "occurrence_id": "fx-synthetic-lib",
+      "expected_status": "REACHABLE",
+      "rationale": "The route calls the aliased synthetic sink. The trace must be REACHABLE and simultaneously marked synthetic so no reader mistakes it for a reviewed real-world mapping.",
+      "expect_sink_symbol": "ariadne_fixture_lib.unsafe_eval",
+      "expect_min_paths": 1,
+      "expect_synthetic": true
+    }
+  ]
+}

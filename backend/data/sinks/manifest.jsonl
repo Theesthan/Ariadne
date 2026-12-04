@@ -1,0 +1,26 @@
+# Ariadne vulnerable-symbol catalog. One JSON object per line; lines starting with
+# "#" are comments and blank lines are ignored.
+#
+# Schema (PRD v2 A03, all fields required): advisory_id, aliases, package_purl_base,
+# affected_version_range, symbol_fqn, source_url, source_revision, evidence_type,
+# review_status, catalog_version.
+#
+# evidence_type:
+#   advisory_affected_symbol  the advisory text itself names this symbol
+#   maintainer_patch          the symbol was read off the maintainer's fix commit
+#   manual_review             a human-authored mapping, reasoned from patch and advisory
+#   synthetic_fixture         invented for Ariadne's own tests, no real-world meaning
+# review_status:
+#   reviewed       range and references checked against api.osv.dev on 2026-12-04
+#   unreviewed     entered but not yet checked against its cited source
+#   synthetic      test-only, never a statement about any real package
+#
+# A symbol is never inferred from CVE prose by a language model. Ranges below are
+# copied from the OSV record for each advisory, not from recall.
+{"advisory_id": "CVE-2020-1747", "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"], "package_purl_base": "pkg:pypi/pyyaml", "affected_version_range": ">=5.1,<5.3.1", "symbol_fqn": "yaml.full_load", "source_url": "https://github.com/yaml/pyyaml/commit/69b025a9f32fd864ed2096a444a718b7492eb892", "source_revision": "69b025a9f32fd864ed2096a444a718b7492eb892", "evidence_type": "advisory_affected_symbol", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "CVE-2020-1747", "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"], "package_purl_base": "pkg:pypi/pyyaml", "affected_version_range": ">=5.1,<5.3.1", "symbol_fqn": "yaml.load", "source_url": "https://github.com/yaml/pyyaml/commit/69b025a9f32fd864ed2096a444a718b7492eb892", "source_revision": "69b025a9f32fd864ed2096a444a718b7492eb892", "evidence_type": "manual_review", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "CVE-2020-14343", "aliases": ["GHSA-8q59-q68h-6hv4", "PYSEC-2021-142"], "package_purl_base": "pkg:pypi/pyyaml", "affected_version_range": ">=5.1,<5.4", "symbol_fqn": "yaml.full_load", "source_url": "https://github.com/yaml/pyyaml/commit/58d0cb7ee09954c67fabfbd714c5673b03e7a9e1", "source_revision": "58d0cb7ee09954c67fabfbd714c5673b03e7a9e1", "evidence_type": "advisory_affected_symbol", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "CVE-2020-14343", "aliases": ["GHSA-8q59-q68h-6hv4", "PYSEC-2021-142"], "package_purl_base": "pkg:pypi/pyyaml", "affected_version_range": ">=5.1,<5.4", "symbol_fqn": "yaml.load", "source_url": "https://github.com/yaml/pyyaml/commit/58d0cb7ee09954c67fabfbd714c5673b03e7a9e1", "source_revision": "58d0cb7ee09954c67fabfbd714c5673b03e7a9e1", "evidence_type": "manual_review", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "CVE-2019-10906", "aliases": ["GHSA-462w-v97r-4m45", "PYSEC-2019-217"], "package_purl_base": "pkg:pypi/jinja2", "affected_version_range": "<2.10.1", "symbol_fqn": "jinja2.sandbox.SandboxedEnvironment", "source_url": "https://github.com/pallets/jinja/commit/c4c4088945a2c12535f539be7f5453b9ca94666c", "source_revision": "c4c4088945a2c12535f539be7f5453b9ca94666c", "evidence_type": "manual_review", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "CVE-2022-22817", "aliases": ["GHSA-8vj2-vxx3-667w", "PYSEC-2022-10", "BIT-pillow-2022-22817"], "package_purl_base": "pkg:pypi/pillow", "affected_version_range": "<9.0.1", "symbol_fqn": "PIL.ImageMath.eval", "source_url": "https://github.com/python-pillow/Pillow/commit/8531b01d6cdf0b70f256f93092caa2a5d91afc11", "source_revision": "8531b01d6cdf0b70f256f93092caa2a5d91afc11", "evidence_type": "advisory_affected_symbol", "review_status": "reviewed", "catalog_version": "2026.12.04"}
+{"advisory_id": "ARIADNE-SYNTH-0001", "aliases": [], "package_purl_base": "pkg:pypi/ariadne-fixture-lib", "affected_version_range": "<2.0.0", "symbol_fqn": "ariadne_fixture_lib.unsafe_eval", "source_url": "https://example.invalid/ariadne/synthetic-fixture-advisory", "source_revision": "synthetic-0001", "evidence_type": "synthetic_fixture", "review_status": "synthetic", "catalog_version": "2026.12.04"}

@@ -1,0 +1,59 @@
+{
+  "family": "two_versions",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "The same package appears twice at different versions; only one is in range.",
+  "app_id": "fx-two-versions",
+  "source_root": "src",
+  "module_map": {
+    "yaml": "PyYAML",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-two-versions-pyyaml-affected",
+      "app_id": "fx-two-versions",
+      "purl": "pkg:pypi/pyyaml@5.3",
+      "library_name": "PyYAML",
+      "version": "5.3",
+      "dependency_type": "transitive",
+      "depth": 2
+    },
+    {
+      "occurrence_id": "fx-two-versions-pyyaml-patched",
+      "app_id": "fx-two-versions",
+      "purl": "pkg:pypi/pyyaml@5.4",
+      "library_name": "PyYAML",
+      "version": "5.4",
+      "dependency_type": "transitive",
+      "depth": 3
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2020-1747",
+      "aliases": ["GHSA-6757-jp84-gxfx", "PYSEC-2020-96"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "two-versions-affected-occurrence",
+      "cve_id": "CVE-2020-1747",
+      "occurrence_id": "fx-two-versions-pyyaml-affected",
+      "expected_status": "REACHABLE",
+      "rationale": "The route calls yaml.full_load and 5.3 falls inside >=5.1,<5.3.1.",
+      "expect_sink_symbol": "yaml.full_load",
+      "expect_min_paths": 1
+    },
+    {
+      "case_id": "two-versions-patched-occurrence",
+      "cve_id": "CVE-2020-1747",
+      "occurrence_id": "fx-two-versions-pyyaml-patched",
+      "expected_status": "NOT_OBSERVED",
+      "rationale": "The identical call site exists, but 5.4 is outside >=5.1,<5.3.1, so there is no versioned symbol-to-advisory link to terminate a path on.",
+      "expect_sink_symbol": "yaml.full_load",
+      "expect_unresolved_reason": "version_outside_affected_range",
+      "expect_max_paths": 0
+    }
+  ]
+}

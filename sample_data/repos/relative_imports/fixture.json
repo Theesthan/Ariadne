@@ -1,0 +1,42 @@
+{
+  "family": "relative_imports",
+  "notice": "Fixture source is parsed only. Ariadne never executes it.",
+  "description": "Two relative imports and a class instantiation separate the route from the sink.",
+  "app_id": "fx-relative",
+  "source_root": "src",
+  "module_map": {
+    "jinja2": "Jinja2",
+    "fastapi": "fastapi"
+  },
+  "entrypoints": [],
+  "sbom_occurrences": [
+    {
+      "occurrence_id": "fx-relative-jinja2",
+      "app_id": "fx-relative",
+      "purl": "pkg:pypi/jinja2@2.10",
+      "library_name": "Jinja2",
+      "version": "2.10",
+      "dependency_type": "transitive",
+      "depth": 2
+    }
+  ],
+  "advisories": [
+    {
+      "advisory_id": "CVE-2019-10906",
+      "aliases": ["GHSA-462w-v97r-4m45", "PYSEC-2019-217"]
+    }
+  ],
+  "cases": [
+    {
+      "case_id": "relative-cross-file-chain",
+      "cve_id": "CVE-2019-10906",
+      "occurrence_id": "fx-relative-jinja2",
+      "expected_status": "REACHABLE",
+      "rationale": "read_doc calls handle calls render_template, which instantiates jinja2.sandbox.SandboxedEnvironment. Jinja2 2.10 falls inside <2.10.1.",
+      "expect_sink_symbol": "jinja2.sandbox.SandboxedEnvironment",
+      "expect_path_file": "src/pkg/entry.py",
+      "expect_min_paths": 1,
+      "expect_min_path_nodes": 4
+    }
+  ]
+}
