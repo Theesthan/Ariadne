@@ -7,8 +7,8 @@ import sys
 
 import pytest
 
-from app import code_rag as cr
 from app import artifacts
+from app import code_rag as cr
 
 SRC_A = '''"""mod a"""
 import json
@@ -256,5 +256,5 @@ def test_pure_python_svd_projection_matches_sklearn(index):
     own = index["chunks"][1]
     qv = ret.svd_query_vector(own["text"])
     docv = index["svd"]["doc_vecs"][1]
-    cos = sum(x * y for x, y in zip(qv, docv))
+    cos = sum(x * y for x, y in zip(qv, docv, strict=False))
     assert cos > 0.95

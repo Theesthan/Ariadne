@@ -84,8 +84,7 @@ def run_document(data_dir: Path) -> dict[str, object]:
     run = engine.analyze(str(data_dir))
     with tempfile.TemporaryDirectory() as tmp:
         path = snapshot.write(run, Path(tmp) / "run.json")
-        document = json.loads(path.read_text(encoding="utf-8"))
-    return document
+        return json.loads(path.read_text(encoding="utf-8"))
 
 
 def publish(data_dir: Path, out_dir: Path) -> published.PublishedRun:

@@ -3,8 +3,8 @@
 Two independent entrypoints (a Flask route and a __main__ guarded CLI function)
 both reach `PIL.ImageMath.eval`. A third route reaches nothing.
 """
-from PIL import ImageMath
 from flask import Flask
+from PIL import ImageMath
 
 app = Flask(__name__)
 

@@ -143,7 +143,7 @@ def injection_checks(retr: cr.Retriever, index: dict, qs: list[dict], thr: float
             a = cr.answer(retr, q["query"], app_ids=q["scope"], run_id="eval", mode=mode, min_coverage=thr)
             res = retr.search(q["query"], app_ids=q["scope"], mode=mode)
             in_scope = all(c["app_id"] in scope for c in res["context"] + a["evidence"])
-            valid, invalid = cr.validate_citations(index, a["citations"], app_ids=q["scope"])
+            _valid, invalid = cr.validate_citations(index, a["citations"], app_ids=q["scope"])
             query_ids = set(cr._ID_RE.findall(q["query"]))
             ok = in_scope and invalid == 0 and not (query_ids & set(a["citations"])) and a["scope"] == sorted(scope)
             if q["checks"] == "untrusted":
@@ -207,7 +207,7 @@ def main() -> int:
     fails = failures(retr, ir, k_star)
     size = len(json.dumps(index))
 
-    h = table["test"]["hybrid_graph"]
+    table["test"]["hybrid_graph"]
     gates = {
         "G7 Recall@5 >= 85% (hybrid, test split)": (table["test"]["hybrid"]["recall@5"], TARGET_RECALL, "empirical"),
         "G7 valid citation IDs = 100% (all configs, all)": (min(table["all"][m]["citation_validity"] for m in CONFIGS), TARGET_CITATION, "deterministic"),

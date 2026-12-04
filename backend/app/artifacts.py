@@ -10,7 +10,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from pathlib import Path as FsPath
 
 PUBLISHED_DIR = FsPath(__file__).resolve().parent.parent / "data" / "published"
@@ -37,7 +36,7 @@ def write_artifact(path: str | FsPath, payload: dict) -> dict:
     dest.parent.mkdir(parents=True, exist_ok=True)
     tmp = dest.with_suffix(dest.suffix + ".tmp")
     tmp.write_text(json.dumps(sealed, sort_keys=True, separators=(",", ":"), allow_nan=False), encoding="utf-8")
-    os.replace(tmp, dest)  # atomic
+    tmp.replace(dest)  # atomic
     return sealed
 
 

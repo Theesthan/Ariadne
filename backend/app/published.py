@@ -22,10 +22,11 @@ import logging
 import os
 import re
 import tempfile
+from collections.abc import Mapping
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
-from typing import Any, Mapping
+from typing import Any
 
 log = logging.getLogger("ariadne.published")
 
@@ -94,7 +95,7 @@ def _write_atomic(path: Path, data: bytes) -> None:
             handle.write(data)
             handle.flush()
             os.fsync(handle.fileno())
-        os.replace(tmp, path)
+        tmp.replace(path)
     except BaseException:
         tmp.unlink(missing_ok=True)
         raise
@@ -130,7 +131,7 @@ def publish(
     directory = Path(directory)
     run_id = manifest_digest(manifest)
     path = _run_path(run_id, directory)
-    published_at = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    published_at = datetime.now(UTC).isoformat(timespec="seconds")
 
     record = {
         "schema_version": SCHEMA_VERSION,

@@ -15,8 +15,9 @@ from __future__ import annotations
 
 import builtins
 import re
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Literal, Mapping, Sequence
+from typing import Literal
 
 from .languages import BindingKind, Diagnostic, ParsedModule, RawCall, SourceSpan, SymbolDef
 from .languages.python import DYNAMIC_IMPORT_SYMBOLS, REFLECTION_NAMES

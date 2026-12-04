@@ -18,8 +18,9 @@ not touching the graph or the traversal.
 """
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Literal, Mapping, Protocol, runtime_checkable
+from typing import Any, Literal, Protocol, runtime_checkable
 
 BindingKind = Literal[
     "import", "def", "class", "param", "assign", "loop", "with", "except", "comprehension"
@@ -195,10 +196,7 @@ def module_name_for(rel_path: str) -> tuple[str, bool]:
     parts = rel_path.replace("\\", "/").split("/")
     stem = parts[-1].rsplit(".", 1)[0]
     is_package = stem == "__init__"
-    if is_package:
-        parts = parts[:-1]
-    else:
-        parts = parts[:-1] + [stem]
+    parts = parts[:-1] if is_package else [*parts[:-1], stem]
     return ".".join(p for p in parts if p), is_package
 
 

@@ -3,7 +3,12 @@
 line-length = 127
 target-version = "py312"
 src = ["backend", "backend/app", "scripts"]
-extend-exclude = ["frontend", ".venv", "backend/.venv", "outputs", "deliverables"]
+# sample_data/repos holds parse-only reachability fixtures, never imported or executed. Shadowed
+# names and dynamic dispatch are exactly what they exist to exercise, so linting them would be
+# linting the test case.
+extend-exclude = [
+    "frontend", ".venv", "backend/.venv", "outputs", "deliverables", "sample_data/repos",
+]
 
 [lint]
 select = [

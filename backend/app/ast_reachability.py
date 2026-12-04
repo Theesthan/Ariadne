@@ -18,9 +18,9 @@ from __future__ import annotations
 
 import time
 from collections import deque
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable, Mapping, Sequence
 
 from .ast_graph import Entrypoint, SourceGraph, SourceScanLimits, build_source_graph
 from .evidence import (

@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 
 import pytest
+from pydantic import ValidationError
 
 from app.ast_reachability import analyze_reachability
 from app.evidence import (
@@ -220,10 +221,10 @@ def test_coverage_ratios_are_zero_not_undefined_when_empty():
 
 def test_evidence_models_are_frozen():
     path = sample_path()
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         path.entrypoint = "other"
 
 
 def test_source_location_rejects_a_negative_line():
-    with pytest.raises(Exception):
+    with pytest.raises(ValidationError):
         SourceLocation(path="a.py", start_line=0, start_col=0, end_line=1, end_col=1)

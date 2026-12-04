@@ -14,13 +14,14 @@ filtered to the scope BEFORE any scoring. Source text is returned flagged `untru
 """
 from __future__ import annotations
 
+import ast
 import hashlib
 import math
 import re
-import ast
+from collections.abc import Iterable
 from dataclasses import dataclass, field
 from pathlib import Path as FsPath
-from typing import Iterable, NamedTuple
+from typing import NamedTuple
 
 from . import artifacts
 
@@ -35,9 +36,7 @@ EDGE_WEIGHT = {"calls": 1.0, "called_by": 0.8, "imports": 0.5, "imported_by": 0.
                "member_of": 0.6, "has_member": 0.6}
 _INVERSE = {"calls": "called_by", "imports": "imported_by", "member_of": "has_member"}
 
-_STOP = frozenset("""a an and are as at be by can do does for from how i in is it its of on or that the this to
-was what when where which who why with you your we our me my about into over per use used using show tell find
-give please explain describe code function method class file module there their them they then than""".split())
+_STOP = frozenset(["a", "an", "and", "are", "as", "at", "be", "by", "can", "do", "does", "for", "from", "how", "i", "in", "is", "it", "its", "of", "on", "or", "that", "the", "this", "to", "was", "what", "when", "where", "which", "who", "why", "with", "you", "your", "we", "our", "me", "my", "about", "into", "over", "per", "use", "used", "using", "show", "tell", "find", "give", "please", "explain", "describe", "code", "function", "method", "class", "file", "module", "there", "their", "them", "they", "then", "than"])
 _ID_RE = re.compile(r"\bEV-[0-9a-f]{12}\b")
 _WORD_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*|\d+")
 _CAMEL_RE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|\d+")
@@ -118,7 +117,11 @@ class Edge(NamedTuple):
 
 def evidence_id(app_id: str, path: str, qualname: str, part: int) -> str:
     """Stable across line shifts and revisions: depends only on app, path, symbol and part."""
-    return "EV-" + hashlib.sha1(f"{app_id}|{path}|{qualname}|{part}".encode()).hexdigest()[:12]
+    # sha1 here is a content key for a stable evidence ID, not a security primitive.
+    digest = hashlib.sha1(
+        f"{app_id}|{path}|{qualname}|{part}".encode(), usedforsecurity=False
+    ).hexdigest()
+    return "EV-" + digest[:12]
 
 
 def _emit(lines: list[str], start: int, *, qualname: str, kind: str, app_id: str, path: str, rev: str,
@@ -173,7 +176,7 @@ def _span(node: ast.AST) -> tuple[int, int]:
 def chunk_source(source: str, *, path: str, app_id: str, rev: str, max_tokens: int = DEFAULT_MAX_TOKENS) -> tuple[Chunk, ...]:
     """Chunk by function (methods get `Class.method`), class header, and module remainder."""
     lines = source.splitlines()
-    kw = dict(app_id=app_id, path=path, rev=rev, max_tokens=max_tokens)
+    kw = {"app_id": app_id, "path": path, "rev": rev, "max_tokens": max_tokens}
     try:
         tree = ast.parse(source)
     except (SyntaxError, ValueError):
@@ -202,10 +205,9 @@ def chunk_source(source: str, *, path: str, app_id: str, rev: str, max_tokens: i
                 fn(m, f"{node.name}.{m.name}")
     rest = [(i, ln) for i, ln in enumerate(lines, 1) if i not in covered and ln.strip()]
     if rest:
-        first, last = rest[0][0], rest[-1][0]
+        first = rest[0][0]
         body = [ln for _, ln in rest]
         out.extend(_emit(body, first, qualname="<module>", kind="module", imports=_imports_of(tree), **kw))
-        out = [c if c.qualname != "<module>" or c.end_line <= last else c for c in out]
     return tuple(out)
 
 
@@ -344,7 +346,7 @@ def _fit_svd(texts: list[list[str]], n_components: int) -> dict | None:
     docs = docs / (norms[:, None] + 1e-12)
     vocab = vec.get_feature_names_out()
     comps = svd.components_
-    return {"n_components": int(k), "idf": {t: round(float(w), 6) for t, w in zip(vocab, vec.idf_)},
+    return {"n_components": int(k), "idf": {t: round(float(w), 6) for t, w in zip(vocab, vec.idf_, strict=False)},
             "components": {t: [round(float(v), 6) for v in comps[:, j]] for j, t in enumerate(vocab)
                            if abs(comps[:, j]).max() > 1e-6},
             "doc_vecs": [[round(float(v), 6) for v in row] for row in docs]}
@@ -445,7 +447,7 @@ class Retriever:
             return {}
         out = {}
         for i in cand:
-            s = sum(a * b for a, b in zip(qv, self.svd["doc_vecs"][i]))
+            s = sum(a * b for a, b in zip(qv, self.svd["doc_vecs"][i], strict=False))
             if s > 1e-9:
                 out[i] = s
         return out
@@ -468,8 +470,8 @@ class Retriever:
                         continue
                     sc = s * (0.5 ** hop) * EDGE_WEIGHT[t]
                     if j not in best or sc > best[j][0]:
-                        best[j] = (sc, hop, path + [t], root)
-                        nxt.append((j, s, path + [t], root))
+                        best[j] = (sc, hop, [*path, t], root)
+                        nxt.append((j, s, [*path, t], root))
             frontier = nxt
         out, tok = [], used
         for j, (sc, hop, path, root) in sorted(best.items(), key=lambda kv: (-kv[1][0], self.chunks[kv[0]]["evidence_id"])):

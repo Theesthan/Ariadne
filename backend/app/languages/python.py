@@ -311,7 +311,7 @@ class _Extractor:
         self._bind(node.name, "def", node)
         decorators = self._decorators(node)
         parent_scope = self.scopes[self._scopes[-1]]
-        qualname = ".".join(self._quals + [node.name])
+        qualname = ".".join([*self._quals, node.name])
         symbol_id = self._symbol_id(qualname)
         own_scope = f"{self._scopes[-1]}.{node.name}"
         self.symbols.append(
@@ -351,7 +351,7 @@ class _Extractor:
     def _class(self, node: ast.ClassDef) -> None:
         self._bind(node.name, "class", node)
         decorators = self._decorators(node)
-        qualname = ".".join(self._quals + [node.name])
+        qualname = ".".join([*self._quals, node.name])
         own_scope = f"{self._scopes[-1]}.{node.name}"
         self.symbols.append(
             SymbolDef(

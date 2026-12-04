@@ -141,7 +141,7 @@ def main() -> int:
     results = []
     for n in args.sizes:
         p = subprocess.run([sys.executable, __file__, "--child", str(n), "--engine-max", str(args.engine_max)],
-                           capture_output=True, text=True, encoding="utf-8")
+                           capture_output=True, text=True, encoding="utf-8", check=False)
         line = next((ln for ln in p.stdout.splitlines() if ln.startswith("RESULT ")), None)
         if not line:
             print(f"size {n} failed:\n{p.stderr[-800:]}")
