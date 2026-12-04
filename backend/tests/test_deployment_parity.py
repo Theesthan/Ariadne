@@ -9,13 +9,15 @@ PRD v3: B10 (deployment), G1 (regression), G5 (determinism).
 """
 from __future__ import annotations
 
+import os
 from pathlib import Path
 
 import pytest
 
 from app import deployment, engine, signals
 
-DATA_DIR = Path(__file__).resolve().parents[2] / "sample_data"
+REPO_ROOT = Path(__file__).resolve().parents[2]
+DATA_DIR = REPO_ROOT / "sample_data"
 
 
 # --- deployment posture -----------------------------------------------------------------------
@@ -105,3 +107,61 @@ def test_fixture_dataset_already_carries_the_signals_we_omit() -> None:
     epss_findings = [f for f in run.findings if f.epss]
     assert kev_findings, "fixture should contain KEV-listed findings without the KEV snapshot file"
     assert epss_findings, "fixture should carry EPSS scores without the EPSS snapshot file"
+
+
+# --- the deployed bundle only installs what requirements.txt pins -------------------------------
+
+#: Libraries the serverless bundle deliberately does not install. They belong to offline training
+#: and evaluation, and `requirements.txt` says so in a comment. A comment cannot fail a build, so
+#: this is the test: any one of these reached at module scope makes every deployed request 500 on
+#: ModuleNotFoundError, and nothing in the local suite would notice, because locally they are all
+#: installed. Verified by mutation: adding `import sklearn` to app/ml.py turns this red.
+NOT_BUNDLED = ("sklearn", "numpy", "scipy", "joblib", "pandas", "torch", "matplotlib")
+
+
+def test_serving_path_does_not_import_libraries_the_bundle_omits() -> None:
+    """Import the API the way the Vercel function does, in a clean interpreter, and look."""
+    import json
+    import subprocess
+    import sys
+
+    backend = Path(__file__).resolve().parents[1]
+    probe = (
+        "import sys, json;"
+        f"sys.path.insert(0, {str(backend)!r});"
+        "import app.main;"
+        f"print(json.dumps(sorted(m for m in {NOT_BUNDLED!r} if m in sys.modules)))"
+    )
+    # A subprocess, because this test session has already imported scikit-learn for the ML tests:
+    # asking `sys.modules` in-process would pass no matter what the serving path does. The argv is
+    # a fixed list built from this file's own paths, shell=False, and the probe source is a literal
+    # here: there is no shell and no caller input anywhere in it.
+    # nosemgrep: python.lang.security.audit.dangerous-subprocess-use-tainted-env-args.dangerous-subprocess-use-tainted-env-args
+    out = subprocess.run(  # noqa: S603 - fixed argv, no shell, no caller input
+        [sys.executable, "-I", "-c", probe],
+        capture_output=True,
+        text=True,
+        timeout=180,
+        # Inherit the environment: a stripped one breaks asyncio's Windows proactor loader, which
+        # would fail this test for a reason that has nothing to do with what it checks.
+        env={**os.environ, "ARIADNE_READONLY": "1", "ARIADNE_AI_MODE": "paused"},
+    )
+    assert out.returncode == 0, f"importing app.main failed:\n{out.stderr[-2000:]}"
+    leaked = json.loads(out.stdout.strip().splitlines()[-1])
+    assert leaked == [], (
+        f"{leaked} are imported at module scope but are not installed in the deployed bundle "
+        "(see requirements.txt): every request on Vercel would fail with ModuleNotFoundError. "
+        "Move the import inside the function that needs it."
+    )
+
+
+def test_requirements_pins_every_version_exactly() -> None:
+    """A floating pin makes the deployment unreproducible, which voids the B04 provenance claim."""
+    lines = [
+        line.strip()
+        for line in (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines()
+        if line.strip() and not line.startswith("#")
+    ]
+    assert lines, "requirements.txt must pin the serving dependencies"
+    unpinned = [line for line in lines if "==" not in line]
+    assert unpinned == [], f"unpinned deployment dependencies: {unpinned}"
