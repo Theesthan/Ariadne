@@ -167,8 +167,8 @@ def from_ollama(f: Finding) -> Narrative | None:
     ).encode()
     req = urllib.request.Request(f"{OLLAMA}/api/generate", data=body, headers={"Content-Type": "application/json"})
     try:
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         # Fixed loopback Ollama endpoint, not a caller-supplied URL. Accepted risk in docs/THREAT_MODEL.md.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
             payload = json.loads(json.loads(r.read())["response"])
         base = templated(f)

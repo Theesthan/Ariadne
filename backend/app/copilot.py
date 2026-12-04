@@ -274,8 +274,8 @@ def stream(run: Run, question: str) -> Iterator[str]:
         f"{narrative.OLLAMA}/api/generate", data=body, headers={"Content-Type": "application/json"}
     )
     try:
-        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         # Fixed loopback Ollama endpoint, not a caller-supplied URL. Accepted risk in docs/THREAT_MODEL.md.
+        # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
         with urllib.request.urlopen(req, timeout=narrative.TIMEOUT) as r:
             for raw in r:
                 if not raw.strip():
