@@ -1,0 +1,30 @@
+{
+  "manifest": {
+    "analyzer_version": "0.3.0",
+    "dataset": {
+      "inputs": {
+        "applications.json": "sha256:72f07e6a69e9e1e73d44c2cda6493a8054d6aab1be9156fad2b98fb82869fc3c",
+        "license_rules.json": "sha256:4bb8a0894592fd6065781e3dc9f190cf4f2294df2fe187bccb286cbb92447f74",
+        "sbom_dependencies.csv": "sha256:ebb35307cdb1d915f7add8e900b3adea32eeb0e7d81daf94ff3310043e70ff3a",
+        "vulnerability_db.json": "sha256:42afa1628019bff83b1324b6f591bdef213f845c4f22533f64f26cd42ff0f671"
+      },
+      "name": "sample_data"
+    },
+    "engine_content_hash": "f8e36e6a6914",
+    "policy": {
+      "scoring": "frozen",
+      "vex_suppression": "conservative"
+    },
+    "runtime": {
+      "implementation": "CPython",
+      "python": "3.12.10"
+    },
+    "schema_version": 1,
+    "signals": {
+      "epss": "sha256:7de7af37f9690ea4510ac595f60f373283d3ef5efe99d74f844f4edc300e2fbb",
+      "kev": "sha256:92071525457ce49bb94c76bd0f92bfb94afa5620c06856116273edeb43413064",
+      "vex": "sha256:4f53cda18c2baa0c0354bb5f9a3ecbe5ed12ab4d8e11ba873c2f11161202b945"
+    }
+  },
+  "run_id": "2cc0b46ada94f9c298f61ce568039e3632474b4ef541a2829ac84124efc6d0b7"
+}

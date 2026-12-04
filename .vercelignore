@@ -1,0 +1,24 @@
+# Keep the deployed bundle small and the attack surface narrow.
+# The serverless function needs backend/app, sample_data and the published snapshots. Nothing else.
+
+deliverables/
+deliverables.zip
+assets/
+test_data/
+docs/
+reports/
+.remember/
+.claude/
+.playwright-mcp/
+.ruff_cache/
+**/__pycache__/
+**/*.pyc
+backend/tests/
+backend/outputs/
+outputs/
+backend/data/epss_snapshot.csv
+backend/data/kev_snapshot.json
+backend/data/agent_cache.json
+backend/data/narrative_cache.json
+*.mp4
+*.tsbuildinfo

@@ -1,5 +1,23 @@
-/** Typed client for the Ariadne engine. Mirrors PRD §16 — the contract is frozen. */
-const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+/** Typed client for the Ariadne engine. Mirrors PRD §16: the contract is frozen.
+ *
+ *  One contract, three callers, so the base URL is resolved rather than hardcoded:
+ *    browser            -> same origin, so the Vercel rewrite sends /api/* to the Python function
+ *    server component   -> an absolute URL, because fetch on the server has no origin to inherit
+ *    local development  -> the uvicorn process on 127.0.0.1:8000
+ *  NEXT_PUBLIC_API overrides all three, which is how a local frontend talks to a remote engine.
+ */
+function resolveBase(): string {
+  const explicit = process.env.NEXT_PUBLIC_API;
+  if (explicit) return explicit.replace(/\/$/, "");
+  if (typeof window !== "undefined") return "";
+  if (process.env.VERCEL_URL) return `https://${process.env.VERCEL_URL}`;
+  return "http://127.0.0.1:8000";
+}
+
+const BASE = resolveBase();
+
+/** Exported so streaming callers (the copilot dock) resolve the same origin as the typed client. */
+export const API_BASE = BASE;
 
 export type Severity = "none" | "low" | "medium" | "high" | "critical";
 export type RiskStatus = "clean" | "vulnerable" | "transitive_vuln" | "license_conflict" | "unmaintained";
@@ -84,6 +102,27 @@ export type ContagionTarget = {
 
 export type Contagion = ContagionTarget & { findings: Finding[]; worst_severity: Severity };
 
+/** Deployment posture. The graded numbers never depend on it, which is the point of exposing it. */
+export type Posture = {
+  deployment: string;
+  ai_mode: "agent" | "grounded" | "paused" | "auto";
+  ai_paused: boolean;
+  readonly: boolean;
+  graded_numbers: "deterministic";
+};
+
+export type AiStatus = {
+  state: "live" | "paused";
+  message?: string;
+  detail?: string;
+  agent: { available: boolean; model: string | null; tools: string[]; cached_answers: number; spent_usd: number };
+  ollama: { available: boolean; model: string | null };
+  fallback: string;
+  posture?: Posture;
+};
+
+export type Health = { status: string; model: string; data: string; posture?: Posture };
+
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { cache: "no-store" });
   if (!res.ok) throw new Error(`${path} → ${res.status}`);
@@ -91,7 +130,8 @@ async function get<T>(path: string): Promise<T> {
 }
 
 export const api = {
-  health: () => get<{ status: string; model: string; data: string }>("/api/health"),
+  health: () => get<Health>("/api/health"),
+  aiStatus: () => get<AiStatus>("/api/ai/status"),
   apps: () => get<AppRisk[]>("/api/apps"),
   findings: (appId: string) => get<Finding[]>(`/api/apps/${appId}/findings`),
   graph: (appId: string) => get<AppGraph>(`/api/apps/${appId}/graph`),

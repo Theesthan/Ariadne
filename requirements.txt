@@ -1,0 +1,12 @@
+# Vercel Python serverless runtime: the read path only.
+# Pinned exactly, because a reproducible deployment is part of the provenance claim in PRD v3 B04.
+# Deliberately absent: uvicorn (Vercel provides the server), scikit-learn and numpy (lazy-imported
+# offline work, never touched on a request), and every CI-only scanner.
+fastapi==0.137.1
+starlette==1.3.1
+pydantic==2.13.4
+pydantic-core==2.46.4
+anyio==4.14.0
+networkx==3.7
+packaging==26.2
+python-multipart==0.0.32

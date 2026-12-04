@@ -9,7 +9,7 @@ from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import Response, StreamingResponse
 
-from . import agent, copilot, cyclonedx, engine, ml, narrative, remediation, reporting, snapshot
+from . import agent, copilot, cyclonedx, deployment, engine, ml, narrative, remediation, reporting, snapshot
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
@@ -42,13 +42,20 @@ def _publish(run: engine.Run) -> engine.Run:
 
 @app.get("/api/health")
 def health() -> dict:
-    if agent.available():
+    if deployment.ai_paused():
+        model = "paused"
+    elif agent.available():
         model = f"agent · claude/{agent.MODEL}"
     elif narrative.ollama_available():
         model = f"ollama:{narrative.MODEL}"
     else:
         model = "grounded"
-    return {"status": "ok", "model": model, "data": FsPath(DATA_DIR).name}
+    return {
+        "status": "ok",
+        "model": model,
+        "data": FsPath(DATA_DIR).name,
+        "posture": deployment.posture(),
+    }
 
 
 @app.post("/api/analyze")
@@ -107,12 +114,17 @@ def app_findings(app_id: str, risky_only: bool = True) -> list[Finding]:
 
 @app.get("/api/findings/{dep_id}/narrative")
 def finding_narrative(dep_id: str, llm: bool = True) -> dict:
-    """Grounded narrative for one finding. Never a graded number — the model may only phrase facts."""
+    """Grounded narrative for one finding. Never a graded number: the model may only phrase facts.
+
+    With the AI surface paused, this does not fail. It drops to the templated explanation, which
+    needs no model and states the same facts, because the narrative was never the source of them.
+    """
     run = current()
     f = next((x for x in run.findings if x.dep_id == dep_id), None)
     if f is None:
         raise HTTPException(404, f"unknown dependency {dep_id}")
-    return narrative.explain(f, use_llm=llm).model_dump()
+    use_llm = llm and not deployment.ai_paused()
+    return narrative.explain(f, use_llm=use_llm).model_dump()
 
 
 def _sse(event: dict) -> str:
@@ -130,7 +142,10 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
     Either way the numbers come from the deterministic engine; the model never computes one.
     """
     run = current()
-    use_agent = mode == "agent" or (mode == "auto" and agent.available())
+    if len(question) > 600:
+        raise HTTPException(413, "question too long")
+    paused = deployment.ai_paused()
+    use_agent = not paused and (mode == "agent" or (mode == "auto" and agent.available()))
 
     # UI intents ("take me to…", "detonate log4j-core") resolve deterministically and instantly —
     # the dock executes the action; no model round-trip for navigation.
@@ -142,6 +157,21 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
             yield _sse({"type": "done", "cached": False, "cost_usd": 0.0, "grounded": True})
 
         return StreamingResponse(act_gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    if paused:
+        # A designed state, not an error path: navigation intents above still work, question
+        # answering does not, and the deterministic findings are untouched either way.
+        def paused_gen():
+            yield _sse(
+                {
+                    "type": "paused",
+                    "message": deployment.PAUSED_MESSAGE,
+                    "detail": deployment.PAUSED_DETAIL,
+                }
+            )
+            yield _sse({"type": "done", "cached": False, "cost_usd": 0.0, "grounded": True, "paused": True})
+
+        return StreamingResponse(paused_gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
 
     def gen():
         if use_agent:
@@ -161,8 +191,19 @@ def copilot_stream(question: str = Body(..., embed=True), mode: str = Body("auto
 @app.get("/api/ai/status")
 def ai_status() -> dict:
     """Which brain is answering, and what it costs."""
+    if deployment.ai_paused():
+        return {
+            "state": "paused",
+            "message": deployment.PAUSED_MESSAGE,
+            "detail": deployment.PAUSED_DETAIL,
+            "agent": {"available": False, "model": None, "tools": [], "cached_answers": 0, "spent_usd": 0.0},
+            "ollama": {"available": False, "model": None},
+            "fallback": "deterministic engine (graded numbers are unaffected)",
+            "posture": deployment.posture(),
+        }
     cache = agent._load_cache()
     return {
+        "state": "live",
         "agent": {
             "available": agent.available(),
             "model": agent.MODEL,

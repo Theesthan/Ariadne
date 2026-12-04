@@ -5,26 +5,40 @@
  *  streamed back as action events from the deterministic intent layer. */
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { API_BASE, api, type AiStatus } from "@/lib/api";
 import { gsap, reduced } from "@/lib/motion";
 
-const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+const BASE = API_BASE;
 
-const SUGGESTED = [
+/** Questions that need a model to phrase an answer. */
+const ASK_SUGGESTIONS = [
   "What should I patch first?",
-  "Detonate log4j-core",
-  "Take me to the report",
   "Which apps are exposed to KEV vulnerabilities?",
-  "Open payments-api",
 ];
 
+/** Deterministic intents. These are resolved by the engine's intent layer, so they keep working
+ *  with the model surface paused: navigation is not AI. */
+const ACTION_SUGGESTIONS = ["Detonate log4j-core", "Take me to the report", "Open payments-api"];
+
 type ToolCall = { name: string; args: Record<string, unknown> };
-type Turn = { q: string; a: string; tools: ToolCall[]; action?: string; done: boolean; cached?: boolean; cost?: number };
+type Turn = {
+  q: string;
+  a: string;
+  tools: ToolCall[];
+  action?: string;
+  done: boolean;
+  cached?: boolean;
+  cost?: number;
+  paused?: boolean;
+  detail?: string;
+};
 
 export function CopilotDock() {
   const [open, setOpen] = useState(false);
   const [turns, setTurns] = useState<Turn[]>([]);
   const [q, setQ] = useState("");
   const [busy, setBusy] = useState(false);
+  const [ai, setAi] = useState<AiStatus | null>(null);
   const sheet = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const input = useRef<HTMLInputElement>(null);
@@ -57,6 +71,19 @@ export function CopilotDock() {
     window.addEventListener("ariadne-ask", onAsk);
     return () => window.removeEventListener("ariadne-ask", onAsk);
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // which brain is answering. Asked once on mount, because the pill itself has to say so before
+  // anyone clicks it: finding out the AI is paused after typing a question is a worse experience.
+  useEffect(() => {
+    let live = true;
+    api
+      .aiStatus()
+      .then((s) => live && setAi(s))
+      .catch(() => live && setAi(null));
+    return () => {
+      live = false;
+    };
   }, []);
 
   useEffect(() => {
@@ -111,6 +138,8 @@ export function CopilotDock() {
             args?: Record<string, unknown>;
             cached?: boolean;
             cost_usd?: number;
+            message?: string;
+            detail?: string;
           };
           try {
             ev = JSON.parse(line);
@@ -123,6 +152,8 @@ export function CopilotDock() {
             const href = ev.href;
             patch((t) => ({ ...t, action: href }));
             setTimeout(() => router.push(href), 420); // let the reply land, then move
+          } else if (ev.type === "paused") {
+            patch((t) => ({ ...t, paused: true, a: ev.message ?? "", detail: ev.detail, done: true }));
           } else if (ev.type === "done") patch((t) => ({ ...t, done: true, cached: ev.cached, cost: ev.cost_usd }));
         }
       }
@@ -133,20 +164,26 @@ export function CopilotDock() {
     }
   }
 
+  // The model surface being off is a state of the deployment, not a failure of the request.
+  const paused = ai?.state === "paused" || ai?.posture?.ai_paused === true;
+  const pillColor = paused ? "var(--sev-medium)" : "var(--sev-critical)";
+
   return (
     <>
       {/* the pill — bottom centre, every page */}
       <button
         onClick={() => setOpen((v) => !v)}
-        aria-label="Ask Ariadne"
+        aria-label={paused ? "Ariadne copilot, AI paused" : "Ask Ariadne"}
         className="glass fixed bottom-5 left-1/2 z-[70] flex -translate-x-1/2 items-center gap-2.5 rounded-full px-5 py-3 transition-transform hover:scale-[1.04]"
         data-cursor="ASK"
       >
         <span
           className="live-dot relative h-2 w-2 rounded-full"
-          style={{ background: "var(--sev-critical)", color: "var(--sev-critical)" }}
+          style={{ background: pillColor, color: pillColor }}
         />
-        <span className="num text-[12.5px] uppercase tracking-[0.18em] text-text">Ask Ariadne</span>
+        <span className="num text-[12.5px] uppercase tracking-[0.18em] text-text">
+          {paused ? "Ariadne · AI paused" : "Ask Ariadne"}
+        </span>
       </button>
 
       {open && (
@@ -163,7 +200,21 @@ export function CopilotDock() {
           >
             <div className="flex items-center gap-3 border-b border-hairline/70 px-5 py-3.5">
               <span className="num text-[12px] uppercase tracking-[0.2em] text-muted">Ariadne · agent</span>
-              <span className="num ml-auto text-[11px] text-muted/70">answers · navigates · detonates</span>
+              {paused ? (
+                <span
+                  className="num ml-auto flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[10.5px] uppercase tracking-[0.14em]"
+                  style={{
+                    borderColor: "color-mix(in srgb, var(--sev-medium) 45%, transparent)",
+                    color: "var(--sev-medium)",
+                  }}
+                  title={ai?.detail ?? undefined}
+                >
+                  <span className="h-1.5 w-1.5 rounded-full" style={{ background: "var(--sev-medium)" }} />
+                  AI paused
+                </span>
+              ) : (
+                <span className="num ml-auto text-[11px] text-muted/70">answers · navigates · detonates</span>
+              )}
               <button
                 onClick={() => setOpen(false)}
                 aria-label="Close"
@@ -176,12 +227,31 @@ export function CopilotDock() {
             <div ref={scroller} className="fade-y min-h-[180px] flex-1 overflow-y-auto px-5 py-4">
               {turns.length === 0 && (
                 <div className="flex flex-col gap-3">
-                  <p className="text-[13.5px] leading-relaxed text-muted">
-                    Ask about the analysis, or tell it to do something — it queries the engine for
-                    answers and executes navigation itself. It never invents a number.
-                  </p>
+                  {paused ? (
+                    <div
+                      className="rounded-lg border px-3.5 py-3"
+                      style={{
+                        borderColor: "color-mix(in srgb, var(--sev-medium) 35%, transparent)",
+                        background: "color-mix(in srgb, var(--sev-medium) 7%, transparent)",
+                      }}
+                      role="status"
+                    >
+                      <p className="num text-[12px] uppercase tracking-[0.14em]" style={{ color: "var(--sev-medium)" }}>
+                        {ai?.message ?? "AI is currently paused due to payment errors."}
+                      </p>
+                      <p className="mt-2 text-[13px] leading-relaxed text-muted">
+                        {ai?.detail ??
+                          "Question answering is unavailable on this deployment. Every number, finding, path and score comes from the deterministic engine and is unaffected."}
+                      </p>
+                    </div>
+                  ) : (
+                    <p className="text-[13.5px] leading-relaxed text-muted">
+                      Ask about the analysis, or tell it to do something: it queries the engine for
+                      answers and executes navigation itself. It never invents a number.
+                    </p>
+                  )}
                   <div className="flex flex-wrap gap-2">
-                    {SUGGESTED.map((s) => (
+                    {(paused ? ACTION_SUGGESTIONS : [...ASK_SUGGESTIONS, ...ACTION_SUGGESTIONS]).map((s) => (
                       <button
                         key={s}
                         onClick={() => ask(s)}
@@ -192,6 +262,11 @@ export function CopilotDock() {
                       </button>
                     ))}
                   </div>
+                  {paused && (
+                    <p className="num text-[11px] text-muted/60">
+                      These still work: navigation is deterministic intent matching, not a model.
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -220,7 +295,25 @@ export function CopilotDock() {
                         working…
                       </p>
                     )}
-                    {t.a && (
+                    {t.a && t.paused && (
+                      <div
+                        className="mt-1.5 rounded-lg border px-3.5 py-3"
+                        style={{
+                          borderColor: "color-mix(in srgb, var(--sev-medium) 35%, transparent)",
+                          background: "color-mix(in srgb, var(--sev-medium) 7%, transparent)",
+                        }}
+                        role="status"
+                      >
+                        <p
+                          className="num text-[12px] uppercase tracking-[0.14em]"
+                          style={{ color: "var(--sev-medium)" }}
+                        >
+                          {t.a}
+                        </p>
+                        {t.detail && <p className="mt-2 text-[13px] leading-relaxed text-muted">{t.detail}</p>}
+                      </div>
+                    )}
+                    {t.a && !t.paused && (
                       <pre className="mt-1.5 whitespace-pre-wrap font-sans text-[13.5px] leading-relaxed text-muted">{t.a}</pre>
                     )}
                     {t.action && (
@@ -230,7 +323,13 @@ export function CopilotDock() {
                     )}
                     {t.done && !t.action && (
                       <p className="mt-1 text-[10px] uppercase tracking-wider text-muted/50">
-                        {t.cached ? "cached" : t.cost ? `${t.tools.length} tool call${t.tools.length === 1 ? "" : "s"} · $${t.cost.toFixed(3)}` : "grounded · no model"}
+                        {t.paused
+                          ? "model surface paused · graded numbers unaffected"
+                          : t.cached
+                            ? "cached"
+                            : t.cost
+                              ? `${t.tools.length} tool call${t.tools.length === 1 ? "" : "s"} · $${t.cost.toFixed(3)}`
+                              : "grounded · no model"}
                       </p>
                     )}
                   </div>
@@ -249,7 +348,11 @@ export function CopilotDock() {
                 ref={input}
                 value={q}
                 onChange={(e) => setQ(e.target.value)}
-                placeholder="Ask, or say “take me to…”, “detonate…”, “open…”"
+                placeholder={
+                  paused
+                    ? "AI paused · try “take me to…”, “detonate…”, “open…”"
+                    : "Ask, or say “take me to…”, “detonate…”, “open…”"
+                }
                 className="num flex-1 rounded-md border border-hairline bg-canvas/40 px-3 py-2.5 text-[14px] outline-none placeholder:text-muted/50"
               />
               <button
