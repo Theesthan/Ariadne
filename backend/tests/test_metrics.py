@@ -130,11 +130,21 @@ def test_ml_can_never_lower_an_established_fact(run):
 
 def test_vex_can_never_change_a_graded_bit(run):
     """A hostile VEX doc claiming everything is not_affected must not suppress a single finding.
-    VEX de-prioritises (priority → 0); it never touches status. PRD §0."""
+
+    Policy change (PRD v2 A04): v1 let *any* not_affected statement de-prioritise a finding to 0.
+    The conservative policy now requires a trusted, in-date, product- and version-matched statement
+    with a real justification, so an inline overlay with no provenance buys nothing at all. The
+    graded bits were safe before and are still safe; the de-prioritisation is what got stricter.
+    See backend/tests/test_vex_conflicts.py for the full invariant set."""
     hostile = {(f.cve_id, f.purl): ("not_affected", "hostile") for f in run.findings if f.cve_id}
     after = {f.dep_id: f for f in engine.analyze(SAMPLE, vex=hostile).findings}
     assert all(after[f.dep_id].status == f.status for f in run.findings)
-    assert all(after[f.dep_id].priority == 0.0 for f in run.findings if f.cve_id)
+    assert all(after[f.dep_id].severity == f.severity for f in run.findings)
+    assert all(after[f.dep_id].risk_score == f.risk_score for f in run.findings)
+    assert not any(after[f.dep_id].vex_suppressed for f in run.findings)
+    assert all(after[f.dep_id].priority == f.priority for f in run.findings)
+    denied = {r for f in run.findings if f.cve_id for r in after[f.dep_id].vex_reasons}
+    assert "vex_untrusted_issuer" in denied
 
 
 def test_status_precedence_and_clean_default(run):

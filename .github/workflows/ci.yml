@@ -1,0 +1,173 @@
+name: ci
+
+# Correctness gates. Security scanning and the adversarial fixture gate live in security.yml so a
+# failure there is unambiguous about what broke.
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHON_VERSION: "3.12"
+  NODE_VERSION: "22"
+
+jobs:
+  lint:
+    name: lint (ruff)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install ruff (pinned)
+        run: python -m pip install --disable-pip-version-check "ruff==0.15.20"
+      - name: ruff check
+        run: ruff check --output-format=github .
+
+  typecheck:
+    name: types (mypy)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install
+        run: |
+          python -m pip install --disable-pip-version-check "mypy==1.18.2"
+          python -m pip install --disable-pip-version-check -e "backend[ml,dev]"
+      - name: Advisory pass over the whole package
+        continue-on-error: true
+        run: mypy --config-file mypy.ini -p app
+      - name: Blocking pass over the secure-SDLC modules
+        run: mypy --config-file mypy.ini --strict-equality backend/app/policy.py backend/app/security.py backend/app/snapshot.py
+
+  backend-tests:
+    name: backend tests (pytest)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e "backend[ml,dev]"
+      - name: pytest
+        run: python -m pytest backend/tests -q -c backend/pyproject.toml
+
+  eval-gates:
+    name: six evaluation gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - name: Install
+        run: python -m pip install --disable-pip-version-check -e "backend[ml,dev]"
+      - name: Write predictions from the deterministic backbone
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "backend")
+          from app import engine
+          run = engine.analyze("sample_data")
+          print("run_id", run.run_id)
+          print("predictions", engine.write_predictions(run))
+          PY
+      - name: self_evaluation (fails the job on nonzero exit)
+        run: python scripts/self_evaluation.py sample_data outputs/predictions.csv
+      - name: Determinism (same inputs must produce the same run ID)
+        run: |
+          python - <<'PY'
+          import sys
+          sys.path.insert(0, "backend")
+          from app import engine
+          a, b = engine.analyze("sample_data").run_id, engine.analyze("sample_data").run_id
+          assert a == b, f"run_id is not reproducible: {a} != {b}"
+          print("reproducible run_id", a)
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: predictions
+          path: outputs/predictions.csv
+          if-no-files-found: warn
+
+  frontend:
+    name: frontend (eslint + build)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: npm ci --no-audit --no-fund
+      - name: eslint
+        run: npm run lint
+      - name: build
+        run: npm run build
+
+  sbom:
+    name: publish our own SBOM
+    runs-on: ubuntu-latest
+    # The tool that analyses SBOMs ships one. It is also an input to the dependency scan.
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ env.PYTHON_VERSION }}
+          cache: pip
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install
+        run: |
+          python -m pip install --disable-pip-version-check "cyclonedx-bom==7.1.6"
+          python -m pip install --disable-pip-version-check -e "backend[ml]"
+      - name: Backend SBOM (CycloneDX)
+        run: |
+          mkdir -p sbom
+          cyclonedx-py environment --output-format JSON --outfile sbom/ariadne-backend.cdx.json
+      - name: Frontend SBOM (CycloneDX)
+        run: |
+          cd frontend && npm ci --no-audit --no-fund
+          npx --yes @cyclonedx/cyclonedx-npm@4.0.0 --omit dev --output-format JSON --output-file ../sbom/ariadne-frontend.cdx.json
+      - name: Ariadne analyses its own SBOM
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          sys.path.insert(0, "backend")
+          from app import cyclonedx, engine, security
+          raw = open("sbom/ariadne-backend.cdx.json", "rb").read()
+          doc = security.validate_sbom_bytes(raw, filename="ariadne-backend.cdx.json", content_type="application/json")
+          app, deps = cyclonedx.parse(doc, "sbom-ariadne", "ariadne")
+          print(f"self-SBOM parsed: {len(deps)} components, max depth {max((d.depth for d in deps), default=0)}")
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ariadne-sbom
+          path: sbom/*.cdx.json
+          if-no-files-found: error

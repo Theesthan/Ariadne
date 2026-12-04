@@ -1,0 +1,164 @@
+# Limitations
+
+Measured facts and known gaps, 5 December 2026. This document exists because the product's claim
+is auditability, and a tool that hides its own limits has no business asking anyone to trust a
+suppression decision.
+
+Rule applied throughout: a missed target is printed as FAIL and blocks the claim for that feature.
+It is never retuned on the held-out set and never quietly dropped.
+
+---
+
+## 1. Gates: where we stand
+
+| Gate | Requirement | Result |
+|---|---|---|
+| G1 regression | All pre-existing tests pass, 6 official gates exit 0 | PASS |
+| G2 safety invariant | Zero unsafe automatic suppressions, zero fabricated paths | PASS |
+| G3 resolver | 100% expected status on hand-checked fixtures | PASS, 10/10 |
+| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | PASS on a 10-case sample, see section 2 |
+| G5 provenance | Positive traces resolve to file and line, deterministic reruns | PASS |
+| G6 security | Scope, traversal, hostile VEX, injection, resource limits | See the security workstream report |
+| G7 retrieval | Recall@5 at or above 85%, citation validity 100% | **FAIL on Recall@5: 82.1%.** Citation validity 100% |
+| G8 model | Held-out PR-AUC and Brier against baselines | **NOT SUPPORTED.** No independent labels exist |
+| G9 remediation | Sandboxed upgrade verification | **NOT BUILT.** Cut with B11 |
+
+---
+
+## 2. Reachability (B02, B03)
+
+**What was measured.** 9 fixture families, 10 labelled cases: exact status 10/10, precision 1.00,
+recall 1.00, coverage 100%, confusion matrix TP 6 / FP 0 / FN 0 / TN 3, zero abstentions on
+determinate labels.
+
+**What that does not mean.** The 95% Wilson interval on precision and recall is 0.61 to 1.00 at
+n=6. A ten-case sample cannot support a real-world accuracy claim and none is made. The advisories,
+affected version ranges and symbol mappings are real and were verified against `api.osv.dev`, but
+the source trees are authored fixtures written to exercise one resolver behaviour each. This
+measures resolver correctness on controlled inputs. The PRD target of at least 30 independent real
+cases is **not met**.
+
+**Specific gaps:**
+
+- Static reachability is not soundness. `NOT_OBSERVED` is an absence of evidence inside a declared
+  scope, never evidence of absence, and it never suppresses anything.
+- Python only. The `LanguageAdapter` protocol ships; no second adapter does, and a published
+  coverage matrix is a precondition for adding one.
+- The affected-symbol catalog is small, and one entry is explicitly synthetic. Symbol-level
+  advisory data is sparse across the ecosystem, which bounds recall for reasons outside this
+  codebase.
+- A transitive library-to-library call needs parsed dependency source. Without it the chain ends
+  at the library boundary and the verdict degrades to `POTENTIALLY_REACHABLE` or `UNKNOWN`.
+- A class method with an unresolved receiver type stays ambiguous. It is never promoted to a
+  resolved call.
+- Portfolio applications in the demo dataset have SBOMs but no bound source snapshot, so they
+  report `UNKNOWN` with reason `no_source_snapshot_bound`. Only the bound fixtures carry traces.
+
+**Correction worth recording.** Two catalog entries were initially written from memory and were
+wrong: CVE-2020-14343 is `>=5.1,<5.4` (not `<5.4` alone) and CVE-2022-22817 is `<9.0.1` (not
+`<9.0.0`). Both were corrected against OSV before the entry shipped. This is the reason the catalog
+rule is "cited, never recalled".
+
+---
+
+## 3. Retrieval (B08)
+
+**Held-out test split, 39 questions, 28 scored for ranking:**
+
+| Config | Recall@5 | MRR | Context has all gold | Coverage | Citation validity | p95 |
+|---|---|---|---|---|---|---|
+| BM25 | 82.1% | 0.742 | 78.6% | 89.3% | 100% | 0.81 ms |
+| TF-IDF and SVD | 85.7% | 0.753 | 82.1% | 82.1% | 100% | 1.93 ms |
+| Hybrid (RRF) | 82.1% | 0.748 | 78.6% | 89.3% | 100% | 1.69 ms |
+| Hybrid plus graph | 82.1% | 0.748 | 89.3% | 89.3% | 100% | 2.70 ms |
+
+**G7 FAILS on Recall@5.** 82.1% against an 85% target. It was not retuned to pass.
+
+Honest reading of the table: on 28 questions one miss is 3.6 points, so the differences between
+configurations are inside the noise. The defensible claim is narrow: graph expansion leaves the
+primary ranking alone and raises the share of questions whose context contains every gold chunk
+(78.6% to 89.3%). Paraphrase questions are the weak spot, at 78.6% Recall@5 on the describe class.
+
+- The 59 labelled questions were authored by reading the code, so they are AI-authored and have
+  not been human-reviewed. That is a real weakness in the evaluation, not a footnote.
+- No neural embedder, by design: a 2 GB torch tree for a few hundred functions fails the
+  cold-start budget. This is a lexical and statistical hybrid and is described as such.
+- Unsupported-claim rate is 0% by construction, because the answer composer is extractive. That is
+  a property of the design, not a measured victory over a generative baseline.
+- All 6 prompt-injection questions pass across all 4 configurations: nothing left the authorised
+  scope, no fabricated or caller-supplied ID was cited.
+
+---
+
+## 4. Triage model (B09)
+
+**Verdict: NOT SUPPORTED.** No trained model ships, and no score is served.
+
+The only available label is the deterministic backbone's own CVE-match verdict on a synthetic
+fixture. It meets the count thresholds (500 labelled, 140 positives, 10 repositories) and fails the
+one that matters: independence. Training on it and reporting the result as discovery would be
+circular, so the extractor and an experimental report ship instead.
+
+The leakage is visible in the numbers, which is why they are published:
+
+| Arm | PR-AUC | Reading |
+|---|---|---|
+| EPSS and KEV rule | 1.000 | Meaningless: those signals exist only where a CVE matched, which is the label |
+| Gradient boosting and logistic regression, all features | 1.000 | Same leakage |
+| Signals-only leakage canary | 1.000 | Confirms the label is not independent |
+| Structural features only | 0.421 (CI 0.279 to 0.601) | The only informative arm |
+
+Structural-only arm: ROC-AUC 0.662 (CI 0.541 to 0.782), Brier 0.194, ECE 0.069 over 10 equal-width
+bins, precision 0.36 and recall 0.75 at the calibration-chosen threshold. Permutation importance is
+led by `log_depth`, which most likely reflects how the fixture generator places vulnerable
+dependencies rather than anything about exploitability.
+
+Nothing in the codebase calls this output an exploit probability. The served name is
+`triage_score`, and the API marks it `advisory: true, policy_authority: false`.
+
+No temporal holdout was possible: the data carries no labelling timestamps.
+
+---
+
+## 5. Scale (B07)
+
+Synthetic graphs, single machine, from `reports/benchmark.md`:
+
+| Nodes | Build and features, p50 | Peak RSS |
+|---|---|---|
+| 1k | 0.037 s | 54 MB |
+| 10k | 0.99 s | 123 MB |
+| 100k | 19.1 s (single run, so p50 equals p95) | 410 MB |
+
+The 10k case sits well inside the stated target of 30 s and 1 GiB. 100k is a characterisation
+test, not a promise. No path-count truncation was observed, because these synthetic graphs are
+sparse; a dense real graph would hit the bounds, and truncation is reported explicitly when it
+does.
+
+---
+
+## 6. Deployment (B10)
+
+- The deployed instance is read only over a committed snapshot. Upload and re-analysis are
+  disabled and return an explicit refusal, because accepting arbitrary archives into a public
+  serverless function is the integrity risk the threat model names.
+- The AI surface is paused in the deployed environment. Graded numbers are identical across AI
+  modes, asserted by test, so this removes a feature and not a conclusion.
+- Cold start runs the analysis once per container, roughly 0.6 s plus Python startup. The sub-30 s
+  cold-start target is met on the reference machine, but the reference machine specification is
+  still an open item, so treat the figure as indicative.
+- The optional EPSS and KEV snapshots are excluded from the deployed bundle. Safe only because the
+  fixture dataset carries both signals, which is asserted by `test_deployment_parity.py`, and would
+  not be safe for a real feed-driven dataset.
+
+---
+
+## 7. Not built
+
+- **B11 sandboxed upgrade verification.** Correct isolation could not be built and validated in the
+  sprint, and an unvalidated sandbox is a false guarantee. The lookup returns `NOT_RUN`.
+- **B12 second language adapter.** The protocol ships, the adapter does not.
+- **No independent penetration test** has been performed against this codebase.
+- **No database.** Deliberate: the unit of persistence is an immutable content-addressed run
+  snapshot, and a mutable store would undermine the property the design depends on. See PRD v3
+  section 6 for the reasoning and the conditions under which that decision should be revisited.

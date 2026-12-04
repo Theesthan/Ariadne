@@ -1,0 +1,20 @@
+{
+  "_comment": [
+    "Trust model for VEX reconciliation (PRD v2 A04). Everything not listed here is UNTRUSTED,",
+    "and an untrusted negative statement can never suppress a finding. Issuer names are matched",
+    "exactly after case folding and whitespace collapse: a document whose author merely contains",
+    "a trusted name (the forged_issuer fixture) does not match.",
+    "Keep this list short and reviewed. Adding an issuer is a security decision, not a config tweak."
+  ],
+  "policy_version": "1.0.0",
+  "trusted_issuers": [
+    "ariadne security review board"
+  ],
+  "max_statement_age_days": 365,
+  "require_justification": true,
+  "require_signature": false,
+  "allow_kev_suppression": false,
+  "max_document_bytes": 1048576,
+  "max_statements": 2000,
+  "max_field_chars": 8192
+}

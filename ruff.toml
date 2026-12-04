@@ -1,0 +1,56 @@
+# Ruff config for the Ariadne backend. Kept outside backend/pyproject.toml so the packaging
+# metadata stays about packaging and the lint contract is one file CI can point at.
+line-length = 127
+target-version = "py312"
+src = ["backend", "backend/app", "scripts"]
+extend-exclude = ["frontend", ".venv", "backend/.venv", "outputs", "deliverables"]
+
+[lint]
+select = [
+    "E",    # pycodestyle
+    "F",    # pyflakes
+    "I",    # import order
+    "B",    # bugbear
+    "UP",   # pyupgrade
+    "C4",   # comprehensions
+    "S",    # bandit-style security rules, inline with the linter
+    "PTH",  # prefer pathlib
+    "RET",  # return hygiene
+    "SIM",  # simplifications
+    "PLW",  # pylint warnings
+    "RUF",
+]
+ignore = [
+    "E501",    # line length is enforced by the formatter contract above, not per-line
+    "S101",    # assert: the test suite is the security evidence
+    "B008",    # FastAPI dependency defaults (File(...), Query(...)) are the framework's idiom
+    "RUF001",  # the explanations use real typographic arrows on purpose
+    "RUF002",
+    "RUF003",
+    "SIM105",  # try/except/pass reads clearer than contextlib.suppress in the fail-open paths
+]
+
+[lint.per-file-ignores]
+# Tests are the attack surface on purpose: they hold hostile payloads, bare asserts and
+# constant-first comparisons, and they are allowed to.
+"backend/tests/*" = ["S", "PLW", "B011", "RUF", "E741", "SIM300", "PTH"]
+
+# Fixture generation and the evaluation harness are developer scripts: they print, they fetch the
+# pinned public feeds, and their style predates this gate.
+"scripts/*" = ["S", "T201", "E401", "E701", "E702", "E741", "PTH", "I001", "B905", "RUF005", "RUF100", "SIM"]
+
+# The AI layer shells out to the user's own `claude` CLI with a fixed argv list, no shell=True and
+# an empty cwd, and talks to a hard-coded loopback Ollama URL. Both are accepted risks recorded in
+# docs/THREAT_MODEL.md rather than silenced findings; neither sits on the graded scoring path.
+"backend/app/agent.py" = ["S603", "S607", "PLW1510", "PLW2901"]
+"backend/app/narrative.py" = ["S310", "F401"]
+"backend/app/copilot.py" = ["S310", "UP028"]
+
+# Pre-existing v1 modules, untouched by the secure-SDLC work. Tracked debt, not exemptions.
+"backend/app/ml.py" = ["F401", "I001"]
+"backend/app/ingestion.py" = ["I001"]
+"backend/app/matching.py" = ["SIM103"]
+"backend/app/cyclonedx.py" = ["RUF021"]
+
+[lint.isort]
+known-first-party = ["app"]

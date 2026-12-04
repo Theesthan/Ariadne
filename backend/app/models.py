@@ -94,6 +94,11 @@ class Finding(BaseModel):
     paths: list[Path] = Field(default_factory=list)
     explanation: str = ""
     narrative: dict | None = None  # filled by the AI layer (P6), never graded
+    # --- conservative VEX policy (PRD v2 A04). Advisory and auditable: none of these is graded. ---
+    reachability: str = "UNKNOWN"  # internal vocabulary (policy.Reach), never a VEX status
+    vex_conflict: bool = False
+    vex_suppressed: bool = False  # de-prioritised to 0 because a trusted statement earned it
+    vex_reasons: list[str] = Field(default_factory=list)  # machine-readable policy reason codes
 
 
 class AppRisk(BaseModel):

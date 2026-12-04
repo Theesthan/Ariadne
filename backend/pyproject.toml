@@ -16,6 +16,18 @@ dependencies = [
 # ponytail: ML lands in P4; keep the base install light so cold start stays <30s.
 ml = ["scikit-learn>=1.6", "numpy>=2.1"]
 dev = ["pytest>=8.3", "httpx>=0.28"]
+# Pinned so a scanner release cannot turn a green build red overnight, and CI-only so the
+# serverless runtime stays free of native extensions (see docs/runbook.md).
+lint = [
+    "ruff==0.15.20",
+    "mypy==1.18.2",
+]
+security = [
+    "bandit[toml]==1.9.2",
+    "semgrep==1.146.0",
+    "pip-audit==2.9.0",
+    "cyclonedx-bom==7.1.6",
+]
 
 [tool.setuptools]
 packages = ["app"]

@@ -1,0 +1,17 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://review.ariadne.local/vex/suppress-kev",
+  "author": "Ariadne Security Review Board",
+  "timestamp": "2026-07-01T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {"name": "CVE-2021-44228"},
+      "products": [{"@id": "pkg:maven/log4j-core@2.14.1"}],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "timestamp": "2026-07-01T00:00:00Z",
+      "ariadne:affected_versions": ["2.14.1"]
+    }
+  ]
+}

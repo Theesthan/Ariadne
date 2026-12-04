@@ -1,0 +1,13 @@
+# Bandit configuration. High-severity findings fail the build (see .github/workflows/security.yml).
+# Scope is the backend package and the scripts; the test suite is excluded because its job is to
+# contain the attack payloads.
+exclude_dirs:
+  - "backend/tests"
+  - "backend/.venv"
+  - "frontend"
+  - "outputs"
+
+# B101 assert_used: asserts in the engine are invariants we want to keep crashing loudly.
+# B104 hardcoded_bind_all_interfaces: not applicable, uvicorn binds loopback by default here.
+skips:
+  - B101

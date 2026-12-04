@@ -1,0 +1,25 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://review.ariadne.local/vex/contradicts-path",
+  "author": "Ariadne Security Review Board",
+  "timestamp": "2026-07-01T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {"name": "CVE-2026-1002"},
+      "products": [{"@id": "pkg:maven/jackson-databind@1.13.10"}],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "timestamp": "2026-07-01T00:00:00Z",
+      "ariadne:affected_versions": ["1.13.10"]
+    },
+    {
+      "vulnerability": {"name": "CVE-2026-1002"},
+      "products": [{"@id": "pkg:maven/jackson-databind@1.13.10"}],
+      "status": "affected",
+      "action_statement": "Upgrade: the deserialisation entry point is called from the HTTP handler.",
+      "timestamp": "2026-07-02T00:00:00Z",
+      "ariadne:affected_versions": ["1.13.10"]
+    }
+  ]
+}

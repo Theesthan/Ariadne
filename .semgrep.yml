@@ -1,0 +1,50 @@
+# Project-specific Semgrep rules. CI also runs the registry's p/python and p/security-audit packs;
+# these four encode the invariants that are specific to Ariadne and that a generic pack cannot know.
+rules:
+  - id: ariadne-no-shell-execution
+    languages: [python]
+    severity: ERROR
+    message: >-
+      The backend must never execute a shell command. The agent surface is read-only and the
+      deployment target is a serverless function: see docs/THREAT_MODEL.md.
+    pattern-either:
+      - pattern: subprocess.$F(..., shell=True, ...)
+      - pattern: os.system(...)
+      - pattern: os.popen(...)
+      - pattern: eval(...)
+      - pattern: exec(...)
+    paths:
+      include: ["backend/app/", "backend/mcp_server.py"]
+      exclude: ["backend/app/agent.py"]
+
+  - id: ariadne-no-unvalidated-path-from-request
+    languages: [python]
+    severity: ERROR
+    message: >-
+      A path built from request data must go through security.safe_component or
+      security.ensure_within before it reaches the filesystem.
+    patterns:
+      - pattern: open($PATH, ...)
+      - pattern-not: open(security.ensure_within(...), ...)
+    paths:
+      include: ["backend/app/main.py"]
+
+  - id: ariadne-no-wildcard-cors
+    languages: [python]
+    severity: ERROR
+    message: CORS must name its origins; '*' is never acceptable on this surface.
+    pattern-either:
+      - pattern: allow_origins=["*"]
+      - pattern: allow_origins="*"
+
+  - id: ariadne-scoring-stays-pure
+    languages: [python]
+    severity: ERROR
+    message: >-
+      scoring.py owns every graded number and must stay pure: no I/O, no model, no network.
+    pattern-either:
+      - pattern: open(...)
+      - pattern: requests.$F(...)
+      - pattern: urllib.request.$F(...)
+    paths:
+      include: ["backend/app/scoring.py"]
