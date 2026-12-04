@@ -12,7 +12,7 @@ export default async function Remediation() {
         <h1 className="display mt-2 text-3xl font-light md:text-4xl">Remediation queue</h1>
         <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
           Ordered by risk removed per action. The maths is the engine&apos;s; your job is to work the
-          list from the top — it is deliberately front-loaded.
+          list from the top: it is deliberately front-loaded.
         </p>
       </header>
       <RemediationBoard actions={actions} />

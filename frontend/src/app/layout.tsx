@@ -16,7 +16,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Ariadne — supply-chain risk intelligence",
+  title: "Ariadne: supply-chain risk intelligence",
   description: "Follow the thread from a buried CVE to every exposed application.",
 };
 

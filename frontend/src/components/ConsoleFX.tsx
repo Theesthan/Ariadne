@@ -1,6 +1,6 @@
 "use client";
 /** Mounts the console's interaction layer: spotlight borders, scramble decode, and the
- *  context cursor label — an offset mono tag ("DETONATE", "TRACE") that follows the pointer
+ *  context cursor label: an offset mono tag ("DETONATE", "TRACE") that follows the pointer
  *  over any element carrying data-cursor. The native cursor itself is never replaced. */
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";

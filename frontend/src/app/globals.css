@@ -198,3 +198,46 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .live-dot::after { animation: none; }
 }
+
+/* ---------------------------------------------------------------------------------------------
+   Evidence and state: the reachability channel.
+
+   "Colour is risk, nothing else" means reachability cannot borrow the severity palette, so it is
+   carried by glyph, stroke weight and dash pattern instead. That doubles as the accessibility
+   guarantee: no status in this product is conveyed by colour alone.
+   --------------------------------------------------------------------------------------------- */
+
+.skeleton {
+  display: block;
+  border-radius: 4px;
+  background: linear-gradient(
+    90deg,
+    var(--raised) 0%,
+    color-mix(in srgb, var(--raised) 60%, var(--hairline)) 50%,
+    var(--raised) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-sweep 1.2s ease-in-out infinite;
+}
+
+@keyframes skeleton-sweep {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .skeleton { animation: none; }
+}
+
+/* An evidence drawer is dense by design: tighten the rhythm without shrinking the type. */
+.finding-card ol,
+.finding-card dl {
+  margin: 0;
+}
+
+/* Printed reports and the DORA export must stay readable with no colour at all. */
+@media print {
+  .skeleton,
+  .live-dot::after { display: none; }
+  .finding-card { break-inside: avoid; }
+}

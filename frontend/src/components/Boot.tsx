@@ -1,11 +1,12 @@
 "use client";
 /** Boot sequence: a mono log ticks real numbers from the engine, then the curtain lifts.
- *  Runs once per session, ≤1.8s, and any key or click skips it instantly — the project's
+ *  Runs once per session, ≤1.8s, and any key or click skips it instantly: the project's
  *  cold-start budget outranks the cinema. */
 import { useEffect, useRef, useState } from "react";
 import { gsap, reduced } from "@/lib/motion";
+import { API_BASE } from "@/lib/api";
 
-const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+const BASE = API_BASE;
 
 export function Boot() {
   const [active, setActive] = useState(false);
@@ -50,7 +51,7 @@ export function Boot() {
           "backbone deterministic · metrics 6/6",
         ];
       } catch {
-        /* engine cold — generic lines are fine for one second */
+        /* engine cold: generic lines are fine for one second */
       }
       if (killed || !logRef.current) return;
       for (const text of lines) {

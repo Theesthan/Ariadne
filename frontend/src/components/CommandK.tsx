@@ -1,5 +1,5 @@
 "use client";
-/** ⌘K — the console's one glass surface. Search applications, vulnerable components and CVEs;
+/** ⌘K: the console's one glass surface. Search applications, vulnerable components and CVEs;
  *  jump to an app, detonate a component in Contagion, or hand the query to the copilot. */
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -92,7 +92,7 @@ export function CommandK() {
         key: "ask",
         kind: "ask",
         label: `Ask Ariadne: “${query.trim()}”`,
-        hint: "answers or acts — opens the dock",
+        hint: "answers or acts: opens the dock",
         href: `ask:${query.trim()}`,
       });
     }
@@ -140,7 +140,7 @@ export function CommandK() {
               go(items[cursor]);
             }
           }}
-          placeholder="Search apps, components, CVEs — or ask anything…"
+          placeholder="Search apps, components, CVEs: or ask anything…"
           className="num w-full border-b border-hairline/70 bg-transparent px-5 py-4 text-[15px] outline-none placeholder:text-muted/60"
           aria-label="Search the console"
         />

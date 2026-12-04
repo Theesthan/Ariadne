@@ -67,7 +67,7 @@ export function RemediationBoard({ actions }: { actions: Action[] }) {
         </div>
       </div>
 
-      {/* action №1 — a command, not a row */}
+      {/* action №1: a command, not a row */}
       <article className="rq-card spot spot-critical relative overflow-hidden p-7">
         <div className="flex flex-wrap items-start gap-6">
           <div className="min-w-[280px] flex-1">
@@ -79,7 +79,7 @@ export function RemediationBoard({ actions }: { actions: Action[] }) {
             <h2 className="mt-3 text-2xl font-medium leading-snug">{first.action}</h2>
             <p className="num mt-3 text-[13.5px] text-muted">
               clears {first.clears.length} finding{first.clears.length > 1 ? "s" : ""} · {KIND[first.kind]} ·{" "}
-              {first.cves.slice(0, 3).join(", ") || "no CVEs — legal exposure"}
+              {first.cves.slice(0, 3).join(", ") || "no CVEs: legal exposure"}
             </p>
             <div className="mt-4 flex flex-wrap gap-2">
               {first.apps.map((a) => (

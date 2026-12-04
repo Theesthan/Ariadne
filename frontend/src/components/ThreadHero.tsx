@@ -1,7 +1,7 @@
 "use client";
 /** The signature: a dependency constellation in 3D. A CVE ignites at a buried node, and three
  *  crimson threads draw themselves outward along the graph to the applications that carry it.
- *  The product thesis — follow the thread — as the first thing a judge sees. */
+ *  The product thesis: follow the thread: as the first thing a judge sees. */
 import { useEffect, useRef } from "react";
 import * as THREE from "three";
 import { gsap, reduced } from "@/lib/motion";
@@ -198,7 +198,7 @@ export function ThreadHero() {
           0.8 + i * 0.4
         );
       });
-      tl.to({}, { duration: 2.4 }) // hold — let it be read
+      tl.to({}, { duration: 2.4 }) // hold: let it be read
         .to(
           threads.map((t) => t.mat),
           { opacity: 0, duration: 0.9, ease: "power1.in" }

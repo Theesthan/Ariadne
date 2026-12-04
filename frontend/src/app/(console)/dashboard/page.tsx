@@ -3,7 +3,7 @@ import { AppTable } from "@/components/AppTable";
 import { Reveal } from "@/components/Reveal";
 import { RiskGauge } from "@/components/RiskGauge";
 import { Upload } from "@/components/Upload";
-import { api, type Action, type AppRisk } from "@/lib/api";
+import { API_BASE, api, type Action, type AppRisk } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +22,7 @@ type Summary = {
 };
 
 async function fetchSummary(): Promise<Summary> {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000"}/api/summary`, {
+  const res = await fetch(`${API_BASE}/api/summary`, {
     cache: "no-store",
   });
   if (!res.ok) throw new Error("summary failed");
@@ -83,7 +83,7 @@ export default async function Portfolio() {
         <Reveal className="panel flex flex-col items-center justify-center gap-2 px-6 py-8">
           <RiskGauge score={s.portfolio_risk} size={190} label="portfolio risk" />
           <p className="text-center text-[13px] leading-relaxed text-muted">
-            mean of {s.apps} application scores —<br />
+            mean of {s.apps} application scores:<br />
             worst finding dominates each
           </p>
         </Reveal>
@@ -139,7 +139,7 @@ export default async function Portfolio() {
       <section>
         <h2 className="eyebrow scramble mb-3">Applications · ranked by risk × criticality</h2>
         <AppTable apps={apps} />
-        <p className="mt-3 text-[13px] text-muted">Colour is severity — nothing else. Click a row to trace its graph.</p>
+        <p className="mt-3 text-[13px] text-muted">Colour is severity: nothing else. Click a row to trace its graph.</p>
       </section>
     </div>
   );

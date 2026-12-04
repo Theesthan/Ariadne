@@ -22,7 +22,7 @@ const CAPABILITIES = [
   {
     href: "ask:What should I patch first and why?",
     title: "Copilot",
-    copy: "A tool-calling agent on a local Claude subscription — it answers from the engine and navigates the console for you.",
+    copy: "A tool-calling agent on a local Claude subscription: it answers from the engine and navigates the console for you.",
   },
   {
     href: "/report",
@@ -68,7 +68,7 @@ export default function Landing() {
         });
       });
     }, root);
-    // section headings reveal word by word — split only after Fraunces has loaded, or the
+    // section headings reveal word by word: split only after Fraunces has loaded, or the
     // line boxes are measured against the fallback serif and the mask clips wrong
     document.fonts.ready.then(() => {
       ctx.add(() => {
@@ -89,7 +89,7 @@ export default function Landing() {
 
   return (
     <div ref={root}>
-      {/* ——— hero: the thread ——— */}
+      {/*::: hero: the thread::: */}
       <section className="relative -mt-[64px] min-h-[100svh] overflow-hidden">
         <ThreadHero />
         <div className="pointer-events-none absolute inset-0 bg-gradient-to-b from-canvas/30 via-transparent to-canvas" />
@@ -103,7 +103,7 @@ export default function Landing() {
             .
           </h1>
           <p className="hero-line mt-8 max-w-2xl text-lg leading-relaxed text-muted md:text-xl">
-            Somewhere in this portfolio, a critical CVE sits three dependencies deep — in no lockfile
+            Somewhere in this portfolio, a critical CVE sits three dependencies deep: in no lockfile
             anyone wrote. Ariadne finds it, traces every path to it, and names the one fix that clears it.
           </p>
           <div className="hero-line mt-10 flex flex-wrap items-center gap-4">
@@ -148,24 +148,24 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ——— the engine: detect / trace / fix ——— */}
+      {/*::: the engine: detect / trace / fix::: */}
       <section className="mx-auto w-full max-w-7xl px-6 py-28">
         <p className="reveal eyebrow">The engine</p>
         <h2 className="display split-h mt-4 max-w-3xl text-4xl font-light leading-tight md:text-5xl">
           Deterministic to the last decimal.
         </h2>
         <p className="reveal mt-5 max-w-2xl text-[17px] leading-relaxed text-muted">
-          Every graded number comes from an auditable engine — graph traversal, version matching, a
+          Every graded number comes from an auditable engine: graph traversal, version matching, a
           licence matrix. The AI layer explains and prioritises. It never scores.
         </p>
 
         <div className="mt-14 grid gap-5 lg:grid-cols-3">
           <article className="reveal pipeline-card panel p-7">
-            <p className="num text-[13px] tracking-[0.2em] text-muted">01 — DETECT</p>
+            <p className="num text-[13px] tracking-[0.2em] text-muted">01 · DETECT</p>
             <h3 className="mt-3 text-xl font-medium">Four signals, not one score</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
               CVSS says how bad. EPSS says how likely. CISA KEV says it is being exploited{" "}
-              <em>right now</em> — and VEX clears what can never be reached. Triage the way 2025
+              <em>right now</em>: and VEX clears what can never be reached. Triage the way 2025
               practice actually works.
             </p>
             <div className="mt-6 flex flex-wrap gap-2">
@@ -182,10 +182,10 @@ export default function Landing() {
           </article>
 
           <article className="reveal pipeline-card panel p-7">
-            <p className="num text-[13px] tracking-[0.2em] text-muted">02 — TRACE</p>
+            <p className="num text-[13px] tracking-[0.2em] text-muted">02 · TRACE</p>
             <h3 className="mt-3 text-xl font-medium">Every transitive path, proven</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Log4Shell was never in anyone&apos;s lockfile — it arrived through something else.
+              Log4Shell was never in anyone&apos;s lockfile: it arrived through something else.
               Ariadne resolves 100&nbsp;% of transitive chains, and a test fails the build if that
               ever drops.
             </p>
@@ -200,10 +200,10 @@ export default function Landing() {
           </article>
 
           <article className="reveal pipeline-card panel p-7">
-            <p className="num text-[13px] tracking-[0.2em] text-muted">03 — FIX</p>
+            <p className="num text-[13px] tracking-[0.2em] text-muted">03 · FIX</p>
             <h3 className="mt-3 text-xl font-medium">Ranked by risk removed</h3>
             <p className="mt-3 text-[15px] leading-relaxed text-muted">
-              Not a wall of tickets. The queue orders fixes by risk removed per action — so the top
+              Not a wall of tickets. The queue orders fixes by risk removed per action, so the top
               line is always the best use of the next hour.
             </p>
             <div className="mt-6 flex items-baseline gap-3">
@@ -220,13 +220,13 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ——— judged metrics ——— */}
+      {/*::: judged metrics::: */}
       <section className="border-y border-hairline/60 bg-panel/40">
         <div className="mx-auto w-full max-w-7xl px-6 py-24">
           <p className="reveal eyebrow">Judged</p>
           <h2 className="display split-h mt-4 text-4xl font-light md:text-5xl">Six for six.</h2>
           <p className="reveal mt-4 max-w-2xl text-[17px] text-muted">
-            Every graded metric passes on the labelled data — reproduced by a test suite and a
+            Every graded metric passes on the labelled data: reproduced by a test suite and a
             self-evaluation gate that exits non-zero on any regression.
           </p>
           <div className="reveal panel mt-10 overflow-hidden">
@@ -254,12 +254,12 @@ export default function Landing() {
             </table>
           </div>
           <p className="reveal num mt-4 text-[13px] text-muted/80">
-            $ python scripts/self_evaluation.py · pytest backend/tests — 20 passed
+            $ python scripts/self_evaluation.py · pytest backend/tests: 20 passed
           </p>
         </div>
       </section>
 
-      {/* ——— capabilities ——— */}
+      {/*::: capabilities::: */}
       <section className="mx-auto w-full max-w-7xl px-6 py-24">
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
           {CAPABILITIES.map((c) => (
@@ -284,7 +284,7 @@ export default function Landing() {
         </div>
       </section>
 
-      {/* ——— closing ——— */}
+      {/*::: closing::: */}
       <section className="border-t border-hairline/60">
         <div className="mx-auto flex w-full max-w-7xl flex-col items-start gap-8 px-6 py-24">
           <h2 className="display split-h max-w-3xl text-4xl font-light leading-tight md:text-6xl">

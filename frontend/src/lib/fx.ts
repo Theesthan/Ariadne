@@ -1,6 +1,6 @@
 "use client";
 /** Shared interaction physics for Boot & Detonate: spotlight borders, scramble decode,
- *  magnetic pull. One module, one set of listeners — pages just add class names. */
+ *  magnetic pull. One module, one set of listeners: pages just add class names. */
 import { gsap, reduced } from "@/lib/motion";
 
 /** One global pointermove drives every .spot card's --mx/--my. No per-card listeners. */
@@ -66,7 +66,7 @@ export function initScramble(root?: HTMLElement): () => void {
   return () => io.disconnect();
 }
 
-/** Magnetic pull — for exactly ONE call-to-action per view. More than that is theatre. */
+/** Magnetic pull: for exactly ONE call-to-action per view. More than that is theatre. */
 export function magnetize(el: HTMLElement | null, strength = 0.3): () => void {
   if (!el || reduced()) return () => undefined;
   const xTo = gsap.quickTo(el, "x", { duration: 0.35, ease: "power3.out" });

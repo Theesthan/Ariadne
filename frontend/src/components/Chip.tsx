@@ -31,7 +31,7 @@ export function KevBadge() {
     <span
       className="rounded px-2 py-0.5 text-[11px] font-bold uppercase tracking-wider"
       style={{ color: "var(--sev-critical)", background: "color-mix(in srgb, var(--sev-critical) 14%, transparent)" }}
-      title="CISA Known Exploited Vulnerability — active exploitation confirmed"
+      title="CISA Known Exploited Vulnerability: active exploitation confirmed"
     >
       KEV
     </span>

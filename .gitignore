@@ -28,3 +28,4 @@ deliverables/*.mp4
 
 # Published, hash-pinned run snapshots ARE committed (serverless reads them)
 !backend/data/published/
+.claude/worktrees/

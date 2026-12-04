@@ -1,5 +1,6 @@
 import { PrintButton } from "@/components/PrintButton";
 import { Reveal } from "@/components/Reveal";
+import { API_BASE } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -31,7 +32,7 @@ const HEADLINE: [string, string, string?][] = [
 ];
 
 export default async function ReportPage() {
-  const res = await fetch(`${process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000"}/api/report`, {
+  const res = await fetch(`${API_BASE}/api/report`, {
     cache: "no-store",
   });
   const r: Report = await res.json();
@@ -51,7 +52,7 @@ export default async function ReportPage() {
         <PrintButton />
       </header>
 
-      {/* the verdict — one line an executive can read */}
+      {/* the verdict: one line an executive can read */}
       <Reveal>
         <section
           className={`flex flex-wrap items-center gap-x-8 gap-y-4 px-7 py-6 ${clockRunning ? "spot spot-critical" : "panel"}`}
@@ -72,7 +73,7 @@ export default async function ReportPage() {
               {clockRunning ? (
                 <>
                   {r.reportable_24h.length} actively-exploited exposure
-                  {r.reportable_24h.length > 1 ? "s" : ""} on the estate — CRA Article 14 requires
+                  {r.reportable_24h.length > 1 ? "s" : ""} on the estate: CRA Article 14 requires
                   notification <span className="text-text">within 24 hours</span> of awareness.
                 </>
               ) : (
@@ -93,10 +94,10 @@ export default async function ReportPage() {
         </section>
       </Reveal>
 
-      {/* 24h reportable — alert cards, not table rows */}
+      {/* 24h reportable: alert cards, not table rows */}
       {clockRunning && (
         <section>
-          <h2 className="eyebrow scramble mb-4">CRA Art. 14 — reportable within 24 hours</h2>
+          <h2 className="eyebrow scramble mb-4">CRA Art. 14: reportable within 24 hours</h2>
           <div className="grid gap-4 md:grid-cols-3">
             {r.reportable_24h.map((v) => (
               <article key={`${v.cve}-${v.app}`} className="spot spot-critical h-full p-5">
@@ -130,7 +131,7 @@ export default async function ReportPage() {
 
       {/* control board */}
       <section>
-        <h2 className="eyebrow scramble mb-4">Control mapping — what the engine evidences</h2>
+        <h2 className="eyebrow scramble mb-4">Control mapping: what the engine evidences</h2>
         <div className="grid gap-4 md:grid-cols-2">
           {r.controls.map((c) => (
             <article key={c.ref} className="spot flex h-full items-start gap-4 p-5">
@@ -164,7 +165,7 @@ export default async function ReportPage() {
         </ol>
       </section>
 
-      {/* system plate — the chassis under the console */}
+      {/* system plate: the chassis under the console */}
       <footer className="num flex flex-wrap items-center gap-x-6 gap-y-1 border-t border-hairline/60 pt-5 text-[11.5px] text-muted/60">
         <span>run {r.run_id}</span>
         <span>generated {r.generated}</span>

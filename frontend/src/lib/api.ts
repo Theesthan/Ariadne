@@ -19,6 +19,8 @@ const BASE = resolveBase();
 /** Exported so streaming callers (the copilot dock) resolve the same origin as the typed client. */
 export const API_BASE = BASE;
 
+import type { ReachabilityTrace } from "./reachability";
+
 export type Severity = "none" | "low" | "medium" | "high" | "critical";
 export type RiskStatus = "clean" | "vulnerable" | "transitive_vuln" | "license_conflict" | "unmaintained";
 
@@ -129,6 +131,16 @@ async function get<T>(path: string): Promise<T> {
   return res.json() as Promise<T>;
 }
 
+/** For endpoints whose absence is a legitimate answer: a finding with no published trace, or a
+ *  deployment where the analysis did not run. Null means "not available", which the UI renders as
+ *  UNKNOWN rather than as an error. A 5xx is still thrown, because that is a real failure. */
+async function getOrNull<T>(path: string): Promise<T | null> {
+  const res = await fetch(`${BASE}${path}`, { cache: "no-store" });
+  if (res.status === 404 || res.status === 204 || res.status === 501) return null;
+  if (!res.ok) throw new Error(`${path} → ${res.status}`);
+  return (await res.json()) as T;
+}
+
 export const api = {
   health: () => get<Health>("/api/health"),
   aiStatus: () => get<AiStatus>("/api/ai/status"),
@@ -138,6 +150,13 @@ export const api = {
   remediation: (limit = 20) => get<Action[]>(`/api/remediation?limit=${limit}`),
   contagionTargets: (limit = 8) => get<ContagionTarget[]>(`/api/contagion?limit=${limit}`),
   contagion: (target: string) => get<Contagion>(`/api/contagion/${encodeURIComponent(target)}`),
+  /** Code-level reachability evidence for one finding. Null when no trace is published. */
+  reachability: (appId: string, cveId: string | null, runId?: string) => {
+    const params = new URLSearchParams({ app_id: appId });
+    if (cveId) params.set("cve_id", cveId);
+    if (runId) params.set("run_id", runId);
+    return getOrNull<ReachabilityTrace>(`/api/reachability?${params.toString()}`);
+  },
 };
 
 export const SEV_COLOR: Record<Severity, string> = {

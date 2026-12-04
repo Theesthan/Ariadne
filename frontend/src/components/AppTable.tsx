@@ -78,7 +78,7 @@ export function AppTable({ apps }: { apps: AppRisk[] }) {
                     {a.counts.license_conflict ?? 0} licence · {a.counts.unmaintained ?? 0} stale
                   </div>
                 </td>
-                <td className="num px-5 py-4 text-[13.5px] text-muted">{a.top_finding ?? "—"}</td>
+                <td className="num px-5 py-4 text-[13.5px] text-muted">{a.top_finding ?? ":"}</td>
                 <td className="px-5 py-4 text-right">
                   <span className="num text-2xl font-semibold" style={{ color: scoreColor(a.risk_score) }}>
                     {a.risk_score.toFixed(0)}

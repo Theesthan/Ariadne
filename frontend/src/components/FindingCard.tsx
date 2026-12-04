@@ -1,8 +1,10 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { KevBadge, Pill, SeverityChip } from "@/components/Chip";
-import { STATUS_LABEL, type Finding } from "@/lib/api";
+import { EvidenceTrace, ReachabilityChip } from "@/components/EvidenceTrace";
+import { API_BASE, STATUS_LABEL, api, type Finding } from "@/lib/api";
 import { gsap, reduced } from "@/lib/motion";
+import { stateOf, type ReachabilityTrace } from "@/lib/reachability";
 
 export function FindingList({ findings }: { findings: Finding[] }) {
   const root = useRef<HTMLDivElement>(null);
@@ -23,15 +25,18 @@ export function FindingList({ findings }: { findings: Finding[] }) {
   );
 }
 
-const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+const BASE = API_BASE;
 
 function FindingCard({ f }: { f: Finding }) {
   const [open, setOpen] = useState(false);
   const [narrative, setNarrative] = useState(f.narrative);
+  const [trace, setTrace] = useState<ReachabilityTrace | null>(null);
+  const [tracing, setTracing] = useState(false);
+  const [asked, setAsked] = useState(false);
   const path = f.paths[0];
 
-  // Narratives are fetched on demand: generating 275 of them up front would stall the board,
-  // and with Ollama running each one is a model call.
+  // Narratives and traces are fetched on demand: resolving 275 call graphs up front would stall
+  // the board, and with a model running each narrative is a model call.
   const toggle = () => {
     setOpen((v) => !v);
     if (!narrative) {
@@ -39,6 +44,15 @@ function FindingCard({ f }: { f: Finding }) {
         .then((r) => r.json())
         .then(setNarrative)
         .catch(() => undefined);
+    }
+    if (!asked) {
+      setAsked(true);
+      setTracing(true);
+      api
+        .reachability(f.app_id, f.cve_id)
+        .then(setTrace)
+        .catch(() => setTrace(null))
+        .finally(() => setTracing(false));
     }
   };
 
@@ -54,10 +68,11 @@ function FindingCard({ f }: { f: Finding }) {
         {f.cve_id && <Pill title={f.cwe ?? undefined}>{f.cve_id}</Pill>}
         {f.cvss != null && <Pill title="CVSS 4.0 base">CVSS {f.cvss.toFixed(1)}</Pill>}
         {f.epss != null && f.epss > 0 && (
-          <Pill title="EPSS — 30-day exploit probability (act at >= 0.088)">
+          <Pill title="EPSS: 30-day exploit probability (act at >= 0.088)">
             EPSS {(f.epss * 100).toFixed(1)}%
           </Pill>
         )}
+        {f.cve_id && <ReachabilityChip state={stateOf(trace)} small />}
         {f.status === "license_conflict" && <Pill>{f.license}</Pill>}
         {f.staleness_days != null && f.status === "unmaintained" && (
           <Pill>{(f.staleness_days / 365).toFixed(1)}y stale</Pill>
@@ -83,10 +98,10 @@ function FindingCard({ f }: { f: Finding }) {
 
       <button
         onClick={toggle}
-        className="mt-2.5 text-[12px] uppercase tracking-wider text-muted hover:text-accent"
+        className="num mt-2.5 rounded text-[12px] uppercase tracking-wider text-muted hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         aria-expanded={open}
       >
-        {open ? "hide" : "why it matters"}
+        {open ? "hide evidence" : "evidence"}
       </button>
 
       {open && (
@@ -118,7 +133,13 @@ function FindingCard({ f }: { f: Finding }) {
             </p>
           )}
           {!f.patch_available && f.cve_id && (
-            <p className="num mt-2 text-[12px] text-high">no patch available — isolate or replace</p>
+            <p className="num mt-2 text-[12px] text-high">no patch available: isolate or replace</p>
+          )}
+
+          {f.cve_id && (
+            <div className="mt-3">
+              <EvidenceTrace trace={trace} loading={tracing} depth={f.depth} purl={f.purl} />
+            </div>
           )}
         </div>
       )}

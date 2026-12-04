@@ -1,6 +1,6 @@
 "use client";
 /** The copilot lives in a dock now, not a page: a pill at bottom-centre of every view opens a
- *  glass sheet with the agent. It answers (tool-calling agent over the engine) and it ACTS —
+ *  glass sheet with the agent. It answers (tool-calling agent over the engine) and it ACTS:
  *  "take me to the report", "detonate log4j-core", "open payments-api" execute as navigation,
  *  streamed back as action events from the deterministic intent layer. */
 import { usePathname, useRouter } from "next/navigation";
@@ -45,7 +45,7 @@ export function CopilotDock() {
   const router = useRouter();
   const pathname = usePathname();
 
-  // navigating away (including our own action redirects) closes the sheet — it must never
+  // navigating away (including our own action redirects) closes the sheet: it must never
   // sit open over the page it just took you to
   useEffect(() => {
     setOpen(false);
@@ -170,7 +170,7 @@ export function CopilotDock() {
 
   return (
     <>
-      {/* the pill — bottom centre, every page */}
+      {/* the pill: bottom centre, every page */}
       <button
         onClick={() => setOpen((v) => !v)}
         aria-label={paused ? "Ariadne copilot, AI paused" : "Ask Ariadne"}

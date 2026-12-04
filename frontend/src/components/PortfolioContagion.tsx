@@ -1,6 +1,6 @@
 "use client";
 /** Portfolio-wide contagion: every application and every vulnerable component on one board.
- *  Pick a component (left rail or click its node) and detonate — a crimson wave travels the real
+ *  Pick a component (left rail or click its node) and detonate: a crimson wave travels the real
  *  exposure edges out to every app that carries it, at any depth, across the whole estate. */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -30,7 +30,7 @@ type Node = SimulationNodeDatum & {
   risk: number;
   apps: number;
   r: number;
-  heat: number; // 0..1 — how lit this node currently is
+  heat: number; // 0..1: how lit this node currently is
 };
 type Link = SimulationLinkDatum<Node> & { source: Node; target: Node; progress: number; lit: boolean };
 
@@ -385,7 +385,7 @@ export function PortfolioContagion({ targets, initialTarget }: { targets: Contag
 
   return (
     <div className="grid gap-4 lg:grid-cols-[300px_1fr]">
-      {/* rail: every detonatable component — searchable, grouped by threat */}
+      {/* rail: every detonatable component: searchable, grouped by threat */}
       <div className="panel flex max-h-[620px] flex-col overflow-hidden">
         <input
           value={railQuery}

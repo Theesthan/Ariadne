@@ -1,7 +1,7 @@
 "use client";
 /** Obsidian-style dependency graph: a live force simulation you can grab.
  *  Drag nodes, wheel to zoom, drag the void to pan. Click any node and every path connected to
- *  it — ancestors up to the app, descendants below it — lights up crimson while the rest recedes.
+ *  it: ancestors up to the app, descendants below it: lights up crimson while the rest recedes.
  *  Canvas 2D + d3-force: 51 nodes never needs WebGL, and the physics is the point. */
 import { useEffect, useRef, useState } from "react";
 import {
@@ -35,7 +35,7 @@ const CRIMSON = "#ff3b57";
 const CLEAN = "#3d4a5f";
 const TEXT = "#e6edf6";
 const MUTED = "#8593a8";
-// Canvas cannot resolve CSS custom properties — SEV_COLOR's var(--sev-*) strings paint black.
+// Canvas cannot resolve CSS custom properties: SEV_COLOR's var(--sev-*) strings paint black.
 const SEV_HEX: Record<Severity, string> = {
   critical: "#ff3b57",
   high: "#ff7a3d",

@@ -1,5 +1,5 @@
 "use client";
-/** Route-change wipe: each console view enters under a 400ms clip-path reveal — mode changes
+/** Route-change wipe: each console view enters under a 400ms clip-path reveal: mode changes
  *  on hardware, not page loads. template.tsx remounts per navigation, which is the whole trick. */
 import { useEffect, useRef } from "react";
 import { gsap, reduced } from "@/lib/motion";

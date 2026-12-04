@@ -1,8 +1,9 @@
 "use client";
 import { useRouter } from "next/navigation";
 import { useRef, useState } from "react";
+import { API_BASE } from "@/lib/api";
 
-const BASE = process.env.NEXT_PUBLIC_API ?? "http://127.0.0.1:8000";
+const BASE = API_BASE;
 
 type Result = { app_id: string; format: string; components: number; max_depth: number; findings: number; kev: number };
 
