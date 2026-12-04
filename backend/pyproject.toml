@@ -3,13 +3,21 @@ name = "ariadne"
 version = "0.1.0"
 description = "Ariadne: software supply-chain risk intelligence engine (PS-02)"
 requires-python = ">=3.11"
+# Pinned to exactly what `requirements.txt` deploys, for the same reason the lint tools below are
+# pinned: an upstream release must not be able to turn a green build red overnight, and a suite that
+# certifies a different framework version than the deployment runs is not certifying the deployment.
+# fastapi 0.165.1 resolved into CI against the old `fastapi>=0.115` and failed 78 tests from its
+# OpenTelemetry path, on a commit that touched none of it.
+# `test_tests_run_the_same_runtime_the_deployment_runs` keeps the two files in agreement.
+# uvicorn is the exception on purpose: Vercel provides the server, so it is development-only and
+# deliberately appears in no deployment pin.
 dependencies = [
-    "fastapi>=0.115",
+    "fastapi==0.137.1",
     "uvicorn[standard]>=0.32",
-    "pydantic>=2.9",
-    "networkx>=3.4",
-    "packaging>=24.2",
-    "python-multipart>=0.0.20",
+    "pydantic==2.13.4",
+    "networkx==3.7",
+    "packaging==26.2",
+    "python-multipart==0.0.32",
 ]
 
 [project.optional-dependencies]

@@ -165,3 +165,49 @@ def test_requirements_pins_every_version_exactly() -> None:
     assert lines, "requirements.txt must pin the serving dependencies"
     unpinned = [line for line in lines if "==" not in line]
     assert unpinned == [], f"unpinned deployment dependencies: {unpinned}"
+
+
+def test_tests_run_the_same_runtime_the_deployment_runs() -> None:
+    """CI must install the versions Vercel serves, not merely compatible ones.
+
+    `requirements.txt` pins the serverless runtime exactly. `backend/pyproject.toml` is what CI and
+    local development install. When the second floats, the suite certifies a framework the
+    deployment never runs, and an upstream release turns the build red for a reason that has
+    nothing to do with the change under test. That is not hypothetical: fastapi 0.165.1 resolved
+    into CI against `fastapi>=0.115` and its OpenTelemetry ASGI path called
+    `opentelemetry._logs.get_logger()` with three positional arguments where that function takes
+    one, failing 78 tests on a commit that touched none of it.
+
+    uvicorn is exempt: Vercel provides the server, so it is a development dependency only and
+    appears in no deployment pin.
+    """
+    import re
+    import tomllib
+
+    def canonical(name: str) -> str:
+        return name.strip().lower().replace("_", "-")
+
+    deployed = {}
+    for line in (REPO_ROOT / "requirements.txt").read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if line and not line.startswith("#") and "==" in line:
+            name, version = line.split("==", 1)
+            deployed[canonical(name)] = version.strip()
+
+    # tomllib, not a regex: `uvicorn[standard]>=0.32` carries a bracket, and a hand-rolled parser
+    # that stops at the first `]` silently checks only the first two dependencies.
+    with (REPO_ROOT / "backend" / "pyproject.toml").open("rb") as fh:
+        declared = tomllib.load(fh)["project"]["dependencies"]
+    assert len(declared) >= 5, f"parsed only {len(declared)} dependencies: the parse is wrong"
+
+    mismatched = []
+    for spec in declared:
+        name = canonical(re.split(r"[<>=!\[~]", spec, maxsplit=1)[0])
+        if name not in deployed:
+            continue  # development-only, e.g. uvicorn
+        if spec.replace(" ", "") != f"{name}=={deployed[name]}":
+            mismatched.append(f"{spec!r} should be '{name}=={deployed[name]}'")
+
+    assert mismatched == [], (
+        "the test install and the deployed runtime disagree: " + "; ".join(mismatched)
+    )

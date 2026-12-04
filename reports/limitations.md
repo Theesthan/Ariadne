@@ -166,6 +166,15 @@ does.
   reason it is good enough: the deployed mount is read only, and locally the cache is dropped by
   `reset_provenance_cache()`. A content digest of the index would close it for the price of reading
   the file every time, which is the cost the cache exists to avoid.
+- **The test install is pinned to the deployed runtime.** `backend/pyproject.toml` previously
+  declared `fastapi>=0.115`, so CI resolved whatever was current while the deployment ran
+  `fastapi==0.137.1` from `requirements.txt`. The suite was therefore certifying a framework the
+  deployment never runs, and on 5 December fastapi 0.165.1 resolved in and failed 78 tests from its
+  OpenTelemetry ASGI path, which calls `opentelemetry._logs.get_logger()` with three positional
+  arguments where that function accepts one. The pins now agree and
+  `test_tests_run_the_same_runtime_the_deployment_runs` keeps them that way. The cost is honest:
+  framework updates are now a deliberate, reviewed change rather than something that arrives with
+  the next CI run, and `pip-audit` is what surfaces a vulnerable pin.
 - **`scikit-learn`, `numpy`, `scipy` and `pandas` are not installed in the deployed bundle.** The
   serving path only reaches them lazily, which is now asserted in a subprocess by
   `test_serving_path_does_not_import_libraries_the_bundle_omits`, because a module-scope import
