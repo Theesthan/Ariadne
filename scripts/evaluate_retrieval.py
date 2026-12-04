@@ -35,7 +35,9 @@ TARGET_RECALL, TARGET_CITATION = 0.85, 1.0
 
 def is_dev(qid: str) -> bool:
     """Deterministic split by question id (about 40% dev). Dev tunes k and the abstain threshold; test is untouched."""
-    return int(hashlib.sha1(qid.encode()).hexdigest()[:4], 16) % 5 < 2
+    # sha1 as a stable bucketing function for the dev/test split, not a security primitive.
+    digest = hashlib.sha1(qid.encode(), usedforsecurity=False).hexdigest()
+    return int(digest[:4], 16) % 5 < 2
 
 
 def resolve(questions: list[dict], sym: dict) -> tuple[list[dict], list[str]]:

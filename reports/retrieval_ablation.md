@@ -9,19 +9,19 @@ Environment: Python 3.12.10, 12 CPUs, none used. Method: lexical (BM25) plus sta
 
 | Config | Recall@5 | Hit@5 | MRR | Ctx recall | Ctx all-gold | Coverage | False support | Citation validity | Unsupported claims | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|---|
-| bm25 | 82.1% | 85.7% | 0.742 | 82.1% | 78.6% | 89.3% | 0.0% | 100.0% | 0.0% | 0.81 |
-| svd | 85.7% | 89.3% | 0.753 | 85.7% | 82.1% | 82.1% | 0.0% | 100.0% | 0.0% | 1.93 |
-| hybrid | 82.1% | 85.7% | 0.748 | 82.1% | 78.6% | 89.3% | 0.0% | 100.0% | 0.0% | 1.69 |
-| hybrid_graph | 82.1% | 85.7% | 0.748 | 91.1% | 89.3% | 89.3% | 0.0% | 100.0% | 0.0% | 2.70 |
+| bm25 | 82.1% | 85.7% | 0.742 | 82.1% | 78.6% | 89.3% | 0.0% | 100.0% | 0.0% | 0.76 |
+| svd | 85.7% | 89.3% | 0.753 | 85.7% | 82.1% | 82.1% | 0.0% | 100.0% | 0.0% | 2.29 |
+| hybrid | 82.1% | 85.7% | 0.748 | 82.1% | 78.6% | 89.3% | 0.0% | 100.0% | 0.0% | 2.75 |
+| hybrid_graph | 82.1% | 85.7% | 0.748 | 91.1% | 89.3% | 89.3% | 0.0% | 100.0% | 0.0% | 4.06 |
 
 ## All questions (dev included, optimistic)
 
 | Config | Recall@5 | Hit@5 | MRR | Ctx recall | Ctx all-gold | Coverage | False support | Citation validity | Unsupported claims | p95 ms |
 |---|---|---|---|---|---|---|---|---|---|---|
-| bm25 | 86.0% | 90.7% | 0.776 | 86.0% | 81.4% | 90.7% | 0.0% | 100.0% | 0.0% | 0.81 |
-| svd | 87.2% | 90.7% | 0.780 | 87.2% | 83.7% | 79.1% | 0.0% | 100.0% | 0.0% | 1.93 |
-| hybrid | 86.0% | 90.7% | 0.801 | 86.0% | 81.4% | 90.7% | 0.0% | 100.0% | 0.0% | 1.69 |
-| hybrid_graph | 86.0% | 90.7% | 0.801 | 94.2% | 93.0% | 90.7% | 0.0% | 100.0% | 0.0% | 2.70 |
+| bm25 | 86.0% | 90.7% | 0.776 | 86.0% | 81.4% | 90.7% | 0.0% | 100.0% | 0.0% | 0.76 |
+| svd | 87.2% | 90.7% | 0.780 | 87.2% | 83.7% | 79.1% | 0.0% | 100.0% | 0.0% | 2.29 |
+| hybrid | 86.0% | 90.7% | 0.801 | 86.0% | 81.4% | 90.7% | 0.0% | 100.0% | 0.0% | 2.75 |
+| hybrid_graph | 86.0% | 90.7% | 0.801 | 94.2% | 93.0% | 90.7% | 0.0% | 100.0% | 0.0% | 4.06 |
 
 Notes: Recall@5 and MRR use the primary ranking only, so hybrid and hybrid_graph share them by construction; graph expansion is measured by Ctx recall / Ctx all-gold (gold anywhere in primary + neighbor context, token capped). Coverage = answerable questions answered; False support = unanswerable questions answered anyway. Unsupported-claim rate is 0 by construction for the extractive composer (each claim is a verbatim snippet of its cited chunk).
 
