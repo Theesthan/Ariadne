@@ -27,7 +27,7 @@ from .policy import Reach, VexDecision, VexPolicy
 
 TODAY = date(2026, 7, 11)  # fixture "now"; override per run for real data
 
-ANALYZER_VERSION = "2.1.0"  # bump whenever analyzer behaviour or emitted text changes: the run ID digests this
+ANALYZER_VERSION = "2.2.0"  # bump whenever analyzer behaviour or emitted text changes: the run ID digests this
 SCHEMA_VERSION = "2"
 SEED = 20261204  # fixed so approximate graph features and any sampling stay reproducible
 SINK_CATALOG = FsPath(__file__).resolve().parent.parent / "data" / "sinks" / "manifest.jsonl"
@@ -56,8 +56,17 @@ def sbom_digest(ds: Dataset) -> str:
 
 
 def catalog_version(path: FsPath = SINK_CATALOG) -> str:
-    """The vulnerable-symbol catalog is owned by the reachability layer; we commit to its digest."""
-    return _sha256(path.read_bytes())[:16] if path.exists() else "none"
+    """The vulnerable-symbol catalog is owned by the reachability layer; we commit to its digest.
+
+    Newlines are normalised before hashing. The run ID is the provenance anchor, and hashing raw
+    bytes made it depend on how the repository was checked out: this file arrives CRLF on Windows
+    and LF on Linux, so the same commit verified locally and reported `divergent` in CI. A content
+    address has to address content. `.gitattributes` pins the working tree as well, so the two
+    agree even for a reader who only has the file.
+    """
+    if not path.exists():
+        return "none"
+    return _sha256(path.read_bytes().replace(b"\r\n", b"\n"))[:16]
 
 
 def build_manifest(

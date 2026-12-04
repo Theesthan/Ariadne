@@ -39,8 +39,15 @@ def test_manifest_covers_every_declared_input(run):
     assert MANIFEST_KEYS <= set(m)
     assert len(m["sbom"]["digest"]) == 64
     assert {"applications", "components"} <= set(m["sbom"])
-    assert set(m["feeds"]) >= {"vulnerabilities", "epss", "kev"}
+    # The feed FILE digests deliberately moved out of run identity and into the publication
+    # record (`signals.feed_sources`, written by scripts/publish_snapshot.py). What a feed can
+    # change is a CVE's EPSS or KEV value, and those are inside this digest, so identity still
+    # tracks every input that can move an output. Committing to the files as well made the run ID
+    # depend on whether an untracked 8 MB snapshot sat on the machine, which meant a published
+    # snapshot verified nowhere but the machine that published it.
+    assert set(m["feeds"]) == {"vulnerabilities"}
     assert all(len(v) == 64 for v in m["feeds"].values())
+    assert "epss" not in m["feeds"] and "kev" not in m["feeds"]
     assert isinstance(m["vex_documents"], list)
     assert "today" in m["config"] and "vex_policy" in m["config"]
 

@@ -149,7 +149,45 @@ does.
   still an open item, so treat the figure as indicative.
 - The optional EPSS and KEV snapshots are excluded from the deployed bundle. Safe only because the
   fixture dataset carries both signals, which is asserted by `test_deployment_parity.py`, and would
-  not be safe for a real feed-driven dataset.
+  not be safe for a real feed-driven dataset. Stated more sharply after inspecting it on
+  5 December: `signals.enrich` only fills gaps (`c.epss or ...`) and the fixture has zero missing
+  EPSS values, so the snapshots are provably inert for this dataset and
+  `test_optional_signal_snapshots_do_not_move_a_graded_number` cannot fail on it whatever the
+  snapshots contain. What makes the omission safe is the fixture's completeness, which
+  `test_fixture_dataset_already_carries_the_signals_we_omit` asserts directly. On a real
+  feed-driven dataset the omission would move numbers.
+- **The run ID used to depend on the machine it was computed on**, found on 5 December by the
+  provenance check added the same day. Two causes, both fixed. `catalog_version()` hashed the sink
+  catalog's raw bytes and that file is checked out CRLF on Windows and LF on Linux, so the same
+  commit verified locally and reported `divergent` in CI; newlines are normalised before hashing
+  now and `.gitattributes` pins the file. And the manifest committed to the EPSS and KEV *file*
+  digests, which are untracked and absent from the deployed bundle, so a snapshot published on a
+  machine that had them could verify nowhere else; identity now commits to the signal values a run
+  scored against, which the `vulnerabilities` digest already covered, and the file digests moved to
+  the publication record (`signals.feed_sources`) where they remain available for audit.
+  `test_run_id_portability.py` holds both.
+- **Superseding a published run has no written policy.** This sprint replaced the committed
+  snapshot three times as the identity fixes landed, deleting the previous file each time, so a
+  citation to run `b948b2fb3280` now resolves to nothing and `/api/runs/{run_id}/...` answers 404.
+  That is the correct behaviour for an unknown run and it is better than resolving to different
+  evidence, but the deletion itself was a judgement call rather than a rule. A repository that
+  claims auditability should either retain superseded runs with the index pointing at the newest
+  (each is about 400 KB) or record each supersede and its reason. Neither is done yet.
+- **Four CVE fields a reader can see were outside run identity.** `ecosystem`, `cwe`,
+  `patch_available` and `description` reach a served `Finding` (engine.py) and the narrative
+  payload (narrative.py), and none was in the hashed row, so editing one in `vulnerability_db.json`
+  produced a different report under an identical run ID. Found while reviewing the fix above, and
+  measured rather than assumed: flipping all four left the digest at `99c3286216b44bfe`. The
+  immutability guard in `snapshot.archive` would have caught it on republish, which is a safety net
+  rather than a fix. All twelve output-bearing fields now have a case in
+  `test_run_id_portability.py`, each deriving its replacement from the fixture so it cannot pass by
+  setting a field to the value it already held.
+- **One of the parity tests was vacuous and is not any more.** Its fixture reassigned
+  `signals.DATA`, but every reader bound `DATA` as a definition-time default, so the reassignment
+  changed nothing and the test passed without exercising the configuration it named. It also
+  pointed at an empty directory, which hides the tracked `vex.json` that the bundle does ship.
+  `DATA` is resolved at call time now (`signals.feed_dir()`) and the fixture copies the bundle's
+  real view.
 - Cold start is **2.6 s of import plus 1.1 s of analysis**, measured on the reference machine with
   the deployment's own environment variables. An earlier figure of 0.6 s in this document's history
   counted the analysis alone and understated it; the import of FastAPI, pydantic and NetworkX is

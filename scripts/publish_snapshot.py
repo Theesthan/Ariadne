@@ -25,7 +25,7 @@ from pathlib import Path
 REPO_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPO_ROOT / "backend"))
 
-from app import engine, published, snapshot  # noqa: E402
+from app import engine, published, signals, snapshot  # noqa: E402
 
 ANALYZER_VERSION = "0.3.0"
 
@@ -58,9 +58,12 @@ def build_manifest(data_dir: Path) -> dict[str, object]:
             "name": data_dir.name,
             "inputs": {name: file_digest(data_dir / name) for name in GRADED_INPUTS},
         },
+        # Which feed files this publication saw. Audit metadata, deliberately outside the run's
+        # identity: the engine commits to the signal values it scored against, not to their source,
+        # so an untracked 8 MB snapshot on one machine cannot change the run ID. See
+        # `signals.feed_sources`.
         "signals": {
-            "epss": file_digest(backend_data / "epss_snapshot.csv"),
-            "kev": file_digest(backend_data / "kev_snapshot.json"),
+            **signals.feed_sources(backend_data),
             "vex": file_digest(backend_data / "vex.json"),
         },
         "runtime": {

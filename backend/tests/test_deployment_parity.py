@@ -10,6 +10,7 @@ PRD v3: B10 (deployment), G1 (regression), G5 (determinism).
 from __future__ import annotations
 
 import os
+import shutil
 from pathlib import Path
 
 import pytest
@@ -58,13 +59,29 @@ def test_paused_posture_never_claims_authority_over_graded_numbers(
     assert posture["graded_numbers"] == "deterministic"
 
 
+#: Omitted from the deployed bundle. Everything else under `backend/data` ships with it.
+OMITTED_FROM_BUNDLE = ("epss_snapshot.csv", "kev_snapshot.json")
+
+
 @pytest.fixture
 def without_signal_snapshots(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
-    """Point the signal loader at an empty directory, as the deployed bundle does."""
-    monkeypatch.setattr(signals, "DATA", tmp_path)
+    """Point the signal loader at the bundle's own view: everything tracked, minus the snapshots.
+
+    An empty directory would be the wrong comparison and used to be this fixture's: it also hides
+    `vex.json`, which the bundle does ship, so it tested a configuration that never exists. It
+    nonetheless passed, because the readers bound `DATA` at definition time and ignored the
+    reassignment entirely. Both halves are fixed; see `test_run_id_portability.py`.
+    """
+    view = tmp_path / "data"
+    shutil.copytree(
+        Path(__file__).resolve().parents[1] / "data",
+        view,
+        ignore=lambda _dir, names: [n for n in names if n in OMITTED_FROM_BUNDLE],
+    )
+    monkeypatch.setattr(signals, "DATA", view)
     signals._load_epss.cache_clear()
     signals._load_kev.cache_clear()
-    return tmp_path
+    return view
 
 
 def _graded(run: engine.Run) -> dict[str, object]:

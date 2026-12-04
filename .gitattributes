@@ -1,0 +1,23 @@
+# Default: let git normalise text in the repository and check it out natively.
+* text=auto
+
+# Files whose RAW BYTES reach a digest that identifies a run. These must be byte-identical in
+# every checkout on every platform, or the same commit produces different run IDs and the
+# provenance anchor in reports/run_manifest.json stops meaning anything.
+# Enforced by backend/tests/test_run_id_portability.py.
+backend/data/sinks/manifest.jsonl text eol=lf
+
+# The graded dataset. Its digest is computed from parsed values rather than bytes, so this is
+# about stable diffs and a stable published snapshot rather than correctness.
+sample_data/**/*.csv   text eol=lf
+sample_data/**/*.json  text eol=lf
+sample_data/**/*.py    text eol=lf
+
+# Snapshots and reports are compared across machines.
+backend/data/published/*.json text eol=lf
+reports/*.json                text eol=lf
+
+# Binary, never touched.
+*.png  binary
+*.mp4  binary
+*.zip  binary
