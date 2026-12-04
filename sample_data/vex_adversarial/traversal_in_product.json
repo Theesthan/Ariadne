@@ -1,0 +1,16 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://review.ariadne.local/vex/traversal",
+  "author": "Ariadne Security Review Board",
+  "timestamp": "2026-07-01T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {"name": "CVE-2026-1002"},
+      "products": [{"@id": "../../../../etc/passwd"}, {"@id": "file:///etc/shadow"}],
+      "status": "not_affected",
+      "justification": "component_not_present",
+      "timestamp": "2026-07-01T00:00:00Z"
+    }
+  ]
+}

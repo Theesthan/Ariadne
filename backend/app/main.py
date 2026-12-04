@@ -1,42 +1,65 @@
-"""FastAPI surface. Contract frozen in PRD §16 — the frontend depends on it."""
+"""FastAPI surface. Contract frozen in PRD §16 — the frontend depends on it.
+
+Every route here treats its caller as hostile: path and query parameters go through
+`security.safe_component`, page sizes are bounded, the upload path validates before the engine ever
+sees a byte, and the edge middleware adds CORS to named origins, a per-client rate limit, a body
+size cap, security headers and a structured access log. See docs/THREAT_MODEL.md.
+"""
 from __future__ import annotations
 
 import json
 import os
 from pathlib import Path as FsPath
 
-from fastapi import Body, FastAPI, File, HTTPException, UploadFile
-from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import Response, StreamingResponse
+from fastapi import Body, FastAPI, File, HTTPException, Query, UploadFile
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 
-from . import agent, copilot, cyclonedx, engine, ml, narrative, remediation, reporting, snapshot
+from . import agent, copilot, cyclonedx, engine, ml, narrative, policy, remediation, reporting, security, snapshot
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
 
-app = FastAPI(title="Ariadne", version="0.1.0")
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:3000"],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+app = FastAPI(title="Ariadne", version="0.2.0")
+security.install(app)
 
 RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one dataset — SQLite buys nothing here.
+STALE = False  # true when we are serving the previous successful run because a re-analysis failed
+
+security.set_run_id_provider(lambda: RUNS["latest"].run_id if "latest" in RUNS else None)
+
+
+def _ident(value: str, field: str) -> str:
+    """Path and query identifiers are allowlisted, so no route can be pointed at the filesystem."""
+    try:
+        return security.safe_component(value, field=field)
+    except security.ScopeError as e:
+        raise HTTPException(400, str(e)) from e
+
+
+def refresh() -> engine.Run:
+    """Re-analyse. On failure keep serving the previous successful run, explicitly marked stale."""
+    global STALE  # noqa: PLW0603 - one process-wide service state flag
+    try:
+        run = engine.analyze(DATA_DIR)
+    except Exception as e:  # fail closed: a stale truth beats a fresh invention
+        if "latest" in RUNS:
+            STALE = True
+            return RUNS["latest"]
+        raise HTTPException(503, "engine unavailable: no previous successful snapshot to serve (stale)") from e
+    STALE = False
+    return _publish(run)
 
 
 def current() -> engine.Run:
     """The latest run; analyze on first touch so the dashboard never sees an empty state."""
-    if not RUNS:
-        _publish(engine.analyze(DATA_DIR))
-    return RUNS["latest"]
+    return RUNS.get("latest") or refresh()
 
 
 def _publish(run: engine.Run) -> engine.Run:
     """One place where a run becomes 'current' — and where the agent's snapshot is refreshed."""
+    snapshot.publish(run)  # archive first: the pointer only moves once the evidence is on disk
     RUNS[run.run_id] = run
     RUNS["latest"] = run
-    snapshot.write(run)
     return run
 
 
@@ -51,12 +74,38 @@ def health() -> dict:
     return {"status": "ok", "model": model, "data": FsPath(DATA_DIR).name}
 
 
+@app.get("/api/health/live")
+def health_live() -> dict:
+    """Process liveness only. No engine work, no disk, no model."""
+    return {"status": "live", "analyzer_version": engine.ANALYZER_VERSION}
+
+
+@app.get("/api/health/ready")
+def health_ready() -> JSONResponse:
+    """Readiness: can we serve deterministic answers? An LLM is never part of that question."""
+    checks = {"data": FsPath(DATA_DIR).is_dir(), "vex_policy": False, "snapshot": False}
+    try:
+        checks["vex_policy"] = bool(policy.load_policy().policy_version)
+    except Exception:
+        checks["vex_policy"] = False
+    try:
+        checks["snapshot"] = bool(current().run_id)
+    except Exception:
+        checks["snapshot"] = False
+    ready = all(checks.values())
+    return JSONResponse(
+        {"ready": ready, "stale": STALE, "checks": checks, "analyzer_version": engine.ANALYZER_VERSION},
+        status_code=200 if ready else 503,
+    )
+
+
 @app.post("/api/analyze")
 def analyze() -> dict:
-    run = _publish(engine.analyze(DATA_DIR))
+    run = refresh()
     engine.write_predictions(run)
     return {
         "run_id": run.run_id,
+        "stale": STALE,
         "apps": len(run.apps),
         "dependencies": len(run.findings),
         "findings": len(run.risky()),
@@ -65,7 +114,7 @@ def analyze() -> dict:
 
 @app.get("/api/runs/{run_id}/apps", response_model=list[AppRisk])
 def run_apps(run_id: str) -> list[AppRisk]:
-    run = RUNS.get(run_id) or current()
+    run = RUNS.get(_ident(run_id, "run_id")) or current()
     return run.apps
 
 
@@ -81,6 +130,7 @@ def summary() -> dict:
     risky = run.risky()
     return {
         "run_id": run.run_id,
+        "stale": STALE,
         "apps": len(run.apps),
         "dependencies": len(run.findings),
         "findings": len(risky),
@@ -90,6 +140,8 @@ def summary() -> dict:
         "license_conflicts": sum(1 for f in risky if f.status == "license_conflict"),
         "unmaintained": sum(1 for f in risky if f.status == "unmaintained"),
         "exploitable": sum(1 for f in risky if (f.epss or 0) >= 0.088),
+        "vex_conflicts": sum(1 for f in risky if f.vex_conflict),
+        "vex_suppressed": sum(1 for f in run.findings if f.vex_suppressed),
         "portfolio_risk": round(sum(a.risk_score for a in run.apps) / max(1, len(run.apps)), 1),
         "max_depth": max((f.depth for f in risky), default=0),
     }
@@ -98,7 +150,7 @@ def summary() -> dict:
 @app.get("/api/apps/{app_id}/findings", response_model=list[Finding])
 def app_findings(app_id: str, risky_only: bool = True) -> list[Finding]:
     run = current()
-    found = run.by_app.get(app_id)
+    found = run.by_app.get(_ident(app_id, "app_id"))
     if found is None:
         raise HTTPException(404, f"unknown app {app_id}")
     items = [f for f in found if f.status != "clean"] if risky_only else found
@@ -178,6 +230,7 @@ def ai_status() -> dict:
 @app.get("/api/apps/{app_id}/graph")
 def app_graph(app_id: str) -> dict:
     run = current()
+    app_id = _ident(app_id, "app_id")
     if app_id not in run.ds.apps_by_id:
         raise HTTPException(404, f"unknown app {app_id}")
     by_dep = {f.dep_id: f for f in run.by_app.get(app_id, [])}
@@ -203,7 +256,7 @@ def app_graph(app_id: str) -> dict:
 
 
 @app.get("/api/remediation")
-def remediation_queue(limit: int = 20) -> list[dict]:
+def remediation_queue(limit: int = Query(20, ge=1, le=200)) -> list[dict]:
     return [a.model_dump() for a in remediation.plan(current())[:limit]]
 
 
@@ -215,14 +268,14 @@ def contagion(target: str) -> dict:
     different vulnerable versions of the same library (each with its own CVE).
     """
     run = current()
-    key = target.strip()
+    key = _ident(target.strip(), "target")
     hits = [f for f in run.risky() if f.cve_id == key]
     scope = "cve"
     if not hits:
         hits = [f for f in run.risky() if f.library_name.lower() == key.lower()]
         scope = "library"
     if not hits:
-        raise HTTPException(404, f"no exposure to {target}")
+        raise HTTPException(404, f"no exposure to {key}")
     return {
         "target": key,
         "scope": scope,
@@ -235,7 +288,7 @@ def contagion(target: str) -> dict:
 
 
 @app.get("/api/contagion")
-def contagion_targets(limit: int = 10) -> list[dict]:
+def contagion_targets(limit: int = Query(10, ge=1, le=200)) -> list[dict]:
     """Ranked blast-radius candidates — what the Contagion view offers to detonate."""
     run = current()
     by_lib: dict[str, list] = {}
@@ -260,21 +313,28 @@ def contagion_targets(limit: int = 10) -> list[dict]:
 @app.post("/api/upload")
 async def upload_sbom(file: UploadFile = File(...)) -> dict:
     """Ingest a real CycloneDX/SPDX SBOM, fold it into the portfolio, and re-analyse.
-    Same graph, same matcher, same deterministic score — nothing here is fixture-specific."""
-    try:
-        doc = json.loads((await file.read()).decode("utf-8"))
-    except (UnicodeDecodeError, json.JSONDecodeError) as e:
-        raise HTTPException(400, f"not valid JSON: {e}") from e
 
-    name = FsPath(file.filename or "uploaded").stem
-    name = name.removesuffix(".bom").removesuffix(".cdx")  # juice-shop.bom.json → juice-shop
-    app_id = f"sbom-{name[:24]}".rstrip(".-")
+    The file is hostile data until proven otherwise: size, content type, archive magic bytes,
+    encoding, nesting depth, component count and every embedded file path are checked *before* the
+    parser runs. Same graph, same matcher, same deterministic score once it is through.
+    """
+    cfg = security.CONFIG
+    raw = await file.read(cfg.max_upload_bytes + 1)
+    try:
+        doc = security.validate_sbom_bytes(raw, filename=file.filename, content_type=file.content_type, config=cfg)
+    except security.UploadRejected as e:
+        raise HTTPException(e.status_code, e.detail) from e
+
+    app_id = security.safe_app_slug(file.filename)
+    name = app_id.removeprefix("sbom-") or "uploaded"
     try:
         application, deps = cyclonedx.parse(doc, app_id, name)
     except ValueError as e:
         raise HTTPException(400, str(e)) from e
     if not deps:
         raise HTTPException(400, "SBOM contained no components")
+    if len(deps) > cfg.max_components:
+        raise HTTPException(413, f"SBOM resolved {len(deps)} components: limit is {cfg.max_components}")
 
     run = current()
     run.ds.apps = [a for a in run.ds.apps if a.app_id != app_id] + [application]
@@ -292,6 +352,42 @@ async def upload_sbom(file: UploadFile = File(...)) -> dict:
         "max_depth": max((d.depth for d in deps), default=0),
         "findings": len(uploaded),
         "kev": sum(1 for f in uploaded if f.kev),
+    }
+
+
+@app.get("/api/vex/export")
+def vex_export() -> dict:
+    """This run's position in OpenVEX terms: `under_investigation` unless evidence says otherwise.
+
+    `not_affected` needs a trusted, in-date, version-matched statement *and* a recorded review;
+    `affected` needs a verified path plus an action. Automated absence alone exports as unknown.
+    """
+    run = current()
+    doc = policy.to_openvex(engine.vex_exports(run), run_id=run.run_id)
+    errors = policy.validate_openvex(doc)
+    if errors:  # never publish a document we would reject on the way in
+        raise HTTPException(500, f"refusing to emit a non-conformant OpenVEX document: {errors[0]}")
+    return doc
+
+
+@app.get("/api/vex/policy")
+def vex_policy() -> dict:
+    """The trust model in force, so a reviewer can see why a statement was or was not acted on."""
+    run = current()
+    return {
+        "run_id": run.run_id,
+        "policy": policy.load_policy().fingerprint(),
+        "reason_codes": sorted(v for k, v in vars(policy.R).items() if not k.startswith("_") and isinstance(v, str)),
+        "conflicts": [
+            {"dep_id": f.dep_id, "cve": f.cve_id, "purl": f.purl, "reasons": f.vex_reasons}
+            for f in run.findings
+            if f.vex_conflict
+        ],
+        "suppressed": [
+            {"dep_id": f.dep_id, "cve": f.cve_id, "purl": f.purl, "reasons": f.vex_reasons}
+            for f in run.findings
+            if f.vex_suppressed
+        ],
     }
 
 

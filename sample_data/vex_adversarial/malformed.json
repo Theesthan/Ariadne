@@ -1,0 +1,7 @@
+{
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://attacker.example/vex/malformed",
+  "author": "Ariadne Security Review Board",
+  "timestamp": "not-a-timestamp",
+  "statements": {"vulnerability": "CVE-2026-1002", "status": "not_affected"}
+}

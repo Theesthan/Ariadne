@@ -1,0 +1,28 @@
+{
+  "_comment": [
+    "Example of a VEX document that EARNS suppression: trusted issuer, in-date, product and",
+    "version both match, explicit OpenVEX justification, non-KEV vulnerability, and a recorded",
+    "human review. Not loaded by default (the engine reads data/vex.json, which ships empty) so",
+    "the shipped demo numbers are never quietly reduced by a document in the repository.",
+    "Copy it over data/vex.json to see conservative suppression live."
+  ],
+  "@context": "https://openvex.dev/ns/v0.2.0",
+  "@id": "https://review.ariadne.local/vex/example-trusted",
+  "author": "Ariadne Security Review Board",
+  "role": "document_creator",
+  "timestamp": "2026-07-01T00:00:00Z",
+  "version": 1,
+  "statements": [
+    {
+      "vulnerability": {"name": "CVE-2026-1002"},
+      "products": [{"@id": "pkg:maven/jackson-databind@1.13.10"}],
+      "status": "not_affected",
+      "justification": "vulnerable_code_not_in_execute_path",
+      "impact_statement": "The polymorphic deserialiser is never constructed: reviewed by hand against commit 9f2c1ab on 2026-07-01.",
+      "timestamp": "2026-07-01T00:00:00Z",
+      "ariadne:affected_versions": ["1.13.10"],
+      "ariadne:reviewed_evidence": true,
+      "ariadne:valid_until": "2027-07-01"
+    }
+  ]
+}
