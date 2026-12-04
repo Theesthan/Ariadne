@@ -18,8 +18,13 @@ export function RemediationBoard({ actions }: { actions: Action[] }) {
   const totalRef = useRef<HTMLSpanElement>(null);
   const total = useMemo(() => actions.reduce((s, a) => s + a.delta_risk, 0), [actions]);
   const cumulative = useMemo(() => {
+    const totals: number[] = [];
     let run = 0;
-    return actions.map((a) => (run += a.delta_risk));
+    for (const a of actions) {
+      run += a.delta_risk;
+      totals.push(run);
+    }
+    return totals;
   }, [actions]);
   const [first, ...rest] = actions;
   const firstShare = total ? (first?.delta_risk ?? 0) / total : 0;

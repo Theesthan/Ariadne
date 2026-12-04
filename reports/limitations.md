@@ -153,6 +153,21 @@ does.
 
 ---
 
+## 6a. Known debt, left visible
+
+- **`react-hooks/set-state-in-effect` is a warning, not an error**, for four pre-existing
+  components whose state is sequenced with a GSAP timeline: the boot overlay, the command palette
+  reset, the dock closing on navigation, and the Contagion counter. Each is a one-shot transition
+  rather than a render loop. The honest reason it is not fixed is that the fix is a real refactor
+  of animation-coupled state and there is no UI test suite to catch a regression in it. The
+  scoping is in `frontend/eslint.config.mjs` with the same explanation. Every other lint rule
+  still fails the build.
+- **`ast_reachability.py` (588 lines) and `languages/python.py` (543 lines)** exceed the project's
+  200 to 400 line guideline, though both are under the 800 hard limit.
+- **Reachability analysis runs at request time**, about 155 ms cold per bound application and 16 to
+  20 ms warm, cached per application. That is fine for nine bound snapshots. With many more it
+  belongs in the published snapshot rather than a request handler.
+
 ## 7. Not built
 
 - **B11 sandboxed upgrade verification.** Correct isolation could not be built and validated in the

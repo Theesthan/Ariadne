@@ -149,7 +149,7 @@ jobs:
       - name: Backend SBOM (CycloneDX)
         run: |
           mkdir -p sbom
-          cyclonedx-py environment --output-format JSON --outfile sbom/ariadne-backend.cdx.json
+          cyclonedx-py environment --output-format JSON --output-file sbom/ariadne-backend.cdx.json
       - name: Frontend SBOM (CycloneDX)
         run: |
           cd frontend && npm ci --no-audit --no-fund

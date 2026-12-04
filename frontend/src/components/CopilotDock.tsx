@@ -48,7 +48,7 @@ export function CopilotDock() {
   // navigating away (including our own action redirects) closes the sheet: it must never
   // sit open over the page it just took you to
   useEffect(() => {
-    setOpen(false);
+    setOpen((wasOpen) => (wasOpen ? false : wasOpen));
   }, [pathname]);
 
   // esc closes from anywhere in the sheet
