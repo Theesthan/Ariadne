@@ -22,6 +22,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
+from .routes_evidence import router as evidence_router  # noqa: E402  (after app construction)
+
+app.include_router(evidence_router)
+
 RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one dataset — SQLite buys nothing here.
 
 

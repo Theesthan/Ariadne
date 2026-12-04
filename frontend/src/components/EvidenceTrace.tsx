@@ -15,9 +15,11 @@ import {
   coverageLabel,
   formatLocation,
   stateOf,
+  type Certainty,
   type ReachabilityState,
   type ReachabilityTrace,
   type TraceNode,
+  type TracePath,
 } from "@/lib/reachability";
 
 export function ReachabilityChip({
@@ -42,20 +44,32 @@ export function ReachabilityChip({
   );
 }
 
-function Hop({ node, last }: { node: TraceNode; last: boolean }) {
+function Hop({
+  node,
+  incoming,
+  last,
+}: {
+  node: TraceNode;
+  incoming?: Certainty;
+  last: boolean;
+}) {
   const loc = formatLocation(node.location);
+  // A hop is only drawn solid when the edge that reached it was actually resolved. An ambiguous
+  // or unresolved edge keeps its hop visible and marks the gap, because a chain with a hole in it
+  // is exactly what a reviewer needs to see.
+  const resolved = incoming === undefined || incoming === "resolved";
   return (
     <li className="relative flex gap-3 pb-3 last:pb-0">
       <span className="relative flex w-3 shrink-0 justify-center" aria-hidden="true">
         <span
           className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full"
-          style={{ background: node.resolved ? "var(--text)" : "var(--muted)" }}
+          style={{ background: resolved ? "var(--text)" : "var(--muted)" }}
         />
         {!last && (
           <span
             className="absolute left-1/2 top-[14px] h-[calc(100%-8px)] w-px -translate-x-1/2"
             style={{
-              background: node.resolved
+              background: resolved
                 ? "var(--hairline)"
                 : "repeating-linear-gradient(to bottom, var(--hairline) 0 2px, transparent 2px 5px)",
             }}
@@ -64,16 +78,25 @@ function Hop({ node, last }: { node: TraceNode; last: boolean }) {
       </span>
       <span className="min-w-0 flex-1">
         <span className="num flex flex-wrap items-baseline gap-2 text-[12.5px]">
-          <span className="text-[10px] uppercase tracking-[0.14em] text-muted/70">{node.kind}</span>
-          <span className={node.resolved ? "text-text" : "text-muted"}>{node.label}</span>
-          {!node.resolved && (
-            <span className="text-[10px] uppercase tracking-[0.14em] text-muted/70">unresolved</span>
+          <span className="text-[10px] uppercase tracking-[0.14em] text-muted/70">
+            {node.node_type.replace("_", " ")}
+          </span>
+          <span className={resolved ? "text-text" : "text-muted"}>{node.label}</span>
+          {!resolved && (
+            <span className="text-[10px] uppercase tracking-[0.14em] text-muted/70">{incoming}</span>
           )}
         </span>
         {loc && <span className="num block text-[11.5px] text-muted/80">{loc}</span>}
       </span>
     </li>
   );
+}
+
+/** Certainty of the edge that arrives at each node, keyed by node id. */
+function incomingCertainty(path: TracePath): Record<string, Certainty> {
+  const byTarget: Record<string, Certainty> = {};
+  for (const edge of path.edges ?? []) byTarget[edge.to_node] = edge.certainty;
+  return byTarget;
 }
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -99,7 +122,8 @@ export function EvidenceTrace({
   const state = stateOf(trace);
   const style = REACHABILITY[state];
   const path = trace?.paths?.[0];
-  const mapping = trace?.mapping_evidence;
+  const evidence = trace?.mapping_evidence ?? [];
+  const mapping = evidence.find((m) => m.version_in_range) ?? evidence[0];
   const coverage = coverageLabel(trace?.coverage);
 
   if (loading) {
@@ -134,7 +158,12 @@ export function EvidenceTrace({
         {path && path.nodes.length > 0 ? (
           <ol className="flex list-none flex-col">
             {path.nodes.map((n, i) => (
-              <Hop key={`${n.id}-${i}`} node={n} last={i === path.nodes.length - 1} />
+              <Hop
+                key={`${n.node_id}-${i}`}
+                node={n}
+                incoming={i === 0 ? undefined : incomingCertainty(path)[n.node_id]}
+                last={i === path.nodes.length - 1}
+              />
             ))}
           </ol>
         ) : (
@@ -171,6 +200,16 @@ export function EvidenceTrace({
                 <dd className="text-muted">
                   {mapping.review_status}
                   {mapping.evidence_type ? ` · ${mapping.evidence_type}` : ""}
+                  {mapping.synthetic ? " · synthetic fixture mapping" : ""}
+                </dd>
+              </>
+            )}
+            {mapping.observed_version && (
+              <>
+                <dt className="text-muted/70">observed</dt>
+                <dd className="text-muted">
+                  {mapping.observed_version}
+                  {mapping.version_in_range === false ? " (outside affected range)" : ""}
                 </dd>
               </>
             )}

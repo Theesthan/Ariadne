@@ -11,6 +11,7 @@ import { gsap, reduced } from "@/lib/motion";
 const NAV = [
   { href: "/dashboard", label: "Dashboard" },
   { href: "/contagion", label: "Contagion" },
+  { href: "/reachability", label: "Reachability" },
   { href: "/remediation", label: "Remediation" },
   { href: "/report", label: "Report" },
 ];

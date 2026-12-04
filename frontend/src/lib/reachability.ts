@@ -14,35 +14,55 @@ export type ReachabilityState = "REACHABLE" | "POTENTIALLY_REACHABLE" | "NOT_OBS
 
 export type SourceLocation = {
   path: string;
-  line: number;
-  column?: number;
+  start_line: number;
+  start_col?: number;
   end_line?: number;
+  end_col?: number;
 };
 
 export type TraceNode = {
-  id: string;
-  kind: "entrypoint" | "function" | "import" | "package" | "external_symbol" | "advisory";
+  node_id: string;
+  node_type: "entrypoint" | "function" | "import" | "package" | "external_symbol" | "advisory";
   label: string;
   location?: SourceLocation | null;
-  /** false when the resolver could not prove this hop: rendered as a dashed segment. */
-  resolved: boolean;
-  resolver?: string;
+};
+
+export type Certainty = "resolved" | "ambiguous" | "unresolved";
+
+export type TraceEdge = {
+  from_node: string;
+  to_node: string;
+  edge_type: string;
+  certainty: Certainty;
+  resolver_rule?: string;
+  location?: SourceLocation | null;
 };
 
 export type TracePath = {
+  path_id: string;
+  entrypoint?: string;
+  sink_symbol?: string;
+  certainty?: Certainty;
   nodes: TraceNode[];
+  edges?: TraceEdge[];
+  digest?: string;
   truncated?: boolean;
 };
 
 export type MappingEvidence = {
-  symbol_fqn?: string;
   advisory_id?: string;
+  symbol_fqn?: string;
+  package_purl_base?: string;
   affected_version_range?: string;
+  observed_version?: string;
+  version_in_range?: boolean;
   evidence_type?: string;
   review_status?: string;
   source_url?: string;
   source_revision?: string;
   catalog_version?: string;
+  /** True for a test-only mapping. Shown in the UI, never quietly mixed with reviewed data. */
+  synthetic?: boolean;
 };
 
 export type Coverage = {
@@ -50,20 +70,25 @@ export type Coverage = {
   files_total?: number;
   edges_resolved?: number;
   edges_total?: number;
+  modules_resolved?: number;
+  modules_total?: number;
 };
 
 export type ReachabilityTrace = {
   run_id: string;
   app_id: string;
   cve_id: string | null;
-  package_occurrence_id?: string;
+  package_occurrence_id?: string | null;
   status: ReachabilityState;
   paths: TracePath[];
-  mapping_evidence?: MappingEvidence | null;
+  mapping_evidence?: MappingEvidence[] | null;
   coverage?: Coverage | null;
   unresolved_reasons?: string[];
   vex_conflict?: string | null;
   truncated?: boolean;
+  /** "not_run" when no source snapshot is bound to this application. */
+  analysis?: "not_run" | "incomplete";
+  analyzer_version?: string | null;
 };
 
 type StateStyle = {
@@ -122,7 +147,7 @@ export function stateOf(trace: ReachabilityTrace | null | undefined): Reachabili
 
 export function formatLocation(loc: SourceLocation | null | undefined): string | null {
   if (!loc?.path) return null;
-  return `${loc.path}:${loc.line}${loc.column != null ? `:${loc.column}` : ""}`;
+  return `${loc.path}:${loc.start_line}${loc.start_col != null ? `:${loc.start_col}` : ""}`;
 }
 
 export function coverageLabel(coverage: Coverage | null | undefined): string | null {
@@ -133,6 +158,9 @@ export function coverageLabel(coverage: Coverage | null | undefined): string | n
   }
   if (coverage.edges_resolved != null && coverage.edges_total) {
     parts.push(`${coverage.edges_resolved}/${coverage.edges_total} call edges resolved`);
+  }
+  if (coverage.modules_resolved != null && coverage.modules_total) {
+    parts.push(`${coverage.modules_resolved}/${coverage.modules_total} modules resolved`);
   }
   return parts.length > 0 ? parts.join(" · ") : null;
 }
