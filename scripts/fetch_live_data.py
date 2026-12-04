@@ -27,6 +27,9 @@ EPSS_URL = "https://epss.cyentia.com/epss_scores-current.csv.gz"
 
 def fetch(url: str) -> bytes:
     req = urllib.request.Request(url, headers={"User-Agent": "ariadne-hackathon/0.1"})
+    # Two allowlisted public feeds defined above as constants (CISA KEV and FIRST EPSS). The URL
+    # is never caller-supplied, and this script is a developer tool, not part of the served API.
+    # nosemgrep: python.lang.security.audit.dynamic-urllib-use-detected.dynamic-urllib-use-detected
     with urllib.request.urlopen(req, timeout=60) as r:
         return r.read()
 

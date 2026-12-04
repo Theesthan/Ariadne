@@ -35,11 +35,11 @@ TARGET_RECALL, TARGET_CITATION = 0.85, 1.0
 
 def is_dev(qid: str) -> bool:
     """Deterministic split by question id (about 40% dev). Dev tunes k and the abstain threshold; test is untouched."""
-    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
     # A bucketing function, not a signature. It deliberately stays sha1: k and the abstain
     # threshold were tuned on the dev half this produces, so changing the hash would reshuffle
     # the split and leak tuning data into the held-out half. The frozen split outranks the
     # cosmetic upgrade.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
     digest = hashlib.sha1(qid.encode(), usedforsecurity=False).hexdigest()
     return int(digest[:4], 16) % 5 < 2
 
