@@ -216,10 +216,18 @@ def evidence_excerpt(
     if candidate.is_absolute() or ".." in candidate.parts or candidate.drive:
         raise HTTPException(400, "path must be relative to the bound snapshot")
 
-    resolved = (root / candidate).resolve()
+    # Reject a symlink before resolving. Path.resolve() follows links, so a check on the resolved
+    # path would always be False and would read as a control while doing nothing.
+    target = root / candidate
+    if target.is_symlink():
+        raise HTTPException(400, "symlinks are not served from the bound snapshot")
+
+    # This is the control that actually holds: a link or a component that points outside the
+    # snapshot resolves outside it, and is rejected here.
+    resolved = target.resolve()
     if not resolved.is_relative_to(root):
         raise HTTPException(400, "path escapes the bound snapshot")
-    if resolved.is_symlink() or not resolved.is_file():
+    if not resolved.is_file():
         raise HTTPException(404, "no such file in the bound snapshot")
     if resolved.suffix not in ALLOWED_SUFFIXES:
         raise HTTPException(400, f"unsupported file type {resolved.suffix}")
