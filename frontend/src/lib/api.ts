@@ -123,7 +123,25 @@ export type AiStatus = {
   posture?: Posture;
 };
 
-export type Health = { status: string; model: string; data: string; posture?: Posture };
+/** `state` is the engine's own answer to "can what I serve be traced to published bytes?". */
+export type Provenance = {
+  state: "verified" | "divergent" | "unpublished" | "unreadable" | "engine_unavailable";
+  detail: string;
+  published_run: string | null;
+  engine_content_hash: string | null;
+  serving?: string;
+};
+
+export type Health = {
+  status: string;
+  /** False when the deterministic engine is not serving a run. `/api/health` still answers 200. */
+  engine?: boolean;
+  model: string;
+  data: string;
+  posture?: Posture;
+  provenance?: Provenance;
+  checks?: { archive?: boolean };
+};
 
 async function get<T>(path: string): Promise<T> {
   const res = await fetch(`${BASE}${path}`, { cache: "no-store" });

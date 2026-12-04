@@ -99,6 +99,19 @@ def _current_run_id() -> str:
     return current().run_id
 
 
+def _resolve_run(run_id: str) -> str:
+    """A run-scoped trace answers for that run or 404s. It never substitutes the current one.
+
+    Reachability is deterministic over a fixed source tree, so a held run's trace is the same
+    trace. What must not happen is a citation to a run this instance does not hold quietly
+    resolving to today's evidence under today's ID.
+    """
+    from .main import _run_or_404, current
+
+    current()  # ensure the first run exists before deciding this one is unknown
+    return _run_or_404(run_id).run_id
+
+
 def _unknown_trace(app_id: str, cve_id: str | None, reason: str) -> dict[str, Any]:
     """The shape a caller gets when there is nothing to show, with the reason why."""
     return {
@@ -192,7 +205,8 @@ def reachability_for_run(
     occurrence_id: str | None = Query(None, max_length=128),
 ) -> dict[str, Any]:
     """The run-scoped form from the PRD. Published runs are immutable, so this is a pure read."""
-    return _trace(app_id, cve_id, occurrence_id)
+    held = _resolve_run(run_id)
+    return {**_trace(app_id, cve_id, occurrence_id), "run_id": held}
 
 
 @router.get("/api/evidence/{app_id}")

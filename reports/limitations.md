@@ -150,6 +150,27 @@ does.
 - The optional EPSS and KEV snapshots are excluded from the deployed bundle. Safe only because the
   fixture dataset carries both signals, which is asserted by `test_deployment_parity.py`, and would
   not be safe for a real feed-driven dataset.
+- Cold start is **2.6 s of import plus 1.1 s of analysis**, measured on the reference machine with
+  the deployment's own environment variables. An earlier figure of 0.6 s in this document's history
+  counted the analysis alone and understated it; the import of FastAPI, pydantic and NetworkX is
+  the larger half. Still inside the 30 s target, and warm requests answer in 16 ms.
+- The deployed instance **re-derives its numbers at cold start rather than reading them from the
+  published snapshot**, and then checks that what it derived matches the published manifest's
+  engine content hash (`/api/health` → `provenance`). So the provenance claim is verified rather
+  than assumed, but it is verified by reproduction, not by serving the published bytes directly.
+  Reading the snapshot as the serving path would be stronger; it needs a rehydration path for
+  `engine.Run` that does not exist yet.
+- The provenance check **caches the published pointer on the index file's mtime and size**. That is
+  correct for a published run, which is immutable, and for a republish, which rewrites the index.
+  It would miss a snapshot swapped in within the same mtime tick without a size change. The honest
+  reason it is good enough: the deployed mount is read only, and locally the cache is dropped by
+  `reset_provenance_cache()`. A content digest of the index would close it for the price of reading
+  the file every time, which is the cost the cache exists to avoid.
+- **`scikit-learn`, `numpy`, `scipy` and `pandas` are not installed in the deployed bundle.** The
+  serving path only reaches them lazily, which is now asserted in a subprocess by
+  `test_serving_path_does_not_import_libraries_the_bundle_omits`, because a module-scope import
+  would make every deployed request fail with `ModuleNotFoundError` while the local suite stayed
+  green.
 
 ---
 
@@ -166,7 +187,9 @@ does.
   200 to 400 line guideline, though both are under the 800 hard limit.
 - **Reachability analysis runs at request time**, about 155 ms cold per bound application and 16 to
   20 ms warm, cached per application. That is fine for nine bound snapshots. With many more it
-  belongs in the published snapshot rather than a request handler.
+  belongs in the published snapshot rather than a request handler. Deliberately not moved: at this
+  size precomputing it would add a second serving path and a second thing that can disagree with
+  the analyzer, to buy latency nobody is short of.
 
 ## 7. Not built
 

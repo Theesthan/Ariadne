@@ -228,6 +228,32 @@ The seven existing read-only MCP tools and their schemas are preserved. One new 
 | `GET /api/runs/{run_id}/reachability?app_id=&cve_id=` | Deterministic evidence, paths, status, coverage |
 | `GET /api/runs/{run_id}/evidence/{evidence_id}` | Scoped file and line evidence, bounded excerpt |
 | `GET /api/health/live`, `GET /api/health/ready` | Process and dependency health; readiness never requires a model |
+| `GET /api/health` | Posture, AI mode, archive availability, and the provenance state below |
+
+**Run-scoped reads answer for that run or 404.** Any `/api/runs/{run_id}/...` route refuses a run
+this instance does not hold rather than falling back to the current one. A citation that silently
+resolves to different evidence is worse than a citation that fails, because nothing downstream can
+tell it happened. Asserted by `test_provenance_serving.py`.
+
+**The provenance claim is checked, not asserted.** `GET /api/health` reports `provenance.state`:
+
+| State | Meaning |
+|---|---|
+| `verified` | The engine, run over the bundled inputs, reproduces the `engine_content_hash` in the published manifest |
+| `divergent` | The inputs moved on and nothing republished: numbers are real but not attributable to published bytes, and `status` becomes `degraded` |
+| `unpublished` | No published snapshot to check against |
+| `unreadable` | The snapshot store exists but could not be read. The reason goes to the server log, not the response body, because the exception text names a filesystem path |
+| `engine_unavailable` | The engine is not serving a run, so there is nothing to attribute |
+
+The comparison uses the manifest's `engine_content_hash`, never the published `run_id`, because the
+run ID digests the runtime version too and so legitimately differs between the machine that
+published and the machine that serves. The check re-runs nothing, and the pinned identity is cached
+on the index file's mtime and size: reading the ~400 KB payload per request cost 11.8 ms on the
+cheapest endpoint in the product, and now costs 0.14 ms.
+
+`GET /api/health` always answers 200 and carries an explicit `engine` boolean. A reporting endpoint
+that fails when there is something to report is worse than no endpoint, so `/api/health/ready` is
+the gate that returns 503 and `/api/health` is the report that does not.
 
 The trace response carries `run_id`, `app_id`, `cve_id`, `package_occurrence_id`, `status`, `paths[]` with nodes, edges and source locations, `mapping_evidence`, `coverage`, `unresolved_reasons[]`, `vex_conflict`, `truncated`.
 
@@ -258,7 +284,9 @@ The label file is offline training and evaluation data only and is never read on
 The engine is an analyzer, not a request-time service. A serverless function has no business recomputing a dependency graph per request, and a public demo has no business accepting arbitrary source for analysis. So the split is:
 
 - **Analysis happens offline**, locally or in CI. `scripts/publish_snapshot.py` runs the engine and writes a content-addressed snapshot plus pruned signal slices under `backend/data/published/`, with the full SHA-256 manifest.
-- **The deployed API is read-only over that snapshot.** `api/index.py` exposes the existing FastAPI ASGI app as a Vercel Python function, so the contract and the frontend code path are identical to local. Heavy optional dependencies (scikit-learn, numpy) are lazy-imported and never touched at request time; retrieval and model outputs are read from precomputed JSON artifacts using the standard library alone.
+- **The deployed API is read-only, and reproduces that snapshot rather than serving its bytes.** `api/index.py` exposes the existing FastAPI ASGI app as a Vercel Python function, so the contract and the frontend code path are identical to local. The function re-derives the run at cold start from the bundled inputs and then verifies that it reproduces the published manifest's `engine_content_hash`, reporting `verified`, `divergent`, `unpublished` or `unreadable` at `GET /api/health`. Stated precisely because the distinction matters: the claim is checked reproduction, not direct service of published bytes. Serving the snapshot itself would be stronger and needs a rehydration path for `engine.Run` that does not exist; this is recorded in `reports/limitations.md`.
+- **The run archive is durability, not correctness.** A serverless mount is read-only, so the archive write fails there by design. That failure is caught, reported as `checks.archive` at `GET /api/health`, and never costs a caller the answer the engine already computed. Asserted by `test_provenance_serving.py`.
+- **Heavy optional dependencies are absent from the bundle, not merely unused.** `requirements.txt` installs eight pinned packages; scikit-learn, numpy, scipy and pandas are not among them. The serving path reaches them lazily or not at all, which `test_serving_path_does_not_import_libraries_the_bundle_omits` checks in an isolated subprocess, because a module-scope import would fail every deployed request while the local suite stayed green. Retrieval and model outputs are read from precomputed JSON artifacts using the standard library alone.
 - **Upload and re-analysis are disabled in the deployed environment** and return an explicit, documented 503 rather than failing obscurely. This is an attack-surface decision, not a limitation: accepting arbitrary archives into a public serverless function is the exact A08 risk this document catalogues.
 
 **AI degradation is a designed state, not an error path.** The local copilot runs on the Claude Code CLI through the read-only MCP surface. That cannot run on Vercel. `ARIADNE_AI_MODE` selects behaviour explicitly:

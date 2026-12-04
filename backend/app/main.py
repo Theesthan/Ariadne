@@ -8,6 +8,7 @@ size cap, security headers and a structured access log. See docs/THREAT_MODEL.md
 from __future__ import annotations
 
 import json
+import logging
 import os
 from pathlib import Path as FsPath
 
@@ -23,6 +24,7 @@ from . import (
     ml,
     narrative,
     policy,
+    published,
     remediation,
     reporting,
     security,
@@ -31,6 +33,8 @@ from . import (
 from .models import AppRisk, Finding
 
 DATA_DIR = os.environ.get("ARIADNE_DATA", str(FsPath(__file__).resolve().parents[2] / "sample_data"))
+
+log = logging.getLogger("ariadne.api")
 
 app = FastAPI(title="Ariadne", version="0.2.0")
 security.install(app)
@@ -41,6 +45,11 @@ app.include_router(evidence_router)
 
 RUNS: dict[str, engine.Run] = {}  # ponytail: in-memory. One demo user, one dataset: SQLite buys nothing here.
 STALE = False  # true when we are serving the previous successful run because a re-analysis failed
+ARCHIVE_OK = True  # false once a run archive write has failed, e.g. a read-only serverless mount
+
+#: Where `scripts/publish_snapshot.py` leaves the hash-pinned run. Where the published evidence
+#: lives is a deployment decision, same as `ARIADNE_DATA`, so it is configurable.
+PUBLISHED_DIR = FsPath(os.environ.get("ARIADNE_PUBLISHED") or published.DEFAULT_DIR)
 
 security.set_run_id_provider(lambda: RUNS["latest"].run_id if "latest" in RUNS else None)
 
@@ -73,11 +82,138 @@ def current() -> engine.Run:
 
 
 def _publish(run: engine.Run) -> engine.Run:
-    """One place where a run becomes 'current': and where the agent's snapshot is refreshed."""
-    snapshot.publish(run)  # archive first: the pointer only moves once the evidence is on disk
+    """One place where a run becomes 'current': and where the agent's snapshot is refreshed.
+
+    The archive is durability, not correctness. A serverless deployment runs from a read-only
+    mount, so the write fails there by design, and a failed write must not cost the caller the
+    answer the engine already computed. The degradation is recorded and reported by `/api/health`
+    instead of being swallowed: an unwritable archive means the agent's MCP snapshot is stale and
+    past runs are not citable from this process.
+    """
+    global ARCHIVE_OK  # noqa: PLW0603 - one process-wide service state flag
+    try:
+        snapshot.publish(run)  # archive first: the pointer only moves once the evidence is on disk
+        ARCHIVE_OK = True
+    except OSError as e:
+        ARCHIVE_OK = False
+        log.warning("run archive unavailable, serving from memory only: %s", e)
     RUNS[run.run_id] = run
     RUNS["latest"] = run
     return run
+
+
+def _run_or_404(run_id: str) -> engine.Run:
+    """A run-scoped read answers for that run or not at all.
+
+    Falling back to the current run would make every citation resolve to something, including
+    citations to runs this process has never held. A dead citation is recoverable; one that
+    silently resolves to different evidence is not.
+    """
+    ident = _ident(run_id, "run_id")
+    run = RUNS.get(ident)
+    if run is None:
+        raise HTTPException(404, f"run {ident} is not held by this instance")
+    return run
+
+
+#: The published run's identity, cached. Two fields out of a ~400 KB payload, so parsing it per
+#: request put 12 ms on the cheapest endpoint in the product. The run itself is immutable, but the
+#: *pointer* to it is not, so the cache key is the index file's identity, not merely its presence.
+_PINNED: tuple[tuple[float, int], str | None, str | None] | None = None
+
+
+def reset_provenance_cache() -> None:
+    """Drop the cached pointer. For tests and for a process that republished in place."""
+    global _PINNED  # noqa: PLW0603 - one process-wide cache slot
+    _PINNED = None
+
+
+def _pinned_run() -> tuple[str | None, str | None]:
+    """`(published_run_id, engine_content_hash)` from the snapshot index, cached on its mtime.
+
+    Raises `OSError` or `ValueError` when the store cannot be read, which the caller turns into an
+    explicit state rather than a crash.
+    """
+    global _PINNED  # noqa: PLW0603 - one process-wide cache slot
+    stat = (PUBLISHED_DIR / published.INDEX_NAME).stat()
+    key = (stat.st_mtime, stat.st_size)
+    if _PINNED is not None and _PINNED[0] == key:
+        return _PINNED[1], _PINNED[2]
+    record = published.load_latest(directory=PUBLISHED_DIR)
+    value = (None, None) if record is None else (record.run_id, record.manifest.get("engine_content_hash"))
+    _PINNED = (key, value[0], value[1])
+    return value
+
+
+def provenance() -> dict:
+    """Does what we are serving match the published, hash-pinned run?
+
+    The published manifest carries the engine's own content hash for the run it was built from
+    (`scripts/publish_snapshot.py`), so this is a string comparison against a value the current run
+    already computed. It re-runs nothing. The published `run_id` is not used for the comparison on
+    purpose: it digests the runtime version too, so it legitimately differs between the machine
+    that published and the machine that serves, while the evidence hash does not.
+
+    States: `verified` (serving the published evidence), `divergent` (the inputs moved on and
+    nothing republished, so the numbers are real but not attributable to published bytes),
+    `unpublished` (no snapshot to check against), `unreadable` (the store is there but corrupt),
+    `engine_unavailable` (there is nothing being served to compare against).
+
+    Never raises. This feeds `/api/health`, and a reporting endpoint that fails when there is
+    something to report is worse than no endpoint at all.
+    """
+    try:
+        pinned_run, pinned_hash = _pinned_run()
+    except FileNotFoundError:
+        return {
+            "state": "unpublished",
+            "detail": "no published run snapshot: run scripts/publish_snapshot.py",
+            "published_run": None,
+            "engine_content_hash": None,
+        }
+    except Exception as e:
+        # The exception text names a path. That belongs in the operator's log, not in the body of
+        # an endpoint anyone can reach, so the response carries the state and the log carries why.
+        log.warning("published snapshot store is unreadable at %s: %s", PUBLISHED_DIR, e)
+        return {
+            "state": "unreadable",
+            "detail": "the published snapshot store could not be read: see the server log",
+            "published_run": None,
+            "engine_content_hash": None,
+        }
+
+    if pinned_run is None:
+        return {
+            "state": "unpublished",
+            "detail": "no published run snapshot: run scripts/publish_snapshot.py",
+            "published_run": None,
+            "engine_content_hash": None,
+        }
+
+    try:
+        serving: str | None = current().run_id
+    except Exception:
+        # Not our failure to diagnose here: `/api/health` reports it and `/api/health/ready` gates
+        # on it. What matters is that this function still answers.
+        return {
+            "state": "engine_unavailable",
+            "detail": "the engine is not serving a run, so there is nothing to attribute",
+            "published_run": pinned_run,
+            "engine_content_hash": pinned_hash,
+            "serving": None,
+        }
+
+    return {
+        "state": "verified" if pinned_hash == serving else "divergent",
+        "detail": (
+            "serving the published run"
+            if pinned_hash == serving
+            else "the dataset has changed since publication: re-run scripts/publish_snapshot.py"
+        ),
+        "published_run": pinned_run,
+        "engine_content_hash": pinned_hash,
+        "serving": serving,
+    }
 
 
 @app.get("/api/health")
@@ -90,11 +226,18 @@ def health() -> dict:
         model = f"ollama:{narrative.MODEL}"
     else:
         model = "grounded"
+    prov = provenance()
     return {
-        "status": "ok",
+        # Serving numbers that cannot be traced to published bytes is not a healthy state for a
+        # tool whose claim is auditability, so it is reported as degraded rather than ok. This
+        # route always answers 200: `/api/health/ready` is the gate, this is the report.
+        "status": "ok" if prov["state"] in ("verified", "unpublished") else "degraded",
+        "engine": prov["state"] != "engine_unavailable",
         "model": model,
         "data": FsPath(DATA_DIR).name,
         "posture": deployment.posture(),
+        "provenance": prov,
+        "checks": {"archive": ARCHIVE_OK},
     }
 
 
@@ -155,8 +298,8 @@ def analyze() -> dict:
 
 @app.get("/api/runs/{run_id}/apps", response_model=list[AppRisk])
 def run_apps(run_id: str) -> list[AppRisk]:
-    run = RUNS.get(_ident(run_id, "run_id")) or current()
-    return run.apps
+    current()  # ensure the first run exists before deciding this one is unknown
+    return _run_or_404(run_id).apps
 
 
 @app.get("/api/apps", response_model=list[AppRisk])
