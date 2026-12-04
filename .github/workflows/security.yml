@@ -125,14 +125,11 @@ jobs:
           npm audit --omit=dev --audit-level=high
 
       - name: trivy filesystem scan
-        uses: aquasecurity/trivy-action@v0.33.1
-        with:
-          scan-type: fs
-          scan-ref: .
-          severity: HIGH,CRITICAL
-          ignore-unfixed: true
-          exit-code: "1"
-          format: table
+        # Run from the official pinned image rather than the action. The action's installer
+        # downloads the binary from GitHub at job time and failed on exactly that step, which is
+        # infrastructure flakiness showing up as a red security gate. The image is deterministic.
+        run: |
+          docker run --rm -v "$PWD:/repo:ro" -w /repo aquasec/trivy:0.65.0 fs             --severity HIGH,CRITICAL             --ignore-unfixed             --exit-code 1             --no-progress             --format table             .
 
       - uses: actions/upload-artifact@v4
         if: always()
