@@ -20,3 +20,11 @@ backend/data/narrative_cache.json
 backend/data/latest_run.json
 backend/data/epss_snapshot.csv
 backend/data/kev_snapshot.json
+
+# Large local artifacts — never committed
+deliverables.zip
+deliverables/*.mp4
+*.tsbuildinfo
+
+# Published, hash-pinned run snapshots ARE committed (serverless reads them)
+!backend/data/published/
