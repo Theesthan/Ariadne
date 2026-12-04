@@ -112,7 +112,9 @@ jobs:
         # pins the deployment installs, and the backend project resolved into a clean venv.
         run: |
           pip-audit --strict --progress-spinner off -r requirements.txt
-          python -m venv .audit-venv
+          # --upgrade-deps so the venv's own bundled pip is current: pip's advisories belong to
+          # the toolchain, not to Ariadne, and this gate only means something if it stays about us.
+          python -m venv --upgrade-deps .audit-venv
           .audit-venv/bin/python -m pip install --disable-pip-version-check -q -e "backend[ml]"
           pip-audit --strict --progress-spinner off --path .audit-venv/lib/python3.12/site-packages
 
