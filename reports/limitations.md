@@ -16,7 +16,7 @@ It is never retuned on the held-out set and never quietly dropped.
 | G1 regression | All pre-existing tests pass, 6 official gates exit 0 | PASS |
 | G2 safety invariant | Zero unsafe automatic suppressions, zero fabricated paths | PASS |
 | G3 resolver | 100% expected status on hand-checked fixtures | PASS, 10/10 |
-| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | PASS on a 10-case sample, see section 2 |
+| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | **SPLIT.** Fixtures: PASS 10/10. 45 real cases: precision 100% PASS, **recall 23.8% FAIL**. See section 2a |
 | G5 provenance | Positive traces resolve to file and line, deterministic reruns | PASS |
 | G6 security | Scope, traversal, hostile VEX, injection, resource limits | See the security workstream report |
 | G7 retrieval | Recall@5 at or above 85%, citation validity 100% | **FAIL on Recall@5: 82.1%.** Citation validity 100% |
@@ -36,7 +36,91 @@ n=6. A ten-case sample cannot support a real-world accuracy claim and none is ma
 affected version ranges and symbol mappings are real and were verified against `api.osv.dev`, but
 the source trees are authored fixtures written to exercise one resolver behaviour each. This
 measures resolver correctness on controlled inputs. The PRD target of at least 30 independent real
-cases is **not met**.
+cases is now met separately, in section 2a, and the fixture result did not survive contact with it.
+
+---
+
+## 2a. Reachability on real repositories (B02, B03, gate G4)
+
+**45 cases, 21 third-party repositories, 5 OSV-verified advisories.** Protocol frozen before any
+case was selected (`eval/real_corpus/PROTOCOL.md`), labels frozen in a commit preceding the first
+run, full report in `reports/reachability_real.md`.
+
+| Metric | Fixtures (10 cases) | Real repositories (45 cases) | Target |
+|---|---|---|---|
+| Precision | 100% | **100%**, CI [0.57, 1.00] | 90% PASS |
+| Recall | 100% | **23.8%**, CI [0.11, 0.45] | 85% **FAIL** |
+| Coverage | 100% | 47.5% | |
+| Exact agreement | 100% | 40% | |
+
+Confusion matrix on the 40 scored cases: TP 5 / FP 0 / FN 16 / TN 11, with 21 abstentions. Five
+further cases abstain by label, because the catalogued symbol is a module-level function and the
+repositories call a method of the same name in the same module.
+
+**The honest reading. The engine never invents a path, and it finds few of the real ones.** Zero
+false positives is real: nothing was claimed reachable that was not. But the 100% precision is a
+weak 100%. It rests on 11 true negatives, 8 of them trivial, where the package is declared
+transitively and the module is never imported, and all 3 hard ones are the same pattern:
+`yaml.full_load` absent in a repository that calls `yaml.load`. The remaining 8 negatives abstained,
+including the corpus's strongest case, where every textual hit for lxml's `Cleaner` is really
+bleach's own class of that name. The engine declined that one rather than getting it right, so it is
+not evidence of precision. Recall is 5 of 21 real call paths, against 100% on fixtures authored
+around the entrypoint kinds the detector recognises. The dashboard's reachability column should be
+read as "found a path" and never as "no path exists".
+
+**Diagnosed causes, measured per case rather than assumed:**
+
+- **13 misses: the entry surface is not recognised.** Detection handles framework route decorators
+  and `__main__` guards. A Django URLconf, a Celery task, a console script, a multiprocessing
+  worker and a library's public API are invisible, so there is no root to search from.
+- **3 misses are silent negatives with ample entrypoints**, and these are the serious ones. The
+  calls sit inside a model method reached through `self`, inside a class `__init__` reached by
+  instantiation, and inside a function a worker pool invokes. This is the receiver-type limitation
+  below, and its consequence is worse than lost recall: an unresolved receiver that prevents a path
+  from being found produced `NOT_OBSERVED`, which reads to a human as "we looked and found
+  nothing" when nothing of the kind happened. These three are left unfixed on purpose: abstaining
+  on every unresolved receiver would make an object-oriented codebase answer `UNKNOWN` for
+  everything, and tuning against this corpus after measuring it is the error this document refuses
+  elsewhere.
+
+**One integrity bug was found by this corpus and fixed.** On `django/djangosnippets.org` the engine
+reported `NOT_OBSERVED` for `bleach.clean` from a single `__main__` guard across 92 files, with the
+call at `cab/utils.py:164`. The first draft of this entry called that an unsafe suppression, which
+was an overstatement and is corrected here: `NOT_OBSERVED` suppresses nothing in this codebase.
+`policy.py` only appends the reason `vex_not_observed_is_not_not_affected` and leaves the finding
+`affected`. The bug was the claim itself. The verdict tells a reader that no path was found inside
+the declared analysis scope, and the scope actually searched was one function out of 92 files.
+People de-prioritise on that sentence even where the code does not. The engine now abstains below
+`MIN_ENTRYPOINT_COVERAGE` (0.20 of the application's own callable symbols). The fix can only turn
+`NOT_OBSERVED` into `UNKNOWN`, so it could not raise precision or recall, and in fact moved 5 true
+negatives to abstentions: coverage fell from 80% to 47.5% and exact agreement from 52.5% to 40%.
+A fix that can only make the published numbers worse is the shape a correctness fix has.
+
+**One harness bug was found and fixed, and it was mine, not the engine's.** The first run scored
+62.5% precision on three false positives for `yaml.full_load`. CVE-2020-14343 catalogues both
+`yaml.load` and `yaml.full_load`, the engine answers per advisory, and the harness read an
+advisory-level verdict as a claim about one symbol. The engine's trace names `yaml.load` as the
+sink; it never made the claim. Corrected by `status_for_symbol`, and published as a correction in
+the report rather than quietly absorbed.
+
+**What this evaluation does not establish:**
+
+- **The labeller wrote the analyser.** No protocol removes that. Labels were frozen before running,
+  every one carries `path:line` evidence a reviewer can check in minutes, and every disagreement is
+  published. An independent labeller would be stronger and does not exist here.
+- 21 repositories is a sample and the intervals are wide: precision's lower bound is 0.57 on 5
+  true positives.
+- Cases are correlated. 13 of 45 come from one advisory and several repositories contribute three
+  or four cases each, so the case count overstates the independent evidence. Per-advisory and
+  per-repository breakdowns are in the report.
+- Negatives are split between hard ones, where the module is imported and used but the symbol is
+  not called, and trivial ones, where the package is declared transitively and never imported.
+  Trivial negatives are easy and inflate precision. The split is published.
+- The corpus is Python and five advisories. It says nothing about other ecosystems.
+- The evaluation is **not a CI gate**: it needs network and clones 21 repositories. CI keeps the
+  offline fixture gate, and claiming this ran on every push would be false.
+- No recall fix was attempted against this corpus. Tuning on the set you just measured is the error
+  this document refuses elsewhere, so a second corpus is a precondition for that work.
 
 **Specific gaps:**
 
@@ -44,9 +128,15 @@ cases is **not met**.
   scope, never evidence of absence, and it never suppresses anything.
 - Python only. The `LanguageAdapter` protocol ships; no second adapter does, and a published
   coverage matrix is a precondition for adding one.
-- The affected-symbol catalog is small, and one entry is explicitly synthetic. Symbol-level
-  advisory data is sparse across the ecosystem, which bounds recall for reasons outside this
-  codebase.
+- The affected-symbol catalog holds 9 real entries across 5 packages plus one explicitly synthetic
+  entry. Symbol-level advisory data is sparse across the ecosystem, which bounds recall for reasons
+  outside this codebase. PyJWT CVE-2022-29217 was considered and rejected while building the real
+  corpus: `jwt.decode` is what applications call, but the maintainer fix touches `jwt/algorithms.py`
+  and `jwt/utils.py`, so no symbol claim was defensible. The rejection is recorded in the catalog
+  file itself.
+- **Symbol granularity cannot separate a method from a same-named module function.** Five real
+  cases abstain for this reason: the catalogued symbol is `lxml.html.clean.clean_html` and the
+  repositories call `Cleaner.clean_html`, a method of the same name in the same module.
 - A transitive library-to-library call needs parsed dependency source. Without it the chain ends
   at the library boundary and the verdict degrades to `POTENTIALLY_REACHABLE` or `UNKNOWN`.
 - A class method with an unresolved receiver type stays ambiguous. It is never promoted to a

@@ -46,6 +46,18 @@ from .symbol_resolution import (
     purl_version,
 )
 
+#: The share of an application's own callable symbols that must be reachable from the detected
+#: entrypoints before a NOT_OBSERVED verdict is allowed. Below it the analysis did not look widely
+#: enough for "not observed" to mean anything, and it abstains instead.
+#:
+#: The value is a judgement, and it is declared rather than tuned: it was set once, before being
+#: measured against the real corpus, and it is deliberately conservative. Raising it makes the
+#: engine abstain more and claim fewer negatives; lowering it lets thinner evidence support a
+#: suppression. Entrypoint detection currently recognises framework route decorators and `__main__`
+#: guards, so a project whose real entry surface is a Django URLconf, a Celery task, a console
+#: script or a library's public API lands below this line and is told so.
+MIN_ENTRYPOINT_COVERAGE = 0.20
+
 #: The complete status vocabulary. Nothing outside this tuple is ever reported.
 REACHABILITY_STATES: tuple[str, ...] = (
     "REACHABLE",
@@ -108,6 +120,9 @@ class _Traversal:
     truncated: bool
     reasons: tuple[str, ...]
     dynamic_reachable: bool
+    #: Application symbols actually visited from the entrypoints. A negative verdict is only
+    #: meaningful in proportion to this, so it leaves the traversal rather than being discarded.
+    reached: frozenset[str] = frozenset()
 
 
 def analyze_reachability(
@@ -383,6 +398,23 @@ def _trace_for_pair(
     if traversal.dynamic_reachable:
         reasons.append("dynamic_frontier_reachable")
         return finish("UNKNOWN", (), reasons)
+    # A negative is only worth as much as the scope that was actually searched. Found by the
+    # real-repository evaluation: on django/djangosnippets.org the only entrypoint the detector
+    # recognised was a `__main__` guard across 92 files, so "no path from the entrypoint" was
+    # reported as NOT_OBSERVED while `bleach.clean` sat at cab/utils.py:164. Claiming that from a
+    # scope that covers a few
+    # per cent of the application tells a reader "we looked and found nothing" when nothing of the
+    # kind happened. NOT_OBSERVED suppresses nothing here (policy.py only adds a reason and leaves
+    # the finding affected), so this is an integrity bug about what the verdict claims, not an
+    # unsafe suppression. People de-prioritise on that sentence even where the code does not.
+    #
+    # This can only turn NOT_OBSERVED into UNKNOWN, never the reverse, so it cannot raise precision
+    # or recall: on the real corpus an abstention already counts as a miss and a lost true negative
+    # lowers coverage. That is what makes it a correctness fix rather than a way to chase a number.
+    share = _entrypoint_coverage(graph, traversal.reached)
+    if share < MIN_ENTRYPOINT_COVERAGE:
+        reasons.append(f"entrypoint_coverage_insufficient:{share:.2f}")
+        return finish("UNKNOWN", (), reasons)
     reasons.append("no_resolved_path_from_entrypoint")
     return finish("NOT_OBSERVED", (), reasons)
 
@@ -390,6 +422,24 @@ def _trace_for_pair(
 # --------------------------------------------------------------------------
 # traversal
 # --------------------------------------------------------------------------
+
+def _entrypoint_coverage(graph: SourceGraph, reached: frozenset[str]) -> float:
+    """Share of the application's own callable symbols that the entrypoints actually reach.
+
+    Measured against symbols defined in this source tree, not against external ones: the question
+    is how much of the application was searched, and a dependency's symbols were never candidates.
+    An application with no callable symbols at all has nothing to search, and returns 0.0 so that
+    such a tree abstains rather than asserting a negative about itself.
+    """
+    own = [
+        symbol_id
+        for symbol_id, symbol in graph.symbols.items()
+        if getattr(symbol, "kind", "") in ("function", "method")
+    ]
+    if not own:
+        return 0.0
+    return len([s for s in own if s in reached]) / len(own)
+
 
 def _traverse(
     graph: SourceGraph,
@@ -408,6 +458,7 @@ def _traverse(
     truncated = False
     dynamic_reachable = False
     visited_total = 0
+    reached_all: set[str] = set()
     deadline = time.monotonic() + budget.wall_time_seconds
 
     for entrypoint in graph.entrypoints:
@@ -442,6 +493,7 @@ def _traverse(
                 previous[edge.callee_symbol_id] = (node, edge)
                 queue.append(edge.callee_symbol_id)
 
+        reached_all.update(reached)
         for node in reached:
             for call in sorted(graph.external_from(node), key=_external_sort_key):
                 if call.symbol_fqn not in sink_symbols:
@@ -461,7 +513,9 @@ def _traverse(
         paths = paths[: budget.max_paths_per_finding]
         reasons.append("path_budget_exhausted")
         truncated = True
-    return _Traversal(paths, truncated, tuple(dict.fromkeys(reasons)), dynamic_reachable)
+    return _Traversal(
+        paths, truncated, tuple(dict.fromkeys(reasons)), dynamic_reachable, frozenset(reached_all)
+    )
 
 
 def _link_certainty(
