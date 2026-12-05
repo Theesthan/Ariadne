@@ -29,7 +29,7 @@ from .languages import (
     SymbolDef,
     module_name_for,
 )
-from .languages.python import PythonAdapter
+from .languages.python import MODULE_QUALNAME, PACKAGE_EXPORT, PythonAdapter
 from .symbol_resolution import CallEdge, ExternalCall, UnresolvedCall, resolve_calls
 
 #: Directories that never contain first-party application source.
@@ -197,7 +197,15 @@ def build_source_graph(
 
     resolution = resolve_calls(parsed_by_module, symbols, calls)
     diagnostics.extend(resolution.diagnostics)
-    entrypoints = _entrypoints(hints, declared_entrypoints, symbols)
+    references = tuple(
+        ref
+        for ref in resolution.references
+        if ref.resolver_rule != PACKAGE_EXPORT or _declares_api(ref.caller_symbol_id, parsed_by_module)
+    )
+    entrypoints = _entrypoints(hints, declared_entrypoints, symbols, references)
+    call_edges = (
+        resolution.call_edges + _construction_edges(symbols) + _import_edges(parsed_by_module, symbols)
+    )
 
     modules = tuple(
         sorted(
@@ -206,7 +214,7 @@ def build_source_graph(
         )
     )
     callees: dict[str, list[CallEdge]] = {}
-    for edge in resolution.call_edges:
+    for edge in call_edges:
         callees.setdefault(edge.caller_symbol_id, []).append(edge)
     external: dict[str, list[ExternalCall]] = {}
     for call in resolution.external_calls:
@@ -217,7 +225,7 @@ def build_source_graph(
         source_digest=_digest(modules),
         modules=modules,
         symbols=MappingProxyType(dict(sorted(symbols.items()))),
-        call_edges=resolution.call_edges,
+        call_edges=call_edges,
         external_calls=resolution.external_calls,
         unresolved_calls=resolution.unresolved_calls,
         entrypoints=entrypoints,
@@ -342,6 +350,7 @@ def _entrypoints(
     hints: Sequence[EntrypointHint],
     declared: Sequence[str],
     symbols: Mapping[str, SymbolDef],
+    references: Sequence[CallEdge] = (),
 ) -> tuple[Entrypoint, ...]:
     chosen: dict[str, Entrypoint] = {}
     for hint in hints:
@@ -350,6 +359,21 @@ def _entrypoints(
         chosen.setdefault(
             hint.symbol_id, Entrypoint(hint.symbol_id, hint.kind, hint.detail, hint.span)
         )
+    methods = _public_methods_by_class(symbols) if references else {}
+    for ref in references:
+        target = symbols.get(ref.callee_symbol_id)
+        if target is None:
+            continue
+        detail = f"{ref.resolver_rule} at {ref.span.path}:{ref.span.start_line}"
+        # A class handed to a framework is constructed and then dispatched to by method name
+        # (`get`, `post`, `list`, `create`), so its own public methods are where requests land.
+        # Private helpers are left to ordinary `self.` call resolution.
+        # ponytail: every public method, not a per-framework hook list. A public method nothing
+        # dispatches to is over-counted; an allowlist of Django verbs and DRF hooks is the upgrade
+        # if a false positive is ever traced to it.
+        targets = [target.symbol_id, *methods.get(target.symbol_id, ())]
+        for symbol_id in targets:
+            chosen.setdefault(symbol_id, Entrypoint(symbol_id, ref.resolver_rule, detail, ref.span))
     for symbol_id in declared:
         symbol = symbols.get(symbol_id)
         if symbol is None:
@@ -357,7 +381,103 @@ def _entrypoints(
         chosen.setdefault(
             symbol_id, Entrypoint(symbol_id, "declared", "supplied by configuration", symbol.span)
         )
+    # Whatever runs an entrypoint imported its module first, and importing a module runs its top
+    # level. Found by gorschal/wanish, where `Cleaner(...)` at module scope was reported
+    # NOT_OBSERVED once the package's exports made the engine confident enough to answer. Last,
+    # so that every kind of entrypoint above, declared ones included, gets its module body.
+    for entry in list(chosen.values()):
+        body = symbols.get(f"{entry.symbol_id.split(':', 1)[0]}:{MODULE_QUALNAME}")
+        if body is not None:
+            chosen.setdefault(
+                body.symbol_id,
+                Entrypoint(body.symbol_id, "import_time", f"module of {entry.symbol_id}", body.span),
+            )
     return tuple(sorted(chosen.values(), key=lambda e: e.symbol_id))
+
+
+#: Top-level package names that hold tests, whose exports no user of the library calls.
+TEST_PACKAGES = frozenset({"test", "tests", "testing"})
+
+
+def _declares_api(exporter_symbol_id: str, parsed: Mapping[str, ParsedModule]) -> bool:
+    """Whether a package `__init__` is the distribution's top-level package, and so its API.
+
+    A sub-package's re-exports are an internal convenience and a test package's helpers are not
+    called by anyone using the library, so neither is an entry surface. A package is top-level
+    when its parent directory is not itself a package, which also covers `src/` layouts.
+    """
+    module = exporter_symbol_id.split(":", 1)[0]
+    exporter = parsed.get(module)
+    if exporter is None or not exporter.is_package:
+        return False
+    parent = module.rpartition(".")[0]
+    if parent and parent in parsed and parsed[parent].is_package:
+        return False
+    name = module.rpartition(".")[2]
+    return name not in TEST_PACKAGES and not name.startswith("test_")
+
+
+def _public_methods_by_class(symbols: Mapping[str, SymbolDef]) -> dict[str, list[str]]:
+    """Index once: class symbol id -> its own public methods. One pass, not one per reference,
+    because a Django project can route two thousand views."""
+    index: dict[str, list[str]] = {}
+    for symbol in symbols.values():
+        if symbol.kind != "method":
+            continue
+        owner, _, name = symbol.qualname.rpartition(".")
+        if owner and not name.startswith("_"):
+            index.setdefault(f"{symbol.module}:{owner}", []).append(symbol.symbol_id)
+    return index
+
+
+def _import_edges(
+    parsed: Mapping[str, ParsedModule], symbols: Mapping[str, SymbolDef]
+) -> tuple[CallEdge, ...]:
+    """An edge from a module's top level to the top level of each module it imports there.
+
+    `from . import config` runs config.py's top level, so code at module scope in config.py runs
+    whenever the importer does. Only imports at module scope: an import inside a function runs
+    when the function does, and that is not modelled here.
+    """
+    edges: dict[tuple[str, str], CallEdge] = {}
+    for module, parsed_module in parsed.items():
+        importer = f"{module}:{MODULE_QUALNAME}"
+        if importer not in symbols:
+            continue
+        scope = module or "<root>"
+        for binding in parsed_module.imports:
+            if binding.scope != scope or not binding.runtime:
+                continue
+            candidates = ([f"{binding.module}.{binding.attr}"] if binding.attr else []) + [binding.module]
+            target = next((c for c in candidates if c in parsed and c != module), None)
+            if target is None:
+                continue
+            body = f"{target}:{MODULE_QUALNAME}"
+            if body in symbols:
+                edges.setdefault(
+                    (importer, body), CallEdge(importer, body, "resolved", "module_import", binding.span)
+                )
+    return tuple(edges[key] for key in sorted(edges))
+
+
+def _construction_edges(symbols: Mapping[str, SymbolDef]) -> tuple[CallEdge, ...]:
+    """An edge from every class to its own `__init__`: constructing the class runs it.
+
+    A construction call already resolves to the class symbol; without this edge the traversal
+    stopped there. Found by Aqcurate/lsb-steganography, where `LSBEncode(...)` was reached and
+    everything its `__init__` does was not, and the engine answered NOT_OBSERVED. Only `__init__`
+    is linked. The class's other methods run only when something calls them.
+    """
+    edges = []
+    for symbol in symbols.values():
+        if symbol.kind != "method" or not symbol.qualname.endswith(".__init__"):
+            continue
+        owner = symbols.get(f"{symbol.module}:{symbol.qualname.removesuffix('.__init__')}")
+        if owner is not None and owner.kind == "class":
+            edges.append(
+                CallEdge(owner.symbol_id, symbol.symbol_id, "resolved", "class_construction", symbol.span)
+            )
+    return tuple(sorted(edges, key=lambda e: e.caller_symbol_id))
 
 
 def _diagnostic_sort_key(diagnostic: Diagnostic) -> tuple:
