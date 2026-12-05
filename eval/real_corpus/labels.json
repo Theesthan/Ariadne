@@ -1,0 +1,478 @@
+{
+  "schema": 1,
+  "frozen": "2026-12-05",
+  "labelled_before_running_the_analyser": true,
+  "labeller": "the author of the analyser, which PROTOCOL.md section 2 records as the evaluation's real limitation; every label carries path:line evidence so a reviewer can check it independently",
+  "labels": [
+    {
+      "case_id": "qface-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "cli.py:18",
+        "qface/generator.py:417",
+        "qface/idl/listener.py:132"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Three non-test call sites. cli.py:18 passes Loader=yaml.FullLoader, which is the unsafe loader the advisory names."
+    },
+    {
+      "case_id": "articulated-animation-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "demo.py:37",
+        "run.py:52",
+        "train.py:89"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "PyYAML==5.1 is declared and inside >=5.1,<5.4, so this case needs no constructed version."
+    },
+    {
+      "case_id": "cvpr2022-dagan-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "demo.py:27",
+        "run.py:63",
+        "run_dataparallel.py:53"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Declares PyYAML==5.4.1, just outside the range. run.py:63 calls yaml.load with no Loader at all."
+    },
+    {
+      "case_id": "bottle-blog-engine-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "app.py:63",
+        "app.py:99",
+        "app.py:123"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Declares PyYAML==3.12. Four call sites in one module, none passing a Loader."
+    },
+    {
+      "case_id": "ai-terminal-assistant-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "ai.py:123"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "A single call site in a two-file project."
+    },
+    {
+      "case_id": "temporal_graph-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "run.py:23",
+        "run.py:76"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Both calls pass yaml.SafeLoader explicitly, so the symbol is reachable but the use is not exploitable. Kept deliberately: this evaluation scores the call-path verdict, and a tool that conflated reachable with exploitable would get this case right for the wrong reason."
+    },
+    {
+      "case_id": "iris-load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '(^|[^.\\w])yaml\\.load\\s*\\(' --include=*.py . -> no hits; yaml imported in 4 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: yaml is imported and used in four files, and none of them calls yaml.load."
+    },
+    {
+      "case_id": "articulated-animation-full_load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'full_load' --include=*.py . -> no hits; yaml imported in 3 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative on a repository that is a positive for yaml.load, which tests symbol granularity rather than package presence."
+    },
+    {
+      "case_id": "cvpr2022-dagan-full_load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'full_load' --include=*.py . -> no hits; yaml imported in 4 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative. demo_multi.py passes Loader=yaml.FullLoader to yaml.load, which is not a call to yaml.full_load: a tool matching on the string FullLoader would get this wrong."
+    },
+    {
+      "case_id": "bottle-blog-engine-full_load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'full_load' --include=*.py . -> no hits; yaml imported in app.py"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative."
+    },
+    {
+      "case_id": "coscup-volunteer-load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import yaml|from yaml)' --include=*.py . -> no hits across 113 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: PyYAML is declared in poetry.lock as a transitive dependency and never imported."
+    },
+    {
+      "case_id": "openwebtext-load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import yaml|from yaml)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: declares pyyaml==3.13 and never imports it."
+    },
+    {
+      "case_id": "djangosnippets.org-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "cab/utils.py:164"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "One call site in a sanitising helper."
+    },
+    {
+      "case_id": "flack-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "flack/models.py:145"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "bleach==1.4.2 declared, inside <3.1.1. The call is nested inside bleach.linkify(...)."
+    },
+    {
+      "case_id": "nytdiff-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "nytdiff.py:302"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "nytdiff.py:297 mentions bleach.clean() in a docstring and is not a call. The call is at 302. A grep-only labeller would have counted both."
+    },
+    {
+      "case_id": "bleach_extras-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "demo.py:14",
+        "demo.py:25"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Calls live in demo.py, which is neither a test file nor an importable package module."
+    },
+    {
+      "case_id": "pingpongladder-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "games.py:83",
+        "players.py:68",
+        "shouts.py:23"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Three call sites across three modules."
+    },
+    {
+      "case_id": "requests-html-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "requests_html.py:30"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "from lxml.html.clean import Cleaner at line 15, constructed at module scope on line 30."
+    },
+    {
+      "case_id": "mailur-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "mailur/html.py:34"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "from lxml.html.clean import Cleaner, autolink at line 6."
+    },
+    {
+      "case_id": "extruct-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "extruct/w3cmicrodata.py:28"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Imported at line 22 and constructed at 28."
+    },
+    {
+      "case_id": "sketchy-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "sketchy/controllers/tasks.py:134"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "lxml==3.3.5 declared in setup.py, inside <4.6.5. Constructed as clean.Cleaner()."
+    },
+    {
+      "case_id": "openwebtext-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "scrapers.py:34"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "lxml==4.3.1 declared, inside <4.6.5."
+    },
+    {
+      "case_id": "requests-html-clean_html",
+      "label": "UNKNOWN",
+      "evidence": [
+        "requests_html.py:232 calls cleaner.clean_html(...) on a Cleaner instance, not the module function"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "The catalogued symbol is the module-level lxml.html.clean.clean_html. What this repository calls is Cleaner.clean_html, a method of the same name in the same module. Which of the two the advisory's symbol denotes is not decidable by reading, so this abstains rather than guesses. The vulnerable cleaner is still reached, and the sibling Cleaner case records that."
+    },
+    {
+      "case_id": "mailur-clean_html",
+      "label": "UNKNOWN",
+      "evidence": [
+        "mailur/html.py:43 calls cleaner.clean_html(htm) on a Cleaner instance"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Same method-versus-module ambiguity as the requests-html case."
+    },
+    {
+      "case_id": "extruct-clean_html",
+      "label": "UNKNOWN",
+      "evidence": [
+        "extruct/w3cmicrodata.py:253 calls cleaner.clean_html(node) on a Cleaner instance"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Same method-versus-module ambiguity."
+    },
+    {
+      "case_id": "sketchy-clean_html",
+      "label": "UNKNOWN",
+      "evidence": [
+        "sketchy/controllers/tasks.py:135 calls cleaner.clean_html(content) on a Cleaner instance"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Same method-versus-module ambiguity."
+    },
+    {
+      "case_id": "openwebtext-clean_html",
+      "label": "UNKNOWN",
+      "evidence": [
+        "scrapers.py:40 calls cleaner.clean_html(html) on a Cleaner instance"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Same method-versus-module ambiguity."
+    },
+    {
+      "case_id": "bleach_extras-cleaner",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'Cleaner' --include=*.py . -> 3 hits, all 'from bleach.sanitizer import Cleaner'"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "The search for lxml's Cleaner matched this repository, and reading shows every hit is bleach's own Cleaner class, a different symbol with the same name. The strongest negative in the corpus: a tool matching on the bare name rather than the resolved distribution fails it."
+    },
+    {
+      "case_id": "coscup-volunteer-cleaner",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import lxml|from lxml)' --include=*.py . -> no hits across 113 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: lxml declared in pyproject.toml, never imported."
+    },
+    {
+      "case_id": "kle_render-cleaner",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import lxml|from lxml)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: lxml declared in the Pipfile, never imported."
+    },
+    {
+      "case_id": "md2pdf-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "src/md2pdf/core.py:76"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Imported at line 8, constructed at 76. Declares jinja2>=3.1.6, so the version is constructed."
+    },
+    {
+      "case_id": "coscup-volunteer-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "module/sender.py:143",
+        "module/sender.py:145",
+        "module/sender.py:152"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Five call sites in one module."
+    },
+    {
+      "case_id": "iris-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "src/iris/api.py:671",
+        "src/iris/api.py:699",
+        "src/iris/api.py:2569"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Also appears in test/test_sender.py, which is not used as the evidence: the production call sites in src/iris/api.py carry the label."
+    },
+    {
+      "case_id": "qface-sandboxedenvironment",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'SandboxedEnvironment' --include=*.py . -> no hits; jinja2 imported in 2 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: jinja2 is imported and an Environment is built, but not the sandboxed one."
+    },
+    {
+      "case_id": "flack-sandboxedenvironment",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import jinja2|from jinja2)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: Jinja2 declared as a Flask dependency and never imported directly."
+    },
+    {
+      "case_id": "pingpongladder-sandboxedenvironment",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import jinja2|from jinja2)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative with a genuinely affected declared version, Jinja2==2.8."
+    },
+    {
+      "case_id": "bottle-blog-engine-sandboxedenvironment",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import jinja2|from jinja2)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative. Jinja2==2.9.6 declared, inside <2.10.1."
+    },
+    {
+      "case_id": "landez-eval",
+      "label": "REACHABLE",
+      "evidence": [
+        "landez/filters.py:61",
+        "landez/filters.py:91",
+        "landez/filters.py:100"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Three call sites in one filter module."
+    },
+    {
+      "case_id": "kle_render-eval",
+      "label": "REACHABLE",
+      "evidence": [
+        "key.py:417",
+        "key.py:418",
+        "key.py:419"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Three consecutive calls."
+    },
+    {
+      "case_id": "cvpr2022-dagan-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in 4 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: PIL is imported and used for image loading, never for ImageMath."
+    },
+    {
+      "case_id": "articulated-animation-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in augmentation.py"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative with a declared affected version, Pillow==5.2.0."
+    },
+    {
+      "case_id": "nytdiff-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in nytdiff.py"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative."
+    },
+    {
+      "case_id": "djangosnippets.org-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import PIL|from PIL)' --include=*.py . -> no hits across 92 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: Pillow declared for Django image fields and never imported directly."
+    },
+    {
+      "case_id": "openwebtext-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import PIL|from PIL)' --include=*.py . -> no hits"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative with a declared affected version, Pillow==5.4.1."
+    },
+    {
+      "case_id": "coscup-volunteer-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep -rnE '^\\s*(import PIL|from PIL)' --include=*.py . -> no hits across 113 files"
+      ],
+      "method": "grep for the symbol across *.py, then read each hit and the enclosing function",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative."
+    }
+  ]
+}
