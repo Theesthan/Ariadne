@@ -230,6 +230,40 @@ def pair(cases: list[Case], labels: list[Label]) -> list[tuple[Case, Label]]:
     return [(seen[case_id], by_case[case_id]) for case_id in sorted(seen)]
 
 
+def repo_key(repo: str) -> str:
+    """Canonical identity of a repository, so a leak cannot hide behind spelling.
+
+    The same repository arrives as `https://github.com/Foo/Bar`, `.../foo/bar.git`, with a trailing
+    slash, over http, or as an SSH remote. A plain string compare would wave every one of those
+    through, and the whole point of the dev/held-out split is that it cannot be waved through.
+    """
+    text = repo.strip().lower()
+    for prefix in ("https://", "http://", "ssh://", "git://"):
+        text = text.removeprefix(prefix)
+    if text.startswith("git@"):
+        text = text[4:].replace(":", "/", 1)
+    return text.removesuffix(".git").rstrip("/")
+
+
+def assert_disjoint(held_out: list[Case], development: list[Case]) -> None:
+    """Refuse a repository that appears in both corpora.
+
+    `eval/SPLIT_PROTOCOL.md` rule 1. A repository in both leaks the held-out set into development,
+    and the leak is silent: every number still looks fine, it just stops meaning anything. Advisory
+    and symbol overlap is expected and allowed, because the sink catalog is shared and few
+    advisories carry a citable symbol.
+    """
+    held = {repo_key(case.repo) for case in held_out}
+    shared = sorted({repo_key(case.repo) for case in development} & held)
+    if shared:
+        raise CorpusError(
+            "the development and held-out corpora share "
+            f"{len(shared)} repository(ies): {', '.join(shared)}. "
+            "That leaks the test set into development without changing any number, which is why "
+            "eval/SPLIT_PROTOCOL.md makes it a hard rule."
+        )
+
+
 def shape(cases: list[Case]) -> dict[str, int]:
     """Case count alone overstates the evidence, so the correlated dimensions are reported too."""
     return {
