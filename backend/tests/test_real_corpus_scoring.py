@@ -226,3 +226,41 @@ def test_potentially_reachable_is_preserved_for_the_symbol_it_reached() -> None:
     ])
     assert ev.status_for_symbol(trace, "lxml.html.clean.Cleaner") == "POTENTIALLY_REACHABLE"
     assert ev.status_for_symbol(trace, "lxml.html.clean.clean_html") == "NOT_OBSERVED"
+
+
+# --- a verdict must be supported by the interval, not by the point estimate --------------------
+
+def test_a_target_is_passed_only_when_the_interval_clears_it() -> None:
+    """100% on one observation is not evidence that a 90% target is met.
+
+    The dev corpus baseline printed "Precision 100.0% PASS" on TP 1 / FP 0, with a Wilson interval
+    of [0.21, 1.00], while the negative table on the same page showed the engine identified zero of
+    14 negatives. The point estimate was right and the verdict was meaningless.
+    """
+    assert ev.verdict(1.0, [0.95, 1.0], 0.90) == "PASS"
+
+
+def test_a_target_is_failed_only_when_the_interval_excludes_it() -> None:
+    assert ev.verdict(0.059, [0.01, 0.27], 0.85) == "FAIL"
+
+
+def test_an_interval_straddling_the_target_is_inconclusive() -> None:
+    """The honest answer when the sample cannot distinguish success from luck."""
+    assert ev.verdict(1.0, [0.21, 1.00], 0.90) == "INCONCLUSIVE"
+    assert ev.verdict(1.0, [0.57, 1.00], 0.90) == "INCONCLUSIVE"
+
+
+def test_a_single_observation_is_never_a_pass() -> None:
+    s = ev.score([row("REACHABLE", "REACHABLE")])
+    assert ev.verdict(s["precision"], s["precision_ci"], 0.90) == "INCONCLUSIVE"
+
+
+def test_a_large_clean_sample_does_pass() -> None:
+    """The rule must not make a genuine result unreportable."""
+    s = ev.score([row("REACHABLE", "REACHABLE") for _ in range(200)])
+    assert ev.verdict(s["precision"], s["precision_ci"], 0.90) == "PASS"
+
+
+def test_an_empty_sample_is_inconclusive_not_a_failure() -> None:
+    s = ev.score([])
+    assert ev.verdict(s["precision"], s["precision_ci"], 0.90) == "INCONCLUSIVE"

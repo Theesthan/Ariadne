@@ -65,6 +65,31 @@ def wilson(successes: int, trials: int) -> list[float]:
     return [round(max(0.0, centre - margin), 4), round(min(1.0, centre + margin), 4)]
 
 
+def verdict(_value: float, interval: list[float], target: float) -> str:
+    """PASS, FAIL or INCONCLUSIVE, decided by the confidence interval rather than the estimate.
+
+    A point estimate of 100% on one observation says nothing about a 90% target, and the first
+    version of this report printed exactly that: "Precision 100.0% PASS" on TP 1 / FP 0, on a page
+    whose own table showed the engine had identified none of the 14 negatives.
+
+    The rule needs no arbitrary minimum sample size, which is what makes it preferable to a
+    threshold: a target is met only when the whole interval clears it, missed only when the whole
+    interval falls below it, and otherwise the sample cannot tell success from luck and the report
+    says so.
+    """
+    low, high = interval
+    # `wilson` returns a zero-width interval at zero only when there were no trials at all. A real
+    # sample of nothing-but-errors still has an upper bound above zero, so this distinguishes "no
+    # observations" from "every observation wrong", and the first must not read as a failure.
+    if low == 0.0 and high == 0.0:
+        return "INCONCLUSIVE"
+    if low >= target:
+        return "PASS"
+    if high < target:
+        return "FAIL"
+    return "INCONCLUSIVE"
+
+
 def score(rows: list[dict]) -> dict:
     """Precision, recall, coverage and agreement over result rows.
 
@@ -332,16 +357,23 @@ def write_report(rows: list[dict], totals: dict, corpus_dir: Path, shape: dict) 
     add("")
     add("| Metric | Value | 95% Wilson CI | Target | Verdict |")
     add("|---|---|---|---|---|")
-    p_ok = totals["precision"] >= PRECISION_TARGET
-    r_ok = totals["recall"] >= RECALL_TARGET
+    p_verdict = verdict(totals["precision"], totals["precision_ci"], PRECISION_TARGET)
+    r_verdict = verdict(totals["recall"], totals["recall_ci"], RECALL_TARGET)
+    shown = {"PASS": "PASS", "FAIL": "**FAIL**", "INCONCLUSIVE": "INCONCLUSIVE"}
     add(f"| Precision | {_fmt(totals['precision'])} | "
         f"[{totals['precision_ci'][0]:.2f}, {totals['precision_ci'][1]:.2f}] | "
-        f">= {_fmt(PRECISION_TARGET)} | {'PASS' if p_ok else '**FAIL**'} |")
+        f">= {_fmt(PRECISION_TARGET)} | {shown[p_verdict]} |")
     add(f"| Recall (abstentions count as misses) | {_fmt(totals['recall'])} | "
         f"[{totals['recall_ci'][0]:.2f}, {totals['recall_ci'][1]:.2f}] | "
-        f">= {_fmt(RECALL_TARGET)} | {'PASS' if r_ok else '**FAIL**'} |")
+        f">= {_fmt(RECALL_TARGET)} | {shown[r_verdict]} |")
     add(f"| Exact agreement | {_fmt(totals['exact'])} | | | |")
     add(f"| Coverage (answered / scored) | {_fmt(totals['coverage'])} | | | |")
+    add("")
+    add("")
+    add("A verdict is decided by the interval, not the point estimate: PASS only when the whole "
+        "interval clears the target, FAIL only when it all falls below, INCONCLUSIVE when the "
+        "sample cannot tell success from luck. A precision of 100% over very few answered "
+        "negatives reads as INCONCLUSIVE, which is what it deserves.")
     add("")
     add(f"Confusion matrix on the {totals['scored']} scored cases: "
         f"TP {totals['tp']} / FP {totals['fp']} / FN {totals['fn']} / TN {totals['tn']}. "
@@ -386,13 +418,13 @@ def write_report(rows: list[dict], totals: dict, corpus_dir: Path, shape: dict) 
     add("| Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |")
     add("|---|---|---|---|")
     missed = [r for r in rows if r["expected"] == "REACHABLE"]
-    for verdict in ("REACHABLE", "POTENTIALLY_REACHABLE", "NOT_OBSERVED", "UNKNOWN", "ERROR"):
-        group = [r for r in missed if r["actual"] == verdict]
+    for engine_said in ("REACHABLE", "POTENTIALLY_REACHABLE", "NOT_OBSERVED", "UNKNOWN", "ERROR"):
+        group = [r for r in missed if r["actual"] == engine_said]
         if not group:
             continue
         counts = sorted(r["entrypoints"] for r in group)
         kinds = sorted({k for r in group for k in r["entrypoint_kinds"].split(",") if k})
-        add(f"| {verdict} | {len(group)} | {counts[0]} / {counts[len(counts) // 2]} / {counts[-1]} | "
+        add(f"| {engine_said} | {len(group)} | {counts[0]} / {counts[len(counts) // 2]} / {counts[-1]} | "
             f"{', '.join(kinds) or 'none'} |")
     add("")
 
@@ -558,10 +590,10 @@ def main(argv: list[str] | None = None) -> int:
           f" | abstained {totals['abstained']} | errors {totals['errors']}")
     print(f"  precision {_fmt(totals['precision'])} CI [{totals['precision_ci'][0]:.2f}, "
           f"{totals['precision_ci'][1]:.2f}]  target >={_fmt(PRECISION_TARGET)}  "
-          f"{'PASS' if totals['precision'] >= PRECISION_TARGET else 'FAIL'}")
+          f"{verdict(totals['precision'], totals['precision_ci'], PRECISION_TARGET)}")
     print(f"  recall    {_fmt(totals['recall'])} CI [{totals['recall_ci'][0]:.2f}, "
           f"{totals['recall_ci'][1]:.2f}]  target >={_fmt(RECALL_TARGET)}  "
-          f"{'PASS' if totals['recall'] >= RECALL_TARGET else 'FAIL'}")
+          f"{verdict(totals['recall'], totals['recall_ci'], RECALL_TARGET)}")
     print(f"  coverage  {_fmt(totals['coverage'])}   exact {_fmt(totals['exact'])}")
     print(f"\nreport: {report_path(corpus_dir)}")
 

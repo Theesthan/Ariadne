@@ -18,10 +18,13 @@ Cases from one repository are correlated and cases from one advisory more so, so
 
 | Metric | Value | 95% Wilson CI | Target | Verdict |
 |---|---|---|---|---|
-| Precision | 100.0% | [0.57, 1.00] | >= 90.0% | PASS |
+| Precision | 100.0% | [0.57, 1.00] | >= 90.0% | INCONCLUSIVE |
 | Recall (abstentions count as misses) | 23.8% | [0.11, 0.45] | >= 85.0% | **FAIL** |
 | Exact agreement | 40.0% | | | |
 | Coverage (answered / scored) | 47.5% | | | |
+
+
+A verdict is decided by the interval, not the point estimate: PASS only when the whole interval clears the target, FAIL only when it all falls below, INCONCLUSIVE when the sample cannot tell success from luck. A precision of 100% over very few answered negatives reads as INCONCLUSIVE, which is what it deserves.
 
 Confusion matrix on the 40 scored cases: TP 5 / FP 0 / FN 16 / TN 11. Analyser abstained on 21, errored on 0. 5 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
 
@@ -127,6 +130,14 @@ Published because `PROTOCOL.md` section 2 requires it.
   "no resolved path was found inside the declared analysis scope" when the scope searched was one
   function out of 92 files. People de-prioritise on that sentence even when the code does not, which
   is reason enough to fix it, and not reason to claim a suppression that cannot happen.
+- **The precision verdict was downgraded from PASS to INCONCLUSIVE on 5 December**, without any
+  number changing. The report called a point estimate of 100% a PASS against a 90% target on 5 true
+  positives and no false ones, where the Wilson interval runs from 0.57 to 1.00. The sample cannot
+  distinguish a 90% precision from luck, so the verdict was unsupported even though the estimate was
+  correct. A verdict is now decided by the interval: PASS only when the whole interval clears the
+  target, FAIL only when it all falls below, INCONCLUSIVE otherwise. The recall FAIL is unaffected,
+  since its interval tops out at 0.45 against an 0.85 target. Found while building the development
+  corpus, whose own baseline printed "Precision 100% PASS" on a single true positive.
 - **No label was changed** after any run.
 
 ## Disagreements

@@ -408,8 +408,8 @@
       "version_source": "constructed",
       "version_source_note": "the repository ships no dependency declaration this survey could read, so the version is set inside the affected range",
       "entrypoints": [],
-      "shape": "route_decorator+function",
-      "note": "A control, not a challenge: 100 Flask route decorators, and the calls are in plain functions. This is the shape the engine already handles, and it is here so a change that breaks it shows up immediately rather than being hidden by the hard cases."
+      "shape": "flask_admin_action+method",
+      "note": "Intended as a control for the already-working route-decorator shape, and reading after the baseline proved it is not one. The repository has 100 Flask route decorators, but send_newsletter_to_user is reached from app/admin/newsletter.py:53, a Flask-Admin action method on a view class, invoked by Flask-Admin's own machinery. So it is a third unrecognised entry surface plus a method receiver, not a control. The label REACHABLE is unchanged and correct; only this description was wrong. The corpus therefore has no clean route-decorator control, which REPORT_NOTES.md records."
     },
     {
       "case_id": "dev-linkedevents-cleaner",

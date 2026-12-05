@@ -16,7 +16,7 @@ It is never retuned on the held-out set and never quietly dropped.
 | G1 regression | All pre-existing tests pass, 6 official gates exit 0 | PASS |
 | G2 safety invariant | Zero unsafe automatic suppressions, zero fabricated paths | PASS |
 | G3 resolver | 100% expected status on hand-checked fixtures | PASS, 10/10 |
-| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | **SPLIT.** Fixtures: PASS 10/10. 45 real cases: precision 100% PASS, **recall 23.8% FAIL**. See section 2a |
+| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | **SPLIT.** Fixtures: PASS 10/10. 45 real cases: precision 100% but **INCONCLUSIVE** on the interval, **recall 23.8% FAIL**. See section 2a |
 | G5 provenance | Positive traces resolve to file and line, deterministic reruns | PASS |
 | G6 security | Scope, traversal, hostile VEX, injection, resource limits | See the security workstream report |
 | G7 retrieval | Recall@5 at or above 85%, citation validity 100% | **FAIL on Recall@5: 82.1%.** Citation validity 100% |
@@ -48,7 +48,7 @@ run, full report in `reports/reachability_real.md`.
 
 | Metric | Fixtures (10 cases) | Real repositories (45 cases) | Target |
 |---|---|---|---|
-| Precision | 100% | **100%**, CI [0.57, 1.00] | 90% PASS |
+| Precision | 100% | **100%**, CI [0.57, 1.00] | 90% **INCONCLUSIVE** |
 | Recall | 100% | **23.8%**, CI [0.11, 0.45] | 85% **FAIL** |
 | Coverage | 100% | 47.5% | |
 | Exact agreement | 100% | 40% | |
@@ -59,7 +59,11 @@ repositories call a method of the same name in the same module.
 
 **The honest reading. The engine never invents a path, and it finds few of the real ones.** Zero
 false positives is real: nothing was claimed reachable that was not. But the 100% precision is a
-weak 100%. It rests on 11 true negatives, 8 of them trivial, where the package is declared
+weak 100%, and as of 5 December it is reported as INCONCLUSIVE rather than PASS: with 5 true
+positives and no false ones the Wilson interval runs from 0.57 to 1.00, so the sample cannot
+distinguish a 90% precision from luck. The point estimate did not change; the verdict it supports
+did. A target now reads PASS only when the whole interval clears it and FAIL only when the whole
+interval falls below it. It rests on 11 true negatives, 8 of them trivial, where the package is declared
 transitively and the module is never imported, and all 3 hard ones are the same pattern:
 `yaml.full_load` absent in a repository that calls `yaml.load`. The remaining 8 negatives abstained,
 including the corpus's strongest case, where every textual hit for lxml's `Cleaner` is really

@@ -37,4 +37,12 @@ Published because `PROTOCOL.md` section 2 requires it.
   "no resolved path was found inside the declared analysis scope" when the scope searched was one
   function out of 92 files. People de-prioritise on that sentence even when the code does not, which
   is reason enough to fix it, and not reason to claim a suppression that cannot happen.
+- **The precision verdict was downgraded from PASS to INCONCLUSIVE on 5 December**, without any
+  number changing. The report called a point estimate of 100% a PASS against a 90% target on 5 true
+  positives and no false ones, where the Wilson interval runs from 0.57 to 1.00. The sample cannot
+  distinguish a 90% precision from luck, so the verdict was unsupported even though the estimate was
+  correct. A verdict is now decided by the interval: PASS only when the whole interval clears the
+  target, FAIL only when it all falls below, INCONCLUSIVE otherwise. The recall FAIL is unaffected,
+  since its interval tops out at 0.45 against an 0.85 target. Found while building the development
+  corpus, whose own baseline printed "Precision 100% PASS" on a single true positive.
 - **No label was changed** after any run.

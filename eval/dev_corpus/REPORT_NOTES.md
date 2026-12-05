@@ -37,7 +37,7 @@ case is kept at full difficulty rather than dropped so the ceiling is visible.
 run at build time rather than in the shipped application. Where a case rests on one of those the
 note says so, so nobody reads it as an application call path.
 
-## Process disclosure: three bugs in the survey tool, before any label was written
+## Process disclosure: four bugs in the survey tool, before any label was written
 
 The reconnaissance script that found these call sites had three defects, all found by reading its
 output against the code and all fixed before labelling. They are recorded because they decided which
@@ -51,6 +51,43 @@ cases exist, and a corpus is only as trustworthy as the process that chose its c
   like it never touched lxml, when the call is at `cleaner.py:44` inside `__init__`: the exact shape
   this corpus was built to cover. Matching is now by resolved alias, not by leaf.
 - It reported `Juniper/jsnapy` `check.py:478` as a Pillow call site. It is Python's builtin `eval`.
+- It reported `JLSteenwyk/ClipKIT` `scripts/bioconda/sync.py:179` as a PyYAML call site. A local
+  variable named `yaml` shadows the module with a `ruamel.yaml` `YAML()` object, so
+  `yaml.load(body)` is that object's method. ClipKIT is now an exclusion with this reason, and
+  it was the only candidate for the console-script shape that this removed.
 
 Had any of those survived into the labels, the corpus would have scored the engine against calls
 that do not exist and omitted the one case most worth having.
+
+## Corrections
+
+**The corpus has no clean regression control, and I thought it did.**
+`simple-login/app` was included as one, on the reasoning that 100 Flask route decorators plus calls
+in plain functions is the shape the engine already handles. The baseline returned UNKNOWN for it, so
+I read the call chain: `send_newsletter_to_user` is reached from `app/admin/newsletter.py:53`, a
+Flask-Admin action method on a view class, invoked by Flask-Admin's own machinery. The 100 route
+decorators are elsewhere in the application and do not reach it. It is a third unrecognised entry
+surface with a method receiver on top, not a control. The label REACHABLE stands and is correct;
+the shape and the note were wrong and are corrected in `corpus.json`.
+
+**No case was added after the baseline.** Adding a case I expected to pass, having just seen a 5.9%
+recall, would have raised the number by selection rather than by engineering. The gap is recorded
+instead: `dev-omp-load` is currently the only passing case and so the only regression signal this
+corpus carries. Whoever works the fix should add a proper route-decorator control **before** they
+start, which is the point at which adding one costs nothing in integrity.
+
+**This corpus's own baseline exposed a reporting bug in both reports.** The first dev run printed
+"Precision 100.0% PASS" against a 90% target on TP 1 / FP 0, on a page whose negative-difficulty
+table showed the engine had correctly identified none of the 14 negatives. A point estimate of 100%
+on a single observation says nothing about a 90% target. Verdicts are now decided by the confidence
+interval: PASS only when the whole interval clears the target, FAIL only when it all falls below,
+INCONCLUSIVE otherwise. That makes this corpus's precision INCONCLUSIVE, and it also downgraded the
+held-out report's precision from PASS to INCONCLUSIVE without any number moving there, which is
+recorded in `eval/real_corpus/REPORT_NOTES.md`. Precision cannot be measured here at all until the
+engine starts answering on negatives: TN is 0 of 14.
+
+**One silent negative in the dev set.** `dev-lsb-steganography-eval` returned NOT_OBSERVED rather
+than abstaining: a single-file tool whose `__main__` guard gives enough entrypoint coverage to clear
+`MIN_ENTRYPOINT_COVERAGE`, where the calls are methods on `LSBEncode` and `LSBDecode` and the
+receiver is not resolved. That is failure mode 2 reproduced in nine lines of context, which makes it
+the cheapest case here to debug against.
