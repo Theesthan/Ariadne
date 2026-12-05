@@ -36,3 +36,7 @@ backend/data/runs/
 # Third-party clones for the real reachability corpus. Never committed: the commit SHA in
 # eval/real_corpus/corpus.json plus scripts/fetch_real_corpus.py is the reproducible artefact.
 eval/real_corpus/.cache/
+
+# Clone cache for the development corpus. Same reason as the held-out one: third-party trees are
+# not committed, the pinned SHA plus the fetcher is the reproducible artefact.
+eval/dev_corpus/.cache/

@@ -1,0 +1,327 @@
+{
+  "schema": 1,
+  "frozen": "2026-12-05",
+  "labelled_before_running_the_analyser": true,
+  "labeller": "the author of the analyser, which PROTOCOL.md section 2 records as the evaluation's real limitation; every label carries path:line evidence so a reviewer can check it independently",
+  "conventions": "eval/dev_corpus/REPORT_NOTES.md records the four definitional questions this corpus had to settle: framework-invoked callbacks, inheritance, factory defaults, and build-time scripts.",
+  "labels": [
+    {
+      "case_id": "dev-django-wiki-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "src/wiki/core/markdown/__init__.py:49"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "15 URLconf modules and zero route decorators. The call is in ArticleMarkdown.convert, a method reached through self. Both diagnosed failure modes in one case."
+    },
+    {
+      "case_id": "dev-linkedevents-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "events/utils.py:304",
+        "events/utils.py:307"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Django REST project wired by URLconf. clean_text_fields is a plain module-level function called from serializers, so the only obstacle is the entry surface."
+    },
+    {
+      "case_id": "dev-linkedevents-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "notifications/models.py:78"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Constructed inside NotificationTemplate.render, a method on a Django model."
+    },
+    {
+      "case_id": "dev-horilla-hr-clean",
+      "label": "REACHABLE",
+      "evidence": [
+        "base/templatetags/basefilters.py:146",
+        "base/forms.py:2906"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Two call sites with different shapes. basefilters.py:146 is a Django template filter: the caller is the template engine, so no Python call edge exists at all, and the code still runs on every render. forms.py:2906 is a form clean method. Declares bleach==6.4.0, outside the range, so the version is constructed."
+    },
+    {
+      "case_id": "dev-internet-nl-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "interface/views/shared.py:253"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "5 URLconf modules, 10 Celery task modules, zero route decorators. get_hof_manual passes Loader=yaml.Loader, the unsafe loader the advisory names."
+    },
+    {
+      "case_id": "dev-vulfocus-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "vulfocus-api/layout_image/serializers.py:41",
+        "vulfocus-api/layout_image/views.py:925"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "LayoutSerializer.statusck is a method on a DRF serializer; build_compose is a function in a views module. Neither is behind a decorator the detector recognises."
+    },
+    {
+      "case_id": "dev-omp-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "omp_server/app_store/tasks.py:386"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "ExplainYml.explain_yml is a method on a class the Celery tasks in the same module construct. The entry surface is the worker, not a decorator on this function."
+    },
+    {
+      "case_id": "dev-jsnapy-load",
+      "label": "REACHABLE",
+      "evidence": [
+        "lib/jnpr/jsnapy/jsnapy.py:333",
+        "lib/jnpr/jsnapy/check.py:653"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Entry surface is two console_scripts entry points. Both call sites are methods, on SnapAdmin and Comparator. The repository also calls yaml.load in setup.py, which is build-time code and is deliberately not the evidence here."
+    },
+    {
+      "case_id": "dev-sphinx-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "sphinx/util/template.py:31",
+        "sphinx/ext/autosummary/generate.py:131"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Constructed inside BaseRenderer.__init__ and AutosummaryRenderer.__init__. Reached by instantiating those classes, which is the constructor shape the held-out corpus found the engine silent on."
+    },
+    {
+      "case_id": "dev-liquidpy-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "liquid/liquid.py:119"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "A library with no application entry surface at all: zero URLconfs, zero tasks, zero routes, zero main guards. The call is in Liquid.__init__, so the public API is the only boundary there is."
+    },
+    {
+      "case_id": "dev-griptape-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "griptape/utils/j2.py:16"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Constructed inside a lambda passed to an attrs Factory default, which attrs invokes when a J2 is built. It genuinely runs, and resolving it needs a model of a third-party construction protocol. Kept at full difficulty so the ceiling of this corpus is visible."
+    },
+    {
+      "case_id": "dev-django-html-cleaner-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "django_html_cleaner/cleaner.py:44"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "`from lxml.html.clean import Cleaner as LxmlCleaner`, then `LxmlCleaner(...)` inside the project's own Cleaner.__init__. Aliased import, a same-named wrapper class, and a constructor in one case. Declares lxml>=3.3.3, which admits the affected version without pinning it."
+    },
+    {
+      "case_id": "dev-clear-html-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "clear_html/formatted_text/cleaner.py:16",
+        "clear_html/formatted_text/main.py:96"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "`class BodyCleaner(Cleaner)` with no direct call to the catalogued symbol anywhere. BodyCleaner is instantiated at main.py:96 and figures.py:41, so lxml's Cleaner.__init__ runs. The path is inheritance, not a call expression."
+    },
+    {
+      "case_id": "dev-wanish-cleaner",
+      "label": "REACHABLE",
+      "evidence": [
+        "wanish/cleaner.py:647"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Constructed at module scope, so it runs on import and sits on no path from any entrypoint. A call graph rooted at entrypoints cannot reach it by construction."
+    },
+    {
+      "case_id": "dev-lsb-steganography-eval",
+      "label": "REACHABLE",
+      "evidence": [
+        "steglsb.py:63",
+        "steglsb.py:80"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Single-file tool with a __main__ guard. Both calls are methods on LSBEncode and LSBDecode, so the entry surface is recognised and only the receiver stands in the way."
+    },
+    {
+      "case_id": "dev-pillow-lut-tools-eval",
+      "label": "REACHABLE",
+      "evidence": [
+        "pillow_lut/loaders.py:111"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "A Pillow helper library with no entry surface of any kind. load_hald_image is a plain public function, which makes this the cleanest possible test of treating a library API as a root."
+    },
+    {
+      "case_id": "dev-app-sandboxedenvironment",
+      "label": "REACHABLE",
+      "evidence": [
+        "app/newsletter_utils.py:19",
+        "app/newsletter_utils.py:72"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "A control, not a challenge: 100 Flask route decorators, and the calls are in plain functions. This is the shape the engine already handles, and it is here so a change that breaks it shows up immediately rather than being hidden by the hard cases."
+    },
+    {
+      "case_id": "dev-linkedevents-cleaner",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for lxml.html.clean across 493 files -> no hits; lxml imported in events/importer/kulke.py"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative sharing the Django shape of the positives: lxml is imported and used in production code, and the cleaning API is never touched."
+    },
+    {
+      "case_id": "dev-linkedevents-load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for yaml.load across 493 files -> no hits; yaml imported only in linkedevents/tests/test_urls.py"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: PyYAML is declared and imported only by a test, never by production code."
+    },
+    {
+      "case_id": "dev-linkedevents-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for ImageMath across 493 files -> no hits; PIL imported only in events/tests/test_event_images_v1.py"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative on the same repository as two positives, which tests symbol granularity rather than package presence."
+    },
+    {
+      "case_id": "dev-django-wiki-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for ImageMath across 209 files -> no hits; PIL imported only in tests/plugins/images/test_views.py"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative: Pillow is declared for the images plugin and ImageMath is never used."
+    },
+    {
+      "case_id": "dev-horilla-hr-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for ImageMath across 1555 files -> no hits; PIL imported in employee/models.py and one other"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: PIL is imported in production models for image fields, and ImageMath is not used. Same repository as a positive, and the same URLconf entry surface."
+    },
+    {
+      "case_id": "dev-internet-nl-full_load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for full_load across 164 files -> no hits; yaml imported in interface/views/shared.py"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative on a repository that is a positive for yaml.load: the module is imported and used, and this particular symbol is not called."
+    },
+    {
+      "case_id": "dev-jsnapy-full_load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for full_load across 40 files -> no hits; yaml imported in 15 files"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative sharing the console-script shape. yaml is used throughout and full_load never."
+    },
+    {
+      "case_id": "dev-jsnapy-cleaner",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for lxml.html.clean across 40 files -> no hits; lxml imported in lib/jnpr/jsnapy/check.py and 3 others"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: lxml is a declared and used dependency for XML parsing, and the HTML cleaning API is never reached."
+    },
+    {
+      "case_id": "dev-griptape-load",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for yaml.load across 1204 files -> no hits; yaml never imported"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Trivial negative on a library: PyYAML is declared in pyproject.toml and never imported."
+    },
+    {
+      "case_id": "dev-griptape-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for ImageMath across 1204 files -> no hits; PIL imported in 11 files"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative: PIL is imported in eleven files, mostly documentation examples that are real Python in the scanned tree, and ImageMath is never used."
+    },
+    {
+      "case_id": "dev-sphinx-eval",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for ImageMath across 775 files -> no hits; PIL imported in sphinx/builders/_epub_base.py and one other"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative sharing the library-plus-console shape of the sphinx positive."
+    },
+    {
+      "case_id": "dev-clear-html-clean_html",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for clean_html across 18 files -> no hits; lxml imported in 14 files"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative in the same module as the inheritance positive: the module-level clean_html function is never called, only the Cleaner class is subclassed."
+    },
+    {
+      "case_id": "dev-django-html-cleaner-clean_html",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for clean_html across 10 files -> no hits; lxml imported in django_html_cleaner/cleaner.py and one other"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative beside the constructor positive, so the two differ only by symbol."
+    },
+    {
+      "case_id": "dev-wanish-clean_html",
+      "label": "NOT_OBSERVED",
+      "evidence": [
+        "grep for clean_html across 10 files -> no hits; lxml imported in wanish/cleaner.py and 2 others"
+      ],
+      "method": "survey by resolved import alias, then read every hit and the enclosing construct",
+      "labelled_at": "2026-12-05",
+      "note": "Hard negative beside the module-scope positive."
+    }
+  ]
+}
