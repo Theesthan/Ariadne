@@ -46,3 +46,23 @@ Published because `PROTOCOL.md` section 2 requires it.
   since its interval tops out at 0.45 against an 0.85 target. Found while building the development
   corpus, whose own baseline printed "Precision 100% PASS" on a single true positive.
 - **No label was changed** after any run.
+
+## Baseline diagnosis (2026-12-05, reachability analyser 1.0.0)
+
+Kept as history. Until analyser 1.1.0 this was printed by the evaluator as if it described every
+run; it describes the first held-out run only, and the evaluator now computes its diagnosis from
+the rows instead.
+
+The baseline found two failure modes. First, entrypoint detection handled framework route
+decorators and `__main__` guards only, so a Django URLconf, a Celery task, a console script, a
+multiprocessing worker and a library's public API had no root to search from. Second, three
+silent negatives: `flack` calls `bleach.clean` inside `render_markdown`, a method on a model
+reached through `self`; `coscup-volunteer` calls `SandboxedEnvironment()` inside a class
+`__init__`, reached by instantiating the class; `openwebtext` calls `Cleaner()` inside a plain
+function a worker pool invokes. The engine answered NOT_OBSERVED on all three. On precision, the
+baseline's zero false positives rested mostly on trivial negatives, and its strongest negative,
+`bleach_extras-cleaner` (every textual hit for lxml's `Cleaner` is bleach's own class of the same
+name), abstained rather than being answered correctly.
+
+The fix for both modes was developed against `eval/dev_corpus/` only, under
+`eval/SPLIT_PROTOCOL.md`. This corpus was not run while that work was in progress.

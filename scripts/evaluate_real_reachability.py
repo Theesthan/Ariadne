@@ -225,6 +225,7 @@ def run_case(case: real_corpus.Case, label: real_corpus.Label, *, cache: Path) -
         "entrypoint_kinds": "",
         "entrypoint_coverage": 0.0,
         "files": 0,
+        "reasons": [],
     }
 
     try:
@@ -283,6 +284,7 @@ def run_case(case: real_corpus.Case, label: real_corpus.Label, *, cache: Path) -
 
     row["actual"] = status_for_symbol(trace, case.symbol_fqn)
     row["advisory_status"] = str(trace.status)
+    row["reasons"] = [str(r) for r in (getattr(trace, "unresolved_reasons", ()) or ())]
     row["reached"] = sorted(reached_symbols(trace))
     paths = [
         p
@@ -307,6 +309,82 @@ def run_case(case: real_corpus.Case, label: real_corpus.Label, *, cache: Path) -
 
 def _fmt(value: float) -> str:
     return f"{value * 100:.1f}%"
+
+
+def diagnosis(rows: list[dict]) -> list[str]:
+    """The diagnosis section, computed from this run's rows and nothing else.
+
+    It used to be narrative written for the held-out baseline, naming its cases and stating what
+    entrypoint detection could not see. That prose was printed into every report, including one
+    for a corpus that contains none of those cases, and it would have kept saying a URLconf is
+    invisible after the engine learned to read one. History belongs in a corpus's own
+    REPORT_NOTES.md; this section only says what the rows say.
+    """
+    lines: list[str] = []
+    add = lines.append
+    positives = [r for r in rows if r["expected"] == "REACHABLE"]
+    add("## Diagnosis: where the recall goes")
+    add("")
+    add("Every REACHABLE-labelled case, grouped by what the engine said. Computed from this run's "
+        "rows: no case outside this corpus is named here.")
+    add("")
+    add("| Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |")
+    add("|---|---|---|---|")
+    for engine_said in ("REACHABLE", "POTENTIALLY_REACHABLE", "NOT_OBSERVED", "UNKNOWN", "ERROR"):
+        group = [r for r in positives if r["actual"] == engine_said]
+        if not group:
+            continue
+        counts = sorted(int(r.get("entrypoints") or 0) for r in group)
+        kinds = sorted({k for r in group for k in str(r.get("entrypoint_kinds") or "").split(",") if k})
+        add(f"| {engine_said} | {len(group)} | {counts[0]} / {counts[len(counts) // 2]} / {counts[-1]} | "
+            f"{', '.join(kinds) or 'none'} |")
+    add("")
+
+    abstained = [r for r in positives if r["actual"] == "UNKNOWN"]
+    add(f"**Abstained, {len(abstained)} cases.** The engine declined to answer, which counts as a "
+        "miss here. Grouped by the first reason the engine itself recorded:")
+    add("")
+    if abstained:
+        by_reason: dict[str, list[str]] = {}
+        for r in abstained:
+            reasons = r.get("reasons") or ["(none recorded)"]
+            by_reason.setdefault(str(reasons[0]).split(":", 1)[0], []).append(r["case_id"])
+        add("| Engine's reason | Cases | Which |")
+        add("|---|---|---|")
+        for reason, ids in sorted(by_reason.items(), key=lambda kv: (-len(kv[1]), kv[0])):
+            add(f"| `{reason}` | {len(ids)} | {', '.join(f'`{i}`' for i in sorted(ids))} |")
+        add("")
+
+    silent = [r for r in positives if r["actual"] == "NOT_OBSERVED"]
+    if not silent:
+        add("**Asserted a negative, 0 cases.** None. No REACHABLE-labelled case was answered "
+            "NOT_OBSERVED, so every miss above is the engine declining, not the engine being wrong.")
+    else:
+        add(f"**Asserted a negative, {len(silent)} cases.** The serious kind of miss: NOT_OBSERVED "
+            "reads as \"we looked and found nothing\" where the labeller found a call.")
+        add("")
+        for r in silent:
+            add(f"- `{r['case_id']}` ({r.get('entrypoints', 0)} entrypoints, "
+                f"{r.get('entrypoint_kinds') or 'none'}): call at {'; '.join(r.get('evidence') or [])}.")
+    add("")
+
+    negatives = [r for r in rows if r["expected"] == "NOT_OBSERVED"]
+    tns = [r for r in negatives if r["actual"] == "NOT_OBSERVED"]
+    fps = [r for r in negatives if r["actual"] in POSITIVE]
+    hard = [r for r in tns if r.get("negative_kind") == "hard"]
+    add(f"**What precision rests on.** {len(fps)} false positives, {len(tns)} true negatives "
+        f"({len(hard)} hard, {len(tns) - len(hard)} trivial), and "
+        f"{sum(1 for r in negatives if r['actual'] == 'UNKNOWN')} negatives on which the engine "
+        "abstained. A hard negative imports and uses the package and avoids the symbol; a trivial "
+        "one never imports it. Abstentions are not evidence of precision and are not counted as such.")
+    if tns:
+        add("")
+        add("True negatives: " + ", ".join(f"`{r['case_id']}` ({r.get('negative_kind') or '?'})" for r in tns) + ".")
+    if fps:
+        add("")
+        add("False positives: " + ", ".join(f"`{r['case_id']}`" for r in fps) + ".")
+    add("")
+    return lines
 
 
 def write_report(rows: list[dict], totals: dict, corpus_dir: Path, shape: dict) -> None:
@@ -409,72 +487,7 @@ def write_report(rows: list[dict], totals: dict, corpus_dir: Path, shape: dict) 
                 f"{_fmt(s['precision'])} | {_fmt(s['recall'])} |")
         add("")
 
-    add("## Diagnosis: where the recall goes")
-    add("")
-    add("Two distinct failure modes, and the first guess was wrong. Entrypoint count alone does not "
-        "explain the misses: one case succeeds from a single `__main__` guard, and three fail with "
-        "4, 14 and 133 entrypoints detected.")
-    add("")
-    add("| Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |")
-    add("|---|---|---|---|")
-    missed = [r for r in rows if r["expected"] == "REACHABLE"]
-    for engine_said in ("REACHABLE", "POTENTIALLY_REACHABLE", "NOT_OBSERVED", "UNKNOWN", "ERROR"):
-        group = [r for r in missed if r["actual"] == engine_said]
-        if not group:
-            continue
-        counts = sorted(r["entrypoints"] for r in group)
-        kinds = sorted({k for r in group for k in r["entrypoint_kinds"].split(",") if k})
-        add(f"| {engine_said} | {len(group)} | {counts[0]} / {counts[len(counts) // 2]} / {counts[-1]} | "
-            f"{', '.join(kinds) or 'none'} |")
-    add("")
-
-    abstained_rows = [r for r in missed if r["actual"] == "UNKNOWN"]
-    silent = [r for r in missed if r["actual"] == "NOT_OBSERVED"]
-
-    add(f"**Mode 1, {len(abstained_rows)} cases: the entry surface is not recognised, and the engine "
-        "says so.** Entrypoint detection handles framework route decorators and `__main__` guards. "
-        "A Django URLconf, a Celery task, a console script, a multiprocessing worker and a library's "
-        "public API are all invisible to it, so there is no root to search from. These now answer "
-        "UNKNOWN rather than NOT_OBSERVED, which is the honest verdict and still counts as a miss "
-        "here.")
-    add("")
-    add(f"**Mode 2, {len(silent)} cases: a silent negative with ample entrypoints.** These are the "
-        "serious ones, because the engine asserts a negative it cannot support:")
-    add("")
-    for r in silent:
-        add(f"- `{r['case_id']}` ({r['entrypoints']} entrypoints, {r['entrypoint_kinds']}): call at "
-            f"{'; '.join(r['evidence'])}.")
-    add("")
-    add("Reading those three call sites gives one cause. `flack` calls `bleach.clean` inside "
-        "`render_markdown`, a method on a model, reached through `self` from another method. "
-        "`coscup-volunteer` calls `SandboxedEnvironment()` inside a class `__init__`, reached by "
-        "instantiating that class. `openwebtext` calls `Cleaner()` inside a plain function that a "
-        "worker pool invokes. The first two are the receiver-type limitation "
-        "`reports/limitations.md` already declares: a method call whose receiver type is "
-        "unresolved is never promoted to a resolved edge. What this corpus adds is the measurement "
-        "and the consequence: when an unresolved receiver prevents a path from being found, the "
-        "engine reports NOT_OBSERVED, which reads as \"we looked and found nothing\" when nothing "
-        "of the kind happened. It suppresses nothing automatically, and a person reading it will "
-        "still draw the wrong conclusion.")
-    add("")
-    negatives = [r for r in rows if r["expected"] == "NOT_OBSERVED"]
-    tns = [r for r in negatives if r["actual"] == "NOT_OBSERVED"]
-    hard_tn = [r for r in tns if r["negative_kind"] == "hard"]
-    abstained_neg = [r for r in negatives if r["actual"] == "UNKNOWN"]
-    add("**What the precision figure does and does not rest on.** Zero false positives is real: "
-        f"nothing was ever claimed reachable that was not. But it rests on {len(tns)} true "
-        f"negatives, of which only {len(hard_tn)} are hard ones, and all {len(hard_tn)} are the same "
-        "pattern: `yaml.full_load` absent in a repository that calls `yaml.load`. The other "
-        f"{len(tns) - len(hard_tn)} are trivial, where the package is declared transitively and the "
-        f"module is never imported. The remaining {len(abstained_neg)} negatives abstained, "
-        "including the corpus's strongest one, `bleach_extras-cleaner`, where every textual hit for "
-        "lxml's `Cleaner` is in fact bleach's own class of the same name. The engine declined that "
-        "case rather than getting it right, so it is not evidence of precision and is not cited as "
-        "such. A precision of 100% carried mostly by trivial negatives is a weak 100%.")
-    add("")
-    add("Symbol resolution is still not the visible weak part: no import form, alias or version "
-        "comparison produced a wrong positive. What fails is answering *who calls this*.")
-    add("")
+    lines.extend(diagnosis(rows))
     notes = corpus_dir / "REPORT_NOTES.md"
     if notes.is_file():
         # Appended verbatim and owned by the corpus, so one corpus's history can never be printed
