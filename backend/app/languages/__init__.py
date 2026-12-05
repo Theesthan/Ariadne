@@ -93,6 +93,8 @@ class ImportBinding:
     span: SourceSpan
     scope: str
     level: int = 0
+    #: False under `if TYPE_CHECKING:`, which is never true at run time.
+    runtime: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +130,8 @@ class RawCall:
     scope: str
     receiver_kind: ReceiverKind
     note: str = ""
+    #: Inside a lambda body: it runs when the lambda is called, which nothing here tracks.
+    deferred: bool = False
 
 
 @dataclass(frozen=True, slots=True)

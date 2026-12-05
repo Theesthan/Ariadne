@@ -48,9 +48,42 @@ FRAMEWORK_CONSTRUCTORS: dict[tuple[str, str], str] = {
     ("fastapi", "APIRouter"): "fastapi",
     ("flask", "Flask"): "flask",
     ("flask", "Blueprint"): "flask",
+    ("celery", "Celery"): "celery",
+    ("django", "Library"): "django_template",
+    ("django.template", "Library"): "django_template",
+    ("rest_framework.routers", "DefaultRouter"): "drf",
+    ("rest_framework.routers", "SimpleRouter"): "drf",
 }
+#: Frameworks whose route decorators are verified HTTP handlers.
+WEB_FRAMEWORKS = frozenset({"fastapi", "flask"})
+#: Imported decorators that register a function for a framework to call.
+REGISTRATION_IMPORTS: dict[tuple[str, str], str] = {
+    ("celery", "shared_task"): "celery_task",
+    ("celery", "task"): "celery_task",
+    ("django.dispatch", "receiver"): "django_signal",
+}
+#: Methods of a Django `template.Library()` that register a filter or tag.
+TEMPLATE_REGISTRATIONS = frozenset({"filter", "simple_tag", "inclusion_tag", "tag"})
+#: Django functions whose view argument is served at a URL.
+DJANGO_URL_FUNCTIONS = frozenset(
+    {
+        ("django.urls", "path"),
+        ("django.urls", "re_path"),
+        ("django.conf.urls", "url"),
+        ("django.conf.urls", "re_path"),
+    }
+)
 MODULE_QUALNAME = "<module>"
 MAIN_GUARD_QUALNAME = "__main__"
+#: Resolver rule for the link from a class without `__init__` to the base whose `__init__` runs.
+INHERITED_CONSTRUCTION = "inherited_construction"
+#: A view handed to a Django URLconf or a DRF router. A reference, not a call: the framework calls it.
+DJANGO_URLCONF = "django_urlconf"
+#: A name a package `__init__` re-exports. Whether it is API is decided once every module is known,
+#: because only the distribution's top-level package declares one.
+PACKAGE_EXPORT = "package_export"
+#: Notes that mark a RawCall as a reference naming an entry surface rather than a call site.
+ENTRY_REFERENCES = frozenset({DJANGO_URLCONF, PACKAGE_EXPORT})
 
 
 @dataclass
@@ -123,6 +156,25 @@ class PythonAdapter:
         return _payload(parsed).entrypoints
 
 
+def _is_type_checking(test: ast.expr) -> bool:
+    return (isinstance(test, ast.Name) and test.id == "TYPE_CHECKING") or (
+        isinstance(test, ast.Attribute) and test.attr == "TYPE_CHECKING"
+    )
+
+
+def _argument(node: ast.Call, index: int, keyword: str) -> ast.expr | None:
+    if len(node.args) > index and not isinstance(node.args[index], ast.Starred):
+        return node.args[index]
+    return next((k.value for k in node.keywords if k.arg == keyword), None)
+
+
+def _defines_init(node: ast.ClassDef) -> bool:
+    return any(
+        isinstance(stmt, (ast.FunctionDef, ast.AsyncFunctionDef)) and stmt.name == "__init__"
+        for stmt in node.body
+    )
+
+
 def _payload(parsed: ParsedModule) -> PythonTree:
     if not isinstance(parsed.tree, PythonTree):
         raise TypeError(f"{parsed.path}: not parsed by the Python adapter")
@@ -146,6 +198,9 @@ class _Extractor:
         self._scopes: list[str] = []
         self._symbols: list[str] = []
         self._quals: list[str] = []
+        self._lambda_depth = 0
+        self._type_checking = 0
+        self._all: tuple[str, ...] | None = None
 
     # -- infrastructure ----------------------------------------------------
     def _span(self, node: ast.AST) -> SourceSpan:
@@ -206,8 +261,25 @@ class _Extractor:
             )
         )
         self._block(tree.body)
+        if self._all is not None:
+            # A literal `__all__` is the author's own statement of the API, so it wins over
+            # "every public name imported here".
+            self.calls = [
+                c for c in self.calls if c.note != PACKAGE_EXPORT or c.dotted[0] in self._all
+            ]
         self._symbols.pop()
         self._scopes.pop()
+
+    def _record_all(self, node: ast.Assign) -> None:
+        """Remember a literal `__all__` at module scope. A computed one is left alone."""
+        if len(self._scopes) != 1 or not any(
+            isinstance(t, ast.Name) and t.id == "__all__" for t in node.targets
+        ):
+            return
+        if isinstance(node.value, (ast.List, ast.Tuple)) and all(
+            isinstance(e, ast.Constant) and isinstance(e.value, str) for e in node.value.elts
+        ):
+            self._all = tuple(e.value for e in node.value.elts)  # type: ignore[attr-defined]
 
     def _block(self, body: list[ast.stmt]) -> None:
         for stmt in body:
@@ -225,7 +297,13 @@ class _Extractor:
             self._class(node)
         elif isinstance(node, ast.If) and self._is_main_guard(node):
             self._main_guard(node)
+        elif isinstance(node, ast.If) and _is_type_checking(node.test):
+            self._type_checking += 1
+            self._block(node.body)
+            self._type_checking -= 1
+            self._block(node.orelse)
         elif isinstance(node, ast.Assign):
+            self._record_all(node)
             for target in node.targets:
                 self._bind_target(target, "assign")
             self._assign_value(node)
@@ -271,7 +349,10 @@ class _Extractor:
             else:
                 local = target = alias.name.split(".")[0]
             self.imports.append(
-                ImportBinding(local, target, None, self._span(node), self._scopes[-1])
+                ImportBinding(
+                    local, target, None, self._span(node), self._scopes[-1],
+                    runtime=self._type_checking == 0,
+                )
             )
             self._bind(local, "import", node)
 
@@ -303,9 +384,28 @@ class _Extractor:
                 continue
             local = alias.asname or alias.name
             self.imports.append(
-                ImportBinding(local, target, alias.name, self._span(node), self._scopes[-1], level)
+                ImportBinding(
+                    local, target, alias.name, self._span(node), self._scopes[-1], level,
+                    runtime=self._type_checking == 0,
+                )
             )
             self._bind(local, "import", node)
+            self._package_export(local, node)
+
+    def _package_export(self, local: str, node: ast.ImportFrom) -> None:
+        """A public name imported at a package `__init__`'s top level is a candidate API name."""
+        if not self.is_package or local.startswith("_") or len(self._scopes) != 1:
+            return
+        self.calls.append(
+            RawCall(
+                dotted=(local,),
+                span=self._span(node),
+                caller_symbol_id=self._symbols[-1],
+                scope=self._scopes[-1],
+                receiver_kind="name",
+                note=PACKAGE_EXPORT,
+            )
+        )
 
     def _function(self, node: ast.FunctionDef | ast.AsyncFunctionDef) -> None:
         self._bind(node.name, "def", node)
@@ -326,7 +426,7 @@ class _Extractor:
                 decorators=decorators,
             )
         )
-        self._register_route(symbol_id, decorators)
+        self._register_entry(symbol_id, decorators)
         self._push_scope(own_scope, "function")
         self._symbols.append(symbol_id)
         self._quals.append(node.name)
@@ -367,11 +467,35 @@ class _Extractor:
         )
         for base in node.bases:
             self._expr(base)
+        if not _defines_init(node):
+            self._inherited_construction(self._symbol_id(qualname), node.bases)
         self._push_scope(own_scope, "class")
         self._quals.append(node.name)
         self._block(node.body)
         self._quals.pop()
         self._scopes.pop()
+
+    def _inherited_construction(self, class_symbol: str, bases: list[ast.expr]) -> None:
+        """Constructing a class with no `__init__` of its own runs its base's.
+
+        Recorded as a call from the class to each base, so the ordinary resolver decides what the
+        base is: a class in this repository, or a library class such as lxml's `Cleaner`. A class
+        that defines `__init__` gets no such link, because its own replaces the base's and a
+        `super().__init__()` call is not something this resolver can name.
+        """
+        for base in bases:
+            dotted, receiver, _ = self._callee(base)
+            if dotted and receiver in {"name", "attribute"}:
+                self.calls.append(
+                    RawCall(
+                        dotted=dotted,
+                        span=self._span(base),
+                        caller_symbol_id=class_symbol,
+                        scope=self._scopes[-1],
+                        receiver_kind=receiver,
+                        note=INHERITED_CONSTRUCTION,
+                    )
+                )
 
     def _decorators(self, node: ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
         refs: list[DecoratorRef] = []
@@ -381,15 +505,84 @@ class _Extractor:
             refs.append(DecoratorRef(dotted, self._span(dec)))
         return tuple(refs)
 
-    def _register_route(self, symbol_id: str, decorators: tuple[DecoratorRef, ...]) -> None:
+    def _register_entry(self, symbol_id: str, decorators: tuple[DecoratorRef, ...]) -> None:
+        """A decorator that hands the function to a framework makes the framework its caller."""
         for ref in decorators:
-            if len(ref.dotted) < 2 or ref.dotted[-1] not in ROUTE_ATTRS:
-                continue
-            framework = self.framework_objects.get(ref.dotted[0])
-            kind = f"{framework}_route" if framework else "route_unverified"
-            detail = ".".join(ref.dotted)
-            self.entrypoints.append(EntrypointHint(symbol_id, kind, detail, ref.span))
+            kind = self._entry_kind(ref.dotted)
+            if kind is not None:
+                self.entrypoints.append(
+                    EntrypointHint(symbol_id, kind, ".".join(ref.dotted), ref.span)
+                )
+                return
+
+    def _entry_kind(self, dotted: tuple[str, ...]) -> str | None:
+        if not dotted:
+            return None
+        registered = REGISTRATION_IMPORTS.get(self._import_pair(dotted) or ("", ""))
+        if registered is not None:
+            return registered
+        if len(dotted) < 2:
+            return None
+        owner = self.framework_objects.get(dotted[0])
+        if dotted[-1] in ROUTE_ATTRS:
+            return f"{owner}_route" if owner in WEB_FRAMEWORKS else "route_unverified"
+        if len(dotted) == 2 and dotted[1] in TEMPLATE_REGISTRATIONS and owner == "django_template":
+            return "django_template_tag"
+        if dotted[-1] == "task":
+            if owner == "celery":
+                return "celery_task"
+            if owner is not None:
+                return None
+            head = next((b for b in self.imports if b.local_name == dotted[0]), None)
+            if head is not None and head.attr is None:
+                # `import invoke; @invoke.task`: the head is a module, so this is a module's own
+                # decorator. `celery.task` itself is caught above as an import pair.
+                return None
+            # ponytail: an app imported from elsewhere (`from proj.celery import app`) or built by
+            # a factory cannot be verified from this file, so it is accepted and labelled
+            # unverified, as routes already are.
+            return "celery_task_unverified"
+        return None
+
+    def _route_reference(self, node: ast.Call, dotted: tuple[str, ...]) -> None:
+        """Record the view a Django URLconf or a DRF router serves, as a reference to resolve.
+
+        `path("a/", views.article)` never calls `article`; Django does, per request. So the view is
+        recorded as an entry reference, never as a call edge, and the resolver turns it into an
+        entrypoint. A class-based view (`X.as_view()`) and a router's ViewSet name the class.
+        """
+        if not dotted:
             return
+        if self._import_pair(dotted) in DJANGO_URL_FUNCTIONS:
+            view = _argument(node, 1, "view")
+        elif (
+            len(dotted) == 2
+            and dotted[1] == "register"
+            and self.framework_objects.get(dotted[0]) == "drf"
+        ):
+            view = _argument(node, 1, "viewset")
+        else:
+            return
+        if (
+            isinstance(view, ast.Call)
+            and isinstance(view.func, ast.Attribute)
+            and view.func.attr == "as_view"
+        ):
+            view = view.func.value
+        if view is None:
+            return
+        ref, receiver, _ = self._callee(view)
+        if ref and receiver in {"name", "attribute"}:
+            self.calls.append(
+                RawCall(
+                    dotted=ref,
+                    span=self._span(view),
+                    caller_symbol_id=self._symbols[-1],
+                    scope=self._scopes[-1],
+                    receiver_kind=receiver,
+                    note=DJANGO_URLCONF,
+                )
+            )
 
     def _assign_value(self, node: ast.Assign) -> None:
         """Record `app = FastAPI()` so route decorators can name their framework."""
@@ -481,8 +674,10 @@ class _Extractor:
                     scope=self._scopes[-1],
                     receiver_kind=receiver,
                     note=note,
+                    deferred=self._lambda_depth > 0,
                 )
             )
+            self._route_reference(node, dotted)
             if receiver == "dynamic":
                 self.diagnostics.append(
                     Diagnostic(
@@ -504,7 +699,9 @@ class _Extractor:
             self._push_scope(own_scope, "function")
             for arg in self._args(node.args):
                 self._bind(arg, "param", node)
+            self._lambda_depth += 1
             self._expr(node.body)
+            self._lambda_depth -= 1
             self._scopes.pop()
             return
         if isinstance(node, (ast.ListComp, ast.SetComp, ast.GeneratorExp, ast.DictComp)):

@@ -53,9 +53,10 @@ from .symbol_resolution import (
 #: The value is a judgement, and it is declared rather than tuned: it was set once, before being
 #: measured against the real corpus, and it is deliberately conservative. Raising it makes the
 #: engine abstain more and claim fewer negatives; lowering it lets thinner evidence support a
-#: suppression. Entrypoint detection currently recognises framework route decorators and `__main__`
-#: guards, so a project whose real entry surface is a Django URLconf, a Celery task, a console
-#: script or a library's public API lands below this line and is told so.
+#: suppression. Entrypoint detection recognises route decorators, `__main__` guards, Django URLconf
+#: views and DRF routers, Celery tasks, Django template tags and signal receivers, and the names a
+#: library's top-level package exports. A project whose real entry surface is none of those (a
+#: console script, a worker pool, a Flask-Admin action) lands below this line and is told so.
 MIN_ENTRYPOINT_COVERAGE = 0.20
 
 #: The complete status vocabulary. Nothing outside this tuple is ever reported.
@@ -595,7 +596,11 @@ def _build_path(
             from_node=sink_caller,
             to_node=call.symbol_fqn,
             edge_type="calls",
-            certainty="resolved" if link_certainty == "resolved" else "ambiguous",
+            certainty=(
+                "resolved"
+                if link_certainty == "resolved" and call.certainty == "resolved"
+                else "ambiguous"
+            ),
             resolver_rule=call.resolver_rule,
             location=SourceLocation.from_span(call.span),
         )

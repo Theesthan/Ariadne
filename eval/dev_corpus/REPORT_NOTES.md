@@ -91,3 +91,38 @@ than abstaining: a single-file tool whose `__main__` guard gives enough entrypoi
 `MIN_ENTRYPOINT_COVERAGE`, where the calls are methods on `LSBEncode` and `LSBDecode` and the
 receiver is not resolved. That is failure mode 2 reproduced in nine lines of context, which makes it
 the cheapest case here to debug against.
+
+## Analyser 1.1.0: what changed, and what it was checked against
+
+Developed against this corpus only. The held-out corpus was not run until the work was finished,
+and was then run once. Every rule below has a unit test in `backend/tests/test_entry_surfaces.py`
+with a negative partner that must stay negative, because a corpus whose negatives are all "the
+symbol is never called" cannot catch an entry surface that is too broad. That is a real gap in
+this corpus, and those tests are the only guard against it.
+
+- **Constructing a class runs its `__init__`**, and a class with no `__init__` runs its base's,
+  including a library base (`class BodyCleaner(Cleaner)`). This is what fixed
+  `dev-lsb-steganography-eval`, the silent negative recorded above.
+- **Framework entry surfaces**: a view a Django URLconf (`path`, `re_path`, `url`) or a DRF router
+  serves, with a class-based view's public methods; Celery tasks; Django template filters and tags
+  registered on a `template.Library()`; Django signal receivers.
+- **A library's entry surface is what its top-level package re-exports.** Re-exporting a library
+  symbol is never counted as calling it, and sub-package and test-package exports are ignored.
+- **Importing a module runs its top level.** Found because the previous rule made the engine
+  confident enough to answer on `gorschal/wanish`, and it answered NOT_OBSERVED for a `Cleaner(...)`
+  at module scope. A silent negative introduced by a fix, caught on this corpus before it shipped.
+- **A call inside a lambda body is never claimed certain**, since nothing tracks whether the lambda
+  is called. Required by the previous rule, which made module-level lambdas reachable.
+- **`from . import views; views.f()` resolves.** Django's own idiom was unresolvable before.
+
+**The control case recommended above was not added.** It was meant to be added before the work
+started, and it was not; adding one now, after seeing the results, is exactly what that note
+warned against. Regression coverage for route decorators comes from the fixture suite in
+`backend/tests/test_reachability.py`, which still passes unchanged.
+
+**Console scripts are not read.** No case here needs them (`Juniper/jsnapy` is reached through the
+`__main__` guard that calls `main()`), so the rule was not built.
+
+**Known remaining misses**, all of them abstentions rather than wrong answers: a dynamic import or
+reflection the entrypoints reach (`dynamic_frontier_reachable`, mostly Django projects), and
+entry surfaces still unmodelled (a Flask-Admin action, Django model field hooks).

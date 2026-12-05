@@ -18,15 +18,15 @@ Cases from one repository are correlated and cases from one advisory more so, so
 
 | Metric | Value | 95% Wilson CI | Target | Verdict |
 |---|---|---|---|---|
-| Precision | 100.0% | [0.57, 1.00] | >= 90.0% | INCONCLUSIVE |
-| Recall (abstentions count as misses) | 23.8% | [0.11, 0.45] | >= 85.0% | **FAIL** |
-| Exact agreement | 40.0% | | | |
-| Coverage (answered / scored) | 47.5% | | | |
+| Precision | 100.0% | [0.72, 1.00] | >= 90.0% | INCONCLUSIVE |
+| Recall (abstentions count as misses) | 47.6% | [0.28, 0.68] | >= 85.0% | **FAIL** |
+| Exact agreement | 60.0% | | | |
+| Coverage (answered / scored) | 72.5% | | | |
 
 
 A verdict is decided by the interval, not the point estimate: PASS only when the whole interval clears the target, FAIL only when it all falls below, INCONCLUSIVE when the sample cannot tell success from luck. A precision of 100% over very few answered negatives reads as INCONCLUSIVE, which is what it deserves.
 
-Confusion matrix on the 40 scored cases: TP 5 / FP 0 / FN 16 / TN 11. Analyser abstained on 21, errored on 0. 5 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
+Confusion matrix on the 40 scored cases: TP 10 / FP 0 / FN 11 / TN 14. Analyser abstained on 11, errored on 0. 5 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
 
 ## By selection route
 
@@ -34,8 +34,8 @@ A corpus built by searching for the symbol is almost all positives, so negatives
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| code_search_positive | 22 | 5 | 0 | 16 | 0 | 100.0% | 23.8% |
-| dependent_negative | 18 | 0 | 0 | 0 | 11 | 0.0% | 0.0% |
+| code_search_positive | 22 | 10 | 0 | 11 | 1 | 100.0% | 47.6% |
+| dependent_negative | 18 | 0 | 0 | 0 | 13 | 0.0% | 0.0% |
 
 ## By negative difficulty
 
@@ -43,8 +43,8 @@ A trivial negative never imports the module, so finding nothing there is easy an
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| hard | 9 | 0 | 0 | 0 | 3 | 0.0% | 0.0% |
-| trivial | 10 | 0 | 0 | 0 | 8 | 0.0% | 0.0% |
+| hard | 9 | 0 | 0 | 0 | 5 | 0.0% | 0.0% |
+| trivial | 10 | 0 | 0 | 0 | 9 | 0.0% | 0.0% |
 
 ## By advisory
 
@@ -52,11 +52,11 @@ Concentration matters: a strong result driven by one advisory is one result, not
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| CVE-2019-10906 | 7 | 0 | 0 | 3 | 3 | 0.0% | 0.0% |
-| CVE-2020-14343 | 12 | 4 | 0 | 2 | 5 | 100.0% | 66.7% |
-| CVE-2020-6802 | 5 | 1 | 0 | 4 | 0 | 100.0% | 20.0% |
-| CVE-2021-43818 | 8 | 0 | 0 | 5 | 1 | 0.0% | 0.0% |
-| CVE-2022-22817 | 8 | 0 | 0 | 2 | 2 | 0.0% | 0.0% |
+| CVE-2019-10906 | 7 | 1 | 0 | 2 | 3 | 100.0% | 33.3% |
+| CVE-2020-14343 | 12 | 5 | 0 | 1 | 5 | 100.0% | 83.3% |
+| CVE-2020-6802 | 5 | 2 | 0 | 3 | 0 | 100.0% | 40.0% |
+| CVE-2021-43818 | 8 | 2 | 0 | 3 | 3 | 100.0% | 40.0% |
+| CVE-2022-22817 | 8 | 0 | 0 | 2 | 3 | 0.0% | 0.0% |
 
 ## By version source
 
@@ -64,32 +64,38 @@ Concentration matters: a strong result driven by one advisory is one result, not
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| constructed | 30 | 3 | 0 | 13 | 7 | 100.0% | 18.8% |
-| declared | 10 | 2 | 0 | 3 | 4 | 100.0% | 40.0% |
+| constructed | 30 | 7 | 0 | 9 | 9 | 100.0% | 43.8% |
+| declared | 10 | 3 | 0 | 2 | 5 | 100.0% | 60.0% |
 
 ## Diagnosis: where the recall goes
 
-Two distinct failure modes, and the first guess was wrong. Entrypoint count alone does not explain the misses: one case succeeds from a single `__main__` guard, and three fail with 4, 14 and 133 entrypoints detected.
+Every REACHABLE-labelled case, grouped by what the engine said. Computed from this run's rows: no case outside this corpus is named here.
 
 | Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |
 |---|---|---|---|
-| REACHABLE | 5 | 1 / 7 / 26 | main_guard, route_unverified |
-| NOT_OBSERVED | 3 | 4 / 14 / 133 | fastapi_route, flask_route, main_guard, route_unverified |
-| UNKNOWN | 13 | 0 / 1 / 29 | flask_route, main_guard, none, route_unverified |
+| REACHABLE | 10 | 2 / 14 / 52 | celery_task_unverified, django_template_tag, django_urlconf, import_time, main_guard, package_export, route_unverified |
+| NOT_OBSERVED | 5 | 3 / 8 / 196 | celery_task_unverified, fastapi_route, flask_route, import_time, main_guard, package_export, route_unverified |
+| UNKNOWN | 6 | 0 / 3 / 32 | import_time, main_guard, none, route_unverified |
 
-**Mode 1, 13 cases: the entry surface is not recognised, and the engine says so.** Entrypoint detection handles framework route decorators and `__main__` guards. A Django URLconf, a Celery task, a console script, a multiprocessing worker and a library's public API are all invisible to it, so there is no root to search from. These now answer UNKNOWN rather than NOT_OBSERVED, which is the honest verdict and still counts as a miss here.
+**Abstained, 6 cases.** The engine declined to answer, which counts as a miss here. Grouped by the first reason the engine itself recorded:
 
-**Mode 2, 3 cases: a silent negative with ample entrypoints.** These are the serious ones, because the engine asserts a negative it cannot support:
+| Engine's reason | Cases | Which |
+|---|---|---|
+| `entrypoint_coverage_insufficient` | 4 | `iris-sandboxedenvironment`, `landez-eval`, `nytdiff-clean`, `temporal_graph-load` |
+| `dynamic_frontier_reachable` | 1 | `mailur-cleaner` |
+| `no_entrypoints_detected` | 1 | `requests-html-cleaner` |
 
-- `coscup-volunteer-sandboxedenvironment` (133 entrypoints, fastapi_route,flask_route,main_guard): call at module/sender.py:143; module/sender.py:145; module/sender.py:152.
-- `flack-clean` (14 entrypoints, flask_route,main_guard,route_unverified): call at flack/models.py:145.
-- `openwebtext-cleaner` (4 entrypoints, main_guard): call at scrapers.py:34.
+**Asserted a negative, 5 cases.** The serious kind of miss: NOT_OBSERVED reads as "we looked and found nothing" where the labeller found a call.
 
-Reading those three call sites gives one cause. `flack` calls `bleach.clean` inside `render_markdown`, a method on a model, reached through `self` from another method. `coscup-volunteer` calls `SandboxedEnvironment()` inside a class `__init__`, reached by instantiating that class. `openwebtext` calls `Cleaner()` inside a plain function that a worker pool invokes. The first two are the receiver-type limitation `reports/limitations.md` already declares: a method call whose receiver type is unresolved is never promoted to a resolved edge. What this corpus adds is the measurement and the consequence: when an unresolved receiver prevents a path from being found, the engine reports NOT_OBSERVED, which reads as "we looked and found nothing" when nothing of the kind happened. It suppresses nothing automatically, and a person reading it will still draw the wrong conclusion.
+- `bleach_extras-clean` (4 entrypoints, import_time,package_export): call at demo.py:14; demo.py:25.
+- `coscup-volunteer-sandboxedenvironment` (196 entrypoints, celery_task_unverified,fastapi_route,flask_route,import_time,main_guard): call at module/sender.py:143; module/sender.py:145; module/sender.py:152.
+- `flack-clean` (23 entrypoints, celery_task_unverified,flask_route,import_time,main_guard,route_unverified): call at flack/models.py:145.
+- `kle_render-eval` (3 entrypoints, flask_route,import_time,main_guard): call at key.py:417; key.py:418; key.py:419.
+- `openwebtext-cleaner` (8 entrypoints, import_time,main_guard): call at scrapers.py:34.
 
-**What the precision figure does and does not rest on.** Zero false positives is real: nothing was ever claimed reachable that was not. But it rests on 11 true negatives, of which only 3 are hard ones, and all 3 are the same pattern: `yaml.full_load` absent in a repository that calls `yaml.load`. The other 8 are trivial, where the package is declared transitively and the module is never imported. The remaining 8 negatives abstained, including the corpus's strongest one, `bleach_extras-cleaner`, where every textual hit for lxml's `Cleaner` is in fact bleach's own class of the same name. The engine declined that case rather than getting it right, so it is not evidence of precision and is not cited as such. A precision of 100% carried mostly by trivial negatives is a weak 100%.
+**What precision rests on.** 0 false positives, 14 true negatives (5 hard, 9 trivial), and 5 negatives on which the engine abstained. A hard negative imports and uses the package and avoids the symbol; a trivial one never imports it. Abstentions are not evidence of precision and are not counted as such.
 
-Symbol resolution is still not the visible weak part: no import form, alias or version comparison produced a wrong positive. What fails is answering *who calls this*.
+True negatives: `articulated-animation-eval` (hard), `articulated-animation-full_load` (hard), `bleach_extras-cleaner` (hard), `bottle-blog-engine-full_load` (hard), `bottle-blog-engine-sandboxedenvironment` (trivial), `coscup-volunteer-cleaner` (trivial), `coscup-volunteer-eval` (trivial), `coscup-volunteer-load` (trivial), `cvpr2022-dagan-full_load` (hard), `flack-sandboxedenvironment` (trivial), `kle_render-cleaner` (trivial), `openwebtext-eval` (trivial), `openwebtext-load` (trivial), `pingpongladder-sandboxedenvironment` (trivial).
 
 ## Left as an open design question, deliberately
 
@@ -140,35 +146,47 @@ Published because `PROTOCOL.md` section 2 requires it.
   corpus, whose own baseline printed "Precision 100% PASS" on a single true positive.
 - **No label was changed** after any run.
 
+## Baseline diagnosis (2026-12-05, reachability analyser 1.0.0)
+
+Kept as history. Until analyser 1.1.0 this was printed by the evaluator as if it described every
+run; it describes the first held-out run only, and the evaluator now computes its diagnosis from
+the rows instead.
+
+The baseline found two failure modes. First, entrypoint detection handled framework route
+decorators and `__main__` guards only, so a Django URLconf, a Celery task, a console script, a
+multiprocessing worker and a library's public API had no root to search from. Second, three
+silent negatives: `flack` calls `bleach.clean` inside `render_markdown`, a method on a model
+reached through `self`; `coscup-volunteer` calls `SandboxedEnvironment()` inside a class
+`__init__`, reached by instantiating the class; `openwebtext` calls `Cleaner()` inside a plain
+function a worker pool invokes. The engine answered NOT_OBSERVED on all three. On precision, the
+baseline's zero false positives rested mostly on trivial negatives, and its strongest negative,
+`bleach_extras-cleaner` (every textual hit for lxml's `Cleaner` is bleach's own class of the same
+name), abstained rather than being answered correctly.
+
+The fix for both modes was developed against `eval/dev_corpus/` only, under
+`eval/SPLIT_PROTOCOL.md`. This corpus was not run while that work was in progress.
+
 ## Disagreements
 
-24 of 40 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
+16 of 40 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
 
 | Case | Symbol | Label | Analyser | Evidence for the label | Analyser note |
 |---|---|---|---|---|---|
-| `articulated-animation-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in augmentation.py | no path |
-| `bleach_extras-clean` | `bleach.clean` | REACHABLE | UNKNOWN | demo.py:14; demo.py:25 | no path |
-| `bleach_extras-cleaner` | `lxml.html.clean.Cleaner` | NOT_OBSERVED | UNKNOWN | grep -rn 'Cleaner' --include=*.py . -> 3 hits, all 'from bleach.sanitizer import Cleaner' | no path |
+| `bleach_extras-clean` | `bleach.clean` | REACHABLE | NOT_OBSERVED | demo.py:14; demo.py:25 | no path |
 | `coscup-volunteer-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | NOT_OBSERVED | module/sender.py:143; module/sender.py:145; module/sender.py:152 | no path |
 | `cvpr2022-dagan-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in 4 files | no path |
-| `djangosnippets.org-clean` | `bleach.clean` | REACHABLE | UNKNOWN | cab/utils.py:164 | no path |
 | `djangosnippets.org-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rnE '^\s*(import PIL|from PIL)' --include=*.py . -> no hits across 92 files | no path |
-| `extruct-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | extruct/w3cmicrodata.py:28 | no path |
 | `flack-clean` | `bleach.clean` | REACHABLE | NOT_OBSERVED | flack/models.py:145 | no path |
 | `iris-load` | `yaml.load` | NOT_OBSERVED | UNKNOWN | grep -rnE '(^|[^.\w])yaml\.load\s*\(' --include=*.py . -> no hits; yaml imported in 4 files | no path |
 | `iris-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | src/iris/api.py:671; src/iris/api.py:699; src/iris/api.py:2569 | no path |
-| `kle_render-cleaner` | `lxml.html.clean.Cleaner` | NOT_OBSERVED | UNKNOWN | grep -rnE '^\s*(import lxml|from lxml)' --include=*.py . -> no hits | no path |
-| `kle_render-eval` | `PIL.ImageMath.eval` | REACHABLE | UNKNOWN | key.py:417; key.py:418; key.py:419 | no path |
+| `kle_render-eval` | `PIL.ImageMath.eval` | REACHABLE | NOT_OBSERVED | key.py:417; key.py:418; key.py:419 | no path |
 | `landez-eval` | `PIL.ImageMath.eval` | REACHABLE | UNKNOWN | landez/filters.py:61; landez/filters.py:91; landez/filters.py:100 | no path |
 | `mailur-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | mailur/html.py:34 | no path |
-| `md2pdf-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | src/md2pdf/core.py:76 | no path |
 | `nytdiff-clean` | `bleach.clean` | REACHABLE | UNKNOWN | nytdiff.py:302 | no path |
 | `nytdiff-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in nytdiff.py | no path |
 | `openwebtext-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | NOT_OBSERVED | scrapers.py:34 | no path |
-| `qface-load` | `yaml.load` | REACHABLE | UNKNOWN | cli.py:18; qface/generator.py:417; qface/idl/listener.py:132 | no path |
 | `qface-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | NOT_OBSERVED | UNKNOWN | grep -rn 'SandboxedEnvironment' --include=*.py . -> no hits; jinja2 imported in 2 files | no path |
 | `requests-html-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | requests_html.py:30 | no path |
-| `sketchy-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | sketchy/controllers/tasks.py:134 | no path |
 | `temporal_graph-load` | `yaml.load` | REACHABLE | UNKNOWN | run.py:23; run.py:76 | no path |
 
 ## Cases the labeller could not settle
@@ -177,61 +195,61 @@ Published rather than dropped. These abstain because the catalogued symbol is a 
 
 | Case | Symbol | Analyser | Why the label abstains |
 |---|---|---|---|
-| `extruct-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | extruct/w3cmicrodata.py:253 calls cleaner.clean_html(node) on a Cleaner instance |
+| `extruct-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | extruct/w3cmicrodata.py:253 calls cleaner.clean_html(node) on a Cleaner instance |
 | `mailur-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | mailur/html.py:43 calls cleaner.clean_html(htm) on a Cleaner instance |
 | `openwebtext-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | scrapers.py:40 calls cleaner.clean_html(html) on a Cleaner instance |
 | `requests-html-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | requests_html.py:232 calls cleaner.clean_html(...) on a Cleaner instance, not the module function |
-| `sketchy-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | sketchy/controllers/tasks.py:135 calls cleaner.clean_html(content) on a Cleaner instance |
+| `sketchy-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | sketchy/controllers/tasks.py:135 calls cleaner.clean_html(content) on a Cleaner instance |
 
 ## Every case
 
 | Case | Repository @ commit | Symbol | Version | Label | Analyser | Paths | Entrypoints |
 |---|---|---|---|---|---|---|---|
-| `ai-terminal-assistant-load` | boukeversteegh/ai-terminal-assistant @ `56baf93eaaef` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 1 (main_guard) |
-| `articulated-animation-eval` | snap-research/articulated-animation @ `03f1968bb1be` | `PIL.ImageMath.eval` | 5.2.0 (declared) | NOT_OBSERVED | UNKNOWN | 0 | 3 (main_guard) |
-| `articulated-animation-full_load` | snap-research/articulated-animation @ `03f1968bb1be` | `yaml.full_load` | 5.1 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 3 (main_guard) |
-| `articulated-animation-load` | snap-research/articulated-animation @ `03f1968bb1be` | `yaml.load` | 5.1 (declared) | REACHABLE | REACHABLE | 3 | 3 (main_guard) |
-| `bleach_extras-clean` | jvanasco/bleach_extras @ `cb88f406d934` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `bleach_extras-cleaner` | jvanasco/bleach_extras @ `cb88f406d934` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 0 (none) |
-| `bottle-blog-engine-full_load` | matael/bottle-blog-engine @ `4211dfe89b23` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 7 (main_guard,route_unverified) |
-| `bottle-blog-engine-load` | matael/bottle-blog-engine @ `4211dfe89b23` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 4 | 7 (main_guard,route_unverified) |
-| `bottle-blog-engine-sandboxedenvironment` | matael/bottle-blog-engine @ `4211dfe89b23` | `jinja2.sandbox.SandboxedEnvironment` | 2.9.6 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 7 (main_guard,route_unverified) |
-| `coscup-volunteer-cleaner` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 133 (fastapi_route,flask_route,main_guard) |
-| `coscup-volunteer-eval` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 133 (fastapi_route,flask_route,main_guard) |
-| `coscup-volunteer-load` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 133 (fastapi_route,flask_route,main_guard) |
-| `coscup-volunteer-sandboxedenvironment` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 133 (fastapi_route,flask_route,main_guard) |
-| `cvpr2022-dagan-eval` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 11 (main_guard) |
-| `cvpr2022-dagan-full_load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 11 (main_guard) |
-| `cvpr2022-dagan-load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 4 | 11 (main_guard) |
-| `djangosnippets.org-clean` | django/djangosnippets.org @ `5c0723ddd099` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `djangosnippets.org-eval` | django/djangosnippets.org @ `5c0723ddd099` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `extruct-clean_html` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | UNKNOWN | 0 | 11 (main_guard,route_unverified) |
-| `extruct-cleaner` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 11 (main_guard,route_unverified) |
-| `flack-clean` | miguelgrinberg/flack @ `57ad5d2f47e8` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | NOT_OBSERVED | 0 | 14 (flask_route,main_guard,route_unverified) |
-| `flack-sandboxedenvironment` | miguelgrinberg/flack @ `57ad5d2f47e8` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 14 (flask_route,main_guard,route_unverified) |
-| `iris-load` | linkedin/iris @ `aa814f0953ce` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 9 (main_guard) |
-| `iris-sandboxedenvironment` | linkedin/iris @ `aa814f0953ce` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 9 (main_guard) |
-| `kle_render-cleaner` | CQCumbers/kle_render @ `a14ccea8e462` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 2 (flask_route,main_guard) |
-| `kle_render-eval` | CQCumbers/kle_render @ `a14ccea8e462` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (flask_route,main_guard) |
-| `landez-eval` | makinacorpus/landez @ `44abac070428` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (main_guard,route_unverified) |
-| `mailur-clean_html` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | UNKNOWN | 0 | 29 (main_guard,route_unverified) |
-| `mailur-cleaner` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 29 (main_guard,route_unverified) |
-| `md2pdf-sandboxedenvironment` | jmaupetit/md2pdf @ `75c9d21c7c6d` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `nytdiff-clean` | j-e-d/NYTdiff @ `cd031b3838f1` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `nytdiff-eval` | j-e-d/NYTdiff @ `cd031b3838f1` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `openwebtext-clean_html` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.clean_html` | 4.3.1 (declared) | UNKNOWN | NOT_OBSERVED | 0 | 4 (main_guard) |
-| `openwebtext-cleaner` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.Cleaner` | 4.3.1 (declared) | REACHABLE | NOT_OBSERVED | 0 | 4 (main_guard) |
-| `openwebtext-eval` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `PIL.ImageMath.eval` | 5.4.1 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 4 (main_guard) |
-| `openwebtext-load` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 4 (main_guard) |
-| `pingpongladder-clean` | florisla/pingpongladder @ `dd8c26bbf540` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | REACHABLE | 3 | 26 (main_guard,route_unverified) |
-| `pingpongladder-sandboxedenvironment` | florisla/pingpongladder @ `dd8c26bbf540` | `jinja2.sandbox.SandboxedEnvironment` | 2.8 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 26 (main_guard,route_unverified) |
-| `qface-load` | Pelagicore/qface @ `1f8dccc6d2b5` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (main_guard) |
-| `qface-sandboxedenvironment` | Pelagicore/qface @ `1f8dccc6d2b5` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 3 (main_guard) |
+| `ai-terminal-assistant-load` | boukeversteegh/ai-terminal-assistant @ `56baf93eaaef` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 2 (import_time,main_guard) |
+| `articulated-animation-eval` | snap-research/articulated-animation @ `03f1968bb1be` | `PIL.ImageMath.eval` | 5.2.0 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 14 (import_time,main_guard,package_export) |
+| `articulated-animation-full_load` | snap-research/articulated-animation @ `03f1968bb1be` | `yaml.full_load` | 5.1 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 14 (import_time,main_guard,package_export) |
+| `articulated-animation-load` | snap-research/articulated-animation @ `03f1968bb1be` | `yaml.load` | 5.1 (declared) | REACHABLE | REACHABLE | 3 | 14 (import_time,main_guard,package_export) |
+| `bleach_extras-clean` | jvanasco/bleach_extras @ `cb88f406d934` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 4 (import_time,package_export) |
+| `bleach_extras-cleaner` | jvanasco/bleach_extras @ `cb88f406d934` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 4 (import_time,package_export) |
+| `bottle-blog-engine-full_load` | matael/bottle-blog-engine @ `4211dfe89b23` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard,route_unverified) |
+| `bottle-blog-engine-load` | matael/bottle-blog-engine @ `4211dfe89b23` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 4 | 8 (import_time,main_guard,route_unverified) |
+| `bottle-blog-engine-sandboxedenvironment` | matael/bottle-blog-engine @ `4211dfe89b23` | `jinja2.sandbox.SandboxedEnvironment` | 2.9.6 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard,route_unverified) |
+| `coscup-volunteer-cleaner` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
+| `coscup-volunteer-eval` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
+| `coscup-volunteer-load` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
+| `coscup-volunteer-sandboxedenvironment` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
+| `cvpr2022-dagan-eval` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 50 (import_time,main_guard,package_export) |
+| `cvpr2022-dagan-full_load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 50 (import_time,main_guard,package_export) |
+| `cvpr2022-dagan-load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 4 | 50 (import_time,main_guard,package_export) |
+| `djangosnippets.org-clean` | django/djangosnippets.org @ `5c0723ddd099` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | REACHABLE | 1 | 52 (django_template_tag,django_urlconf,import_time,main_guard) |
+| `djangosnippets.org-eval` | django/djangosnippets.org @ `5c0723ddd099` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 52 (django_template_tag,django_urlconf,import_time,main_guard) |
+| `extruct-clean_html` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | NOT_OBSERVED | 0 | 34 (import_time,main_guard,package_export,route_unverified) |
+| `extruct-cleaner` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | REACHABLE | 3 | 34 (import_time,main_guard,package_export,route_unverified) |
+| `flack-clean` | miguelgrinberg/flack @ `57ad5d2f47e8` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | NOT_OBSERVED | 0 | 23 (celery_task_unverified,flask_route,import_time,main_guard,route_unverified) |
+| `flack-sandboxedenvironment` | miguelgrinberg/flack @ `57ad5d2f47e8` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 23 (celery_task_unverified,flask_route,import_time,main_guard,route_unverified) |
+| `iris-load` | linkedin/iris @ `aa814f0953ce` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 18 (import_time,main_guard) |
+| `iris-sandboxedenvironment` | linkedin/iris @ `aa814f0953ce` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 18 (import_time,main_guard) |
+| `kle_render-cleaner` | CQCumbers/kle_render @ `a14ccea8e462` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 3 (flask_route,import_time,main_guard) |
+| `kle_render-eval` | CQCumbers/kle_render @ `a14ccea8e462` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 3 (flask_route,import_time,main_guard) |
+| `landez-eval` | makinacorpus/landez @ `44abac070428` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (import_time,main_guard,route_unverified) |
+| `mailur-clean_html` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | UNKNOWN | 0 | 32 (import_time,main_guard,route_unverified) |
+| `mailur-cleaner` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 32 (import_time,main_guard,route_unverified) |
+| `md2pdf-sandboxedenvironment` | jmaupetit/md2pdf @ `75c9d21c7c6d` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | REACHABLE | 1 | 4 (import_time,main_guard,package_export) |
+| `nytdiff-clean` | j-e-d/NYTdiff @ `cd031b3838f1` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (import_time,main_guard) |
+| `nytdiff-eval` | j-e-d/NYTdiff @ `cd031b3838f1` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 2 (import_time,main_guard) |
+| `openwebtext-clean_html` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.clean_html` | 4.3.1 (declared) | UNKNOWN | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
+| `openwebtext-cleaner` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.Cleaner` | 4.3.1 (declared) | REACHABLE | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
+| `openwebtext-eval` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `PIL.ImageMath.eval` | 5.4.1 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
+| `openwebtext-load` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
+| `pingpongladder-clean` | florisla/pingpongladder @ `dd8c26bbf540` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | REACHABLE | 3 | 36 (import_time,main_guard,route_unverified) |
+| `pingpongladder-sandboxedenvironment` | florisla/pingpongladder @ `dd8c26bbf540` | `jinja2.sandbox.SandboxedEnvironment` | 2.8 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 36 (import_time,main_guard,route_unverified) |
+| `qface-load` | Pelagicore/qface @ `1f8dccc6d2b5` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 6 (import_time,main_guard) |
+| `qface-sandboxedenvironment` | Pelagicore/qface @ `1f8dccc6d2b5` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 6 (import_time,main_guard) |
 | `requests-html-clean_html` | psf/requests-html @ `075ac162dc62` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | UNKNOWN | 0 | 0 (none) |
 | `requests-html-cleaner` | psf/requests-html @ `075ac162dc62` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `sketchy-clean_html` | Netflix-Skunkworks/sketchy @ `24909d660955` | `lxml.html.clean.clean_html` | 3.3.5 (declared) | UNKNOWN | UNKNOWN | 0 | 0 (none) |
-| `sketchy-cleaner` | Netflix-Skunkworks/sketchy @ `24909d660955` | `lxml.html.clean.Cleaner` | 3.3.5 (declared) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `temporal_graph-load` | j-petit/temporal_graph @ `a5698eb9462e` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
+| `sketchy-clean_html` | Netflix-Skunkworks/sketchy @ `24909d660955` | `lxml.html.clean.clean_html` | 3.3.5 (declared) | UNKNOWN | NOT_OBSERVED | 0 | 4 (celery_task_unverified,import_time) |
+| `sketchy-cleaner` | Netflix-Skunkworks/sketchy @ `24909d660955` | `lxml.html.clean.Cleaner` | 3.3.5 (declared) | REACHABLE | REACHABLE | 2 | 4 (celery_task_unverified,import_time) |
+| `temporal_graph-load` | j-petit/temporal_graph @ `a5698eb9462e` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (import_time,main_guard) |
 
 ## Exclusions
 
