@@ -32,3 +32,7 @@ deliverables/*.mp4
 
 # Immutable per-run evidence archive (written by snapshot.publish, regenerated on demand)
 backend/data/runs/
+
+# Third-party clones for the real reachability corpus. Never committed: the commit SHA in
+# eval/real_corpus/corpus.json plus scripts/fetch_real_corpus.py is the reproducible artefact.
+eval/real_corpus/.cache/

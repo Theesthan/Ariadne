@@ -173,9 +173,18 @@ def test_mapping_evidence_carries_catalog_provenance():
 
 
 def test_report_declares_analyzer_and_catalog_versions():
+    """The report must declare the catalog it used, not a date frozen into this test.
+
+    This asserted `("2026.12.04",)` and broke the moment real entries were added for the
+    real-repository evaluation. A hardcoded date tests the calendar; what matters is that the
+    report declares exactly the versions the catalog on disk actually holds.
+    """
+    from app.sink_catalog import SinkCatalog
+
     report = run_family("aliasing")
     assert report.analyzer_version
-    assert report.catalog_versions == ("2026.12.04",)
+    assert report.catalog_versions == SinkCatalog.load().catalog_versions
+    assert report.catalog_versions, "a report with no declared catalog version cites nothing"
     assert report.source_digest
 
 
