@@ -1,82 +1,164 @@
 import Link from "next/link";
-import { ObsidianGraph } from "@/components/ObsidianGraph";
-import { Reveal } from "@/components/Reveal";
-import { FindingList } from "@/components/FindingCard";
-import { DepthRings, RiskGauge } from "@/components/RiskGauge";
-import { api, type Severity } from "@/lib/api";
+import { Topbar } from "@/components/shell/Topbar";
+import { DepthHistogram, SeverityBar } from "@/components/charts/primitives";
+import {
+  Panel,
+  PanelHead,
+  SeverityMark,
+  severityOf,
+  type Severity,
+} from "@/components/ui/primitives";
+import { api, type Finding } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-const RANK: Severity[] = ["none", "low", "medium", "high", "critical"];
+function group(findings: Finding[]) {
+  const severity: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, clean: 0 };
+  const byDepth = new Map<number, number>();
+  for (const f of findings) {
+    severity[severityOf(f.severity)] += 1;
+    if (f.cve_id) byDepth.set(f.depth, (byDepth.get(f.depth) ?? 0) + 1);
+  }
+  const depthBins = [...byDepth.keys()]
+    .sort((a, b) => a - b)
+    .map((depth) => ({
+      depth,
+      value: byDepth.get(depth) ?? 0,
+      severity: (depth === 0 ? "medium" : depth === 1 ? "high" : "critical") as Severity,
+    }));
+  return { severity, depthBins };
+}
 
 export default async function AppDetail({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const [apps, findings, graph] = await Promise.all([api.apps(), api.findings(id), api.graph(id)]);
+  const [apps, findings] = await Promise.all([api.apps(), api.findings(id)]);
   const app = apps.find((a) => a.app_id === id);
-  if (!app) return <div className="panel p-6 text-sm text-muted">Unknown application {id}.</div>;
 
-  const byDepth: Record<number, { count: number; worst: Severity }> = {};
-  for (const f of findings) {
-    const cur = byDepth[f.depth] ?? { count: 0, worst: "none" as Severity };
-    byDepth[f.depth] = {
-      count: cur.count + 1,
-      worst: RANK.indexOf(f.severity) > RANK.indexOf(cur.worst) ? f.severity : cur.worst,
-    };
+  if (!app) {
+    return (
+      <>
+        <Topbar title="Application" />
+        <main className="p-7">
+          <Panel className="p-8">
+            <h2 className="text-[16px]">No application with that id</h2>
+            <p className="mt-2 text-[13.5px] text-paper-2">
+              <Link href="/dashboard" className="text-[var(--accent)]">
+                Back to the estate
+              </Link>
+            </p>
+          </Panel>
+        </main>
+      </>
+    );
   }
 
+  const { severity, depthBins } = group(findings);
+  const ranked = [...findings]
+    .filter((f) => f.cve_id || f.status !== "clean")
+    .sort((a, b) => b.risk_score - a.risk_score)
+    .slice(0, 25);
+
   return (
-    <div className="flex flex-col gap-6">
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <Link href="/dashboard" className="num text-[12px] uppercase tracking-wider text-muted hover:text-accent">
-            ← dashboard
-          </Link>
-          <h1 className="display mt-2 text-3xl font-light md:text-4xl">{app.name}</h1>
-          <p className="num mt-2 text-[13.5px] text-muted">
-            {app.app_id} · {app.owner} · criticality {app.business_criticality}
-          </p>
-        </div>
-      </header>
+    <>
+      <Topbar title={app.name}>
+        <SeverityMark severity={severityOf(app.business_criticality)} />
+      </Topbar>
 
-      <section className="grid gap-4 md:grid-cols-[auto_auto_1fr]">
-        <div className="panel flex items-center justify-center p-4">
-          <RiskGauge score={app.risk_score} />
-        </div>
-        <div className="panel flex items-center justify-center p-4">
-          <DepthRings byDepth={byDepth} />
-        </div>
-        <div className="panel grid grid-cols-2 content-start gap-x-6 gap-y-3 p-5 text-sm sm:grid-cols-3">
-          {(
-            [
-              ["Findings", findings.length],
-              ["Transitive", findings.filter((f) => f.status === "transitive_vuln").length],
-              ["KEV", findings.filter((f) => f.kev).length],
-              ["No patch", findings.filter((f) => f.cve_id && !f.patch_available).length],
-              ["Licence", findings.filter((f) => f.status === "license_conflict").length],
-              ["Unmaintained", findings.filter((f) => f.status === "unmaintained").length],
-            ] as const
-          ).map(([k, v]) => (
-            <div key={k}>
-              <div className="text-[11px] uppercase tracking-[0.16em] text-muted">{k}</div>
-              <div className="num mt-1 text-2xl">{v}</div>
+      <main className="space-y-5 p-5 lg:p-7">
+        <div className="grid items-start gap-5 lg:grid-cols-3">
+          <Panel>
+            <PanelHead title="Severity of this application's components" />
+            <div className="px-5 pb-5">
+              <SeverityBar counts={severity} height={12} />
             </div>
-          ))}
+          </Panel>
+
+          <Panel>
+            <PanelHead title="How deep they are buried" />
+            <div className="px-5 pb-5">
+              {depthBins.length > 0 ? (
+                <DepthHistogram bins={depthBins} />
+              ) : (
+                <p className="text-[13px] text-paper-2">No vulnerable component in this application.</p>
+              )}
+            </div>
+          </Panel>
+
+          <Panel>
+            <PanelHead title="Ownership" />
+            <dl className="space-y-3 px-5 pb-5 text-[13px]">
+              <div className="flex justify-between gap-4">
+                <dt className="text-paper-3">Owner</dt>
+                <dd className="text-paper">{app.owner}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-paper-3">Identifier</dt>
+                <dd className="ident text-paper">{app.app_id}</dd>
+              </div>
+              <div className="flex justify-between gap-4">
+                <dt className="text-paper-3">Risk score</dt>
+                <dd className="tabular text-paper">{Math.round(app.risk_score)}</dd>
+              </div>
+            </dl>
+          </Panel>
         </div>
-      </section>
 
-      <section>
-        <h2 className="eyebrow mb-3">Dependency graph</h2>
-        <Reveal>
-          <ObsidianGraph graph={graph} />
-        </Reveal>
-      </section>
-
-      <section>
-        <h2 className="eyebrow mb-3">
-          Findings · ranked by priority
-        </h2>
-        <FindingList findings={findings} />
-      </section>
-    </div>
+        <Panel>
+          <PanelHead
+            title="Findings"
+            hint={`${ranked.length} shown, ordered by the risk each one carries`}
+          />
+          <div className="overflow-x-auto">
+            <table className="w-full min-w-[820px] border-collapse">
+              <thead>
+                <tr className="border-y border-rule text-left text-[12px] text-paper-3">
+                  <th className="px-5 py-2.5 font-normal">Component</th>
+                  <th className="px-3 py-2.5 font-normal">Severity</th>
+                  <th className="px-3 py-2.5 font-normal">Advisory</th>
+                  <th className="px-3 py-2.5 font-normal">Depth</th>
+                  <th className="px-3 py-2.5 font-normal">Fix</th>
+                  <th className="px-5 py-2.5 text-right font-normal">Risk</th>
+                </tr>
+              </thead>
+              <tbody>
+                {ranked.map((f) => (
+                  <tr key={f.dep_id} className="border-b border-rule/70 last:border-0 hover:bg-[#ffffff05]">
+                    <td className="ident px-5 py-3 text-[13px] text-paper">
+                      {f.library_name}
+                      <span className="text-paper-3"> {f.version}</span>
+                      {f.dependency_type === "transitive" ? (
+                        <span className="ml-2 rounded-full bg-[#ffffff0a] px-2 py-0.5 text-[10.5px] text-paper-3">
+                          undeclared
+                        </span>
+                      ) : null}
+                    </td>
+                    <td className="px-3 py-3">
+                      <SeverityMark severity={severityOf(f.severity)} />
+                    </td>
+                    <td className="ident px-3 py-3 text-[12.5px]">
+                      {f.cve_id ? (
+                        <span style={{ color: f.kev ? "var(--sev-4)" : "var(--paper-2)" }}>
+                          {f.cve_id}
+                          {f.kev ? " (exploited)" : ""}
+                        </span>
+                      ) : (
+                        <span className="text-paper-3">{f.status.replace(/_/g, " ")}</span>
+                      )}
+                    </td>
+                    <td className="tabular px-3 py-3 text-[12.5px] text-paper-2">{f.depth}</td>
+                    <td className="ident px-3 py-3 text-[12.5px] text-paper-2">
+                      {f.fixed_version ?? "none published"}
+                    </td>
+                    <td className="tabular px-5 py-3 text-right text-[13.5px] text-paper">
+                      {Math.round(f.risk_score)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </Panel>
+      </main>
+    </>
   );
 }

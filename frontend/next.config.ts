@@ -13,6 +13,12 @@ import type { NextConfig } from "next";
 const API_PROXY = process.env.ARIADNE_API_PROXY ?? "http://127.0.0.1:8000";
 
 const nextConfig: NextConfig = {
+  // Pin Turbopack's workspace root. Without it Next walks up, finds a stray package-lock.json in
+  // the user's home directory and warns that it is resolving from outside the repository. Pinning
+  // it makes module resolution deterministic. It does NOT fix the dev hydration failure recorded
+  // in reports/limitations.md; that was tried and ruled out.
+  turbopack: { root: __dirname },
+
   async rewrites() {
     if (process.env.VERCEL) return [];
     return [{ source: "/api/:path*", destination: `${API_PROXY}/api/:path*` }];

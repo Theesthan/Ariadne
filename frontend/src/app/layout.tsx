@@ -1,35 +1,44 @@
 import type { Metadata } from "next";
-import { Fraunces, Geist, Geist_Mono } from "next/font/google";
+import { Archivo, Inter, JetBrains_Mono } from "next/font/google";
 import "./globals.css";
-import { CommandK } from "@/components/CommandK";
-import { CopilotDock } from "@/components/CopilotDock";
-import { NavBar } from "@/components/NavBar";
 
-const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
-const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
-const fraunces = Fraunces({
-  variable: "--font-fraunces",
+/*
+  Two families and a mono, each with a job.
+
+  Archivo for headings: an engineered grotesque with tight apertures that holds up at large sizes
+  without looking like a marketing page. Inter for everything a person reads at length. JetBrains
+  Mono only where characters must align in a column: versions, purls, advisory ids, file paths.
+*/
+const display = Archivo({
+  variable: "--font-display-face",
   subsets: ["latin"],
-  style: ["normal", "italic"],
-  axes: ["opsz"],
+  weight: ["500", "600", "700"],
+  display: "swap",
+});
+
+const sans = Inter({
+  variable: "--font-sans-face",
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const mono = JetBrains_Mono({
+  variable: "--font-mono-face",
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "Ariadne: supply-chain risk intelligence",
-  description: "Follow the thread from a buried CVE to every exposed application.",
+  title: "Ariadne",
+  description:
+    "Trace a vulnerability from the dependency nobody declared to every application that runs it.",
 };
-
-
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="grain flex min-h-full flex-col">
-        <NavBar />
-        <main className="flex-1 pt-[64px]">{children}</main>
-        <CommandK />
-        <CopilotDock />
-      </body>
+    <html lang="en" className={`${display.variable} ${sans.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

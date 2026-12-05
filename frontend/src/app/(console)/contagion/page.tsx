@@ -1,25 +1,49 @@
-import { PortfolioContagion } from "@/components/PortfolioContagion";
-import { api } from "@/lib/api";
+import { Topbar } from "@/components/shell/Topbar";
+import { ContagionBoard } from "@/components/console/ContagionBoard";
+import { Panel } from "@/components/ui/primitives";
+import { API_BASE, type AppRisk, type ContagionTarget } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
-export default async function ContagionPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ target?: string }>;
-}) {
-  const [{ target }, targets] = await Promise.all([searchParams, api.contagionTargets(40)]);
+async function load<T>(path: string, fallback: T): Promise<T> {
+  try {
+    const res = await fetch(`${API_BASE}${path}`, { cache: "no-store" });
+    if (!res.ok) return fallback;
+    return (await res.json()) as T;
+  } catch {
+    return fallback;
+  }
+}
+
+export default async function ContagionPage() {
+  const [targets, apps] = await Promise.all([
+    load<ContagionTarget[]>("/api/contagion?limit=40", []),
+    load<AppRisk[]>("/api/apps", []),
+  ]);
+
+  if (targets.length === 0) {
+    return (
+      <>
+        <Topbar title="Blast radius" />
+        <main className="p-7">
+          <Panel className="p-8">
+            <h2 className="text-[16px]">Nothing to trace</h2>
+            <p className="mt-2 max-w-[60ch] text-[13.5px] text-paper-2">
+              No component in this portfolio is shared by more than one application, or the engine
+              is not answering. Run an analysis and reload.
+            </p>
+          </Panel>
+        </main>
+      </>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-6">
-      <header>
-        <p className="eyebrow scramble">Blast radius</p>
-        <h1 className="display mt-2 text-3xl font-light md:text-4xl">Contagion</h1>
-        <p className="mt-2 max-w-2xl text-[15px] leading-relaxed text-muted">
-          The whole estate on one board: every application, every vulnerable component. Detonate one
-          and the wave travels the real exposure edges to every app that carries it.
-        </p>
-      </header>
-      <PortfolioContagion targets={targets} initialTarget={target} />
-    </div>
+    <>
+      <Topbar title="Blast radius" />
+      <main className="p-5 lg:p-7">
+        <ContagionBoard targets={targets} apps={apps} />
+      </main>
+    </>
   );
 }

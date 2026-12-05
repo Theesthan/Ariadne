@@ -1,243 +1,245 @@
 @import "tailwindcss";
 
-/* Ariadne identity — "Colour is risk. Nothing else."
-   Chrome is greys on near-black. Saturation is reserved for severity.
-   Two voices: Fraunces (the myth — headlines tell the story) and Geist Mono (the instrument —
-   every number is evidence). Body text is Geist Sans. */
-:root {
-  --canvas: #0a0e14;
-  --panel: #111721;
-  --raised: #1a2130;
-  --hairline: #222c3a;
-  --text: #e6edf6;
-  --muted: #8593a8;
-  --accent: #5b8def; /* focus/selection only — never data */
+/*
+  Ariadne console, visual language v2.
 
-  --sev-critical: #ff3b57;
-  --sev-high: #ff7a3d;
-  --sev-medium: #f5b301;
-  --sev-low: #38bdf8;
-  --sev-none: #2dd4a7;
+  The subject is a dependency graph: risk is not a property of one package, it travels along edges
+  and pools where several applications share a component. So the interface is built to show
+  structure first and numbers second, and every count that can be drawn is drawn.
+
+  Three colour jobs, kept strictly apart:
+
+  1. SEVERITY is the only thing that carries a warm hue. It is an ordered scale, so it is a
+     single-hue sequential ramp rather than the conventional red/amber/green set. That set cannot
+     be made colourblind-safe: red, orange and amber are neighbours, and an adjacent-pair check on
+     this surface fails every stepping of them (worst normal-vision deltaE 8.4 to 12.1 against a
+     floor of 15). This ramp is monotonic in luminance and every step clears 3:1 on --slab, so it
+     survives both colour-vision deficiency and a greyscale print. Brighter means worse.
+  2. CLEAN is the absence of colour, not green. Nothing to see reads as nothing lit.
+  3. INDIGO means "you can act on this" and never encodes data. If it is indigo, it is a control.
+
+  Measured with the data-viz validator against --slab, not chosen by eye.
+*/
+
+:root {
+  color-scheme: dark;
+
+  /* Surfaces. Tinted toward the accent's hue rather than a neutral near-black, so the dark is a
+     decision rather than the default #111. */
+  --ink: #0b0f1a;
+  --slab: #141a26;
+  --slab-2: #1a2130;
+  --rule: #232c3c;
+  --rule-strong: #35415a;
+
+  /* Measured against --slab, the surface small text actually sits on, not against --ink.
+     --paper-3 was #6b7689 at 3.80:1, which is below the 4.5:1 floor for normal-size text, and it
+     carries captions and metadata at 11.5px throughout. Raised until it clears: 4.74:1 on --slab
+     and 5.20:1 on --ink. */
+  --paper: #e9edf6;  /* 14.9:1 on --slab */
+  --paper-2: #9aa6bd; /* 7.1:1 */
+  --paper-3: #7b8699; /* 4.7:1 */
+
+  /* Interaction only. */
+  --accent: #6366f1;
+  --accent-ink: #ffffff;
+  --accent-soft: #6366f11f;
+
+  /* Severity ramp: monotonic luminance 0.135 -> 0.414, all >= 3:1 on --slab. */
+  --sev-1: #b14047; /* low */
+  --sev-2: #d05057; /* medium */
+  --sev-3: #ea666c; /* high */
+  --sev-4: #ff8a8e; /* critical */
+  --sev-0: #2a313d; /* clean: unlit */
+
+  /* Non-severity series, capped at three. Validated all-pairs. */
+  --series-1: #338ced;
+  --series-2: #e76624;
+  --series-3: #00a888;
+
+  /* Radius carries hierarchy: the page frame is softer than the controls inside it. */
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-lg: 16px;
+
+  --shell: 248px;
+  --topbar: 60px;
 }
 
 @theme inline {
-  --color-canvas: var(--canvas);
-  --color-panel: var(--panel);
-  --color-raised: var(--raised);
-  --color-hairline: var(--hairline);
-  --color-text: var(--text);
-  --color-muted: var(--muted);
+  --color-ink: var(--ink);
+  --color-slab: var(--slab);
+  --color-slab-2: var(--slab-2);
+  --color-rule: var(--rule);
+  --color-rule-strong: var(--rule-strong);
+  --color-paper: var(--paper);
+  --color-paper-2: var(--paper-2);
+  --color-paper-3: var(--paper-3);
   --color-accent: var(--accent);
-  --color-critical: var(--sev-critical);
-  --color-high: var(--sev-high);
-  --color-medium: var(--sev-medium);
-  --color-low: var(--sev-low);
-  --color-clean: var(--sev-none);
-  --font-mono: var(--font-geist-mono);
-  --font-sans: var(--font-geist-sans);
-  --font-display: var(--font-fraunces);
+  --color-sev-0: var(--sev-0);
+  --color-sev-1: var(--sev-1);
+  --color-sev-2: var(--sev-2);
+  --color-sev-3: var(--sev-3);
+  --color-sev-4: var(--sev-4);
+  --color-series-1: var(--series-1);
+  --color-series-2: var(--series-2);
+  --color-series-3: var(--series-3);
+
+  --font-display: var(--font-display-face);
+  --font-sans: var(--font-sans-face);
+  --font-mono: var(--font-mono-face);
+
+  --radius-sm: var(--r-sm);
+  --radius-md: var(--r-md);
+  --radius-lg: var(--r-lg);
 }
 
 html,
 body {
-  background: var(--canvas);
-  color: var(--text);
+  height: 100%;
 }
 
 body {
-  font-family: var(--font-geist-sans), ui-sans-serif, system-ui, sans-serif;
-  font-size: 16px;
-  line-height: 1.6;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: var(--font-sans-face), ui-sans-serif, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
-::selection {
-  background: color-mix(in srgb, var(--accent) 30%, transparent);
+/* Identifiers only: versions, purls, advisory ids, file paths. Mono is here because a version
+   string has to align digit over digit to be scanned, not because small text looks technical. */
+.ident {
+  font-family: var(--font-mono-face), ui-monospace, monospace;
+  font-variant-ligatures: none;
+  letter-spacing: -0.01em;
 }
 
-.num {
-  font-family: var(--font-geist-mono), ui-monospace, monospace;
+/* Figures that sit in a column and get compared. */
+.tabular {
   font-variant-numeric: tabular-nums;
 }
 
-.display {
-  font-family: var(--font-fraunces), Georgia, serif;
-  letter-spacing: -0.015em;
+h1,
+h2,
+h3 {
+  font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 620;
+  letter-spacing: -0.021em;
+  text-wrap: balance;
 }
 
+/* One visible focus treatment everywhere, including inside SVG. */
+:where(a, button, [tabindex], summary, input, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: var(--r-sm);
+}
+
+::selection {
+  background: var(--accent-soft);
+  color: var(--paper);
+}
+
+/* Scrollbars, so a dark panel does not get a bright gutter. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--rule-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--rule-strong);
+  border-radius: 999px;
+  border: 3px solid transparent;
+  background-clip: content-box;
+}
+
+/*
+  Panels. Not one radius and one grey shadow on everything: depth comes from a hairline plus a
+  single top highlight, which is what a real raised surface does under one light source.
+*/
 .panel {
-  background: var(--panel);
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
+  background: var(--slab);
+  border: 1px solid var(--rule);
+  border-radius: var(--r-lg);
+  box-shadow: inset 0 1px 0 0 #ffffff0a;
+  /* A grid or flex child defaults to min-width:auto, so a long identifier or a wide table inside
+     a panel pushes the panel past its track and the whole page scrolls sideways. Panels are
+     always laid out by their container, so none of them should ever size to their content. */
+  min-width: 0;
 }
 
-/* Glass — reserved for surfaces that float above the console (⌘K, boot curtain, overlays).
-   Everyday panels stay opaque: blur under dense data murders legibility and GPU. */
-.glass {
-  background: color-mix(in srgb, var(--panel) 72%, transparent);
-  backdrop-filter: blur(16px) saturate(1.15);
-  -webkit-backdrop-filter: blur(16px) saturate(1.15);
-  border: 1px solid color-mix(in srgb, var(--text) 12%, transparent);
-  border-radius: 14px;
-  box-shadow: 0 18px 50px -18px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(230, 237, 246, 0.06);
+.panel-quiet {
+  background: #ffffff04;
+  border: 1px solid var(--rule);
+  border-radius: var(--r-md);
 }
 
-/* Spotlight cards: a cursor-following light on the border + a faint interior sheen.
-   Driven by --mx/--my (px, card-local) from one global pointermove listener in fx.ts. */
-.spot {
-  position: relative;
-  background:
-    radial-gradient(340px circle at var(--mx, -200px) var(--my, -200px), rgba(230, 237, 246, 0.045), transparent 55%),
-    var(--panel);
-  border: 1px solid var(--hairline);
-  border-radius: 12px;
-  transition: transform 0.18s ease-out, border-color 0.18s ease-out;
-}
-.spot::before {
-  content: "";
-  position: absolute;
-  inset: -1px;
-  border-radius: inherit;
-  padding: 1px;
-  background: radial-gradient(
-    240px circle at var(--mx, -200px) var(--my, -200px),
-    rgba(230, 237, 246, 0.35),
-    transparent 60%
-  );
-  -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.2s ease-out;
-}
-.spot:hover::before {
-  opacity: 1;
-}
-.spot:hover {
-  transform: translateY(-2px);
-}
-.spot.spot-critical::before {
-  background: radial-gradient(
-    240px circle at var(--mx, -200px) var(--my, -200px),
-    rgba(255, 59, 87, 0.45),
-    transparent 60%
-  );
-}
-
-/* Film grain: one tiled data-URI noise pass over everything. Static — motion lives elsewhere. */
-.grain::after {
-  content: "";
-  position: fixed;
-  inset: 0;
-  z-index: 60;
-  pointer-events: none;
-  opacity: 0.05;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='140' height='140' filter='url(%23n)' opacity='0.55'/%3E%3C/svg%3E");
-}
-
+/* Motion: one orchestrated moment per page at most, and everything else answers a click. */
 @media (prefers-reduced-motion: reduce) {
-  .spot,
-  .spot:hover {
-    transform: none;
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
   }
 }
 
-/* Scrollbars: hairline instruments, not chrome. */
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--raised) transparent;
-}
-::-webkit-scrollbar {
-  width: 6px;
-  height: 6px;
-}
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-::-webkit-scrollbar-thumb {
-  background: var(--raised);
-  border-radius: 999px;
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--hairline);
+/* Charts inherit text inks; a mark never paints its own label. */
+.axis text {
+  fill: var(--paper-3);
+  font-size: 11px;
 }
 
-/* Scroll containers whose content continues: fade the cut edge instead of showing a hard clip. */
-.fade-y {
-  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%);
-  mask-image: linear-gradient(to bottom, transparent 0, #000 14px, #000 calc(100% - 26px), transparent 100%);
+.axis line,
+.grid line {
+  stroke: var(--rule);
+  shape-rendering: crispEdges;
 }
 
-.eyebrow {
-  font-family: var(--font-geist-mono), monospace;
-  font-size: 12px;
-  letter-spacing: 0.22em;
-  text-transform: uppercase;
-  color: var(--muted);
+/*
+  The landing thread. One sweep, once, on load. Written as CSS keyframes rather than JavaScript so
+  the figure is correct with no client bundle at all, and so the reduced-motion rule above
+  neutralises it without a second code path.
+*/
+.thread-sweep {
+  stroke-dashoffset: var(--thread-len);
+  animation: thread-draw 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) 150ms forwards;
 }
 
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.thread-node,
+.thread-reveal {
+  opacity: 0;
+  animation: thread-in 420ms ease forwards;
 }
 
-/* The single permitted loop: the "live" scan pulse. */
-@keyframes pulse-ring {
-  0% { opacity: 0.5; transform: scale(1); }
-  70%, 100% { opacity: 0; transform: scale(2.4); }
-}
-.live-dot::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 9999px;
-  background: currentColor;
-  animation: pulse-ring 2s ease-out infinite;
+@keyframes thread-draw {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 
+@keyframes thread-in {
+  to {
+    opacity: 1;
+  }
+}
+
+/* With motion suppressed the animations are instant, so the end state has to be the visible one. */
 @media (prefers-reduced-motion: reduce) {
-  .live-dot::after { animation: none; }
-}
+  .thread-sweep {
+    stroke-dashoffset: 0;
+  }
 
-/* ---------------------------------------------------------------------------------------------
-   Evidence and state: the reachability channel.
-
-   "Colour is risk, nothing else" means reachability cannot borrow the severity palette, so it is
-   carried by glyph, stroke weight and dash pattern instead. That doubles as the accessibility
-   guarantee: no status in this product is conveyed by colour alone.
-   --------------------------------------------------------------------------------------------- */
-
-.skeleton {
-  display: block;
-  border-radius: 4px;
-  background: linear-gradient(
-    90deg,
-    var(--raised) 0%,
-    color-mix(in srgb, var(--raised) 60%, var(--hairline)) 50%,
-    var(--raised) 100%
-  );
-  background-size: 200% 100%;
-  animation: skeleton-sweep 1.2s ease-in-out infinite;
-}
-
-@keyframes skeleton-sweep {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .skeleton { animation: none; }
-}
-
-/* An evidence drawer is dense by design: tighten the rhythm without shrinking the type. */
-.finding-card ol,
-.finding-card dl {
-  margin: 0;
-}
-
-/* Printed reports and the DORA export must stay readable with no colour at all. */
-@media print {
-  .skeleton,
-  .live-dot::after { display: none; }
-  .finding-card { break-inside: avoid; }
+  .thread-node,
+  .thread-reveal {
+    opacity: 1;
+  }
 }
