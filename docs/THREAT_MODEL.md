@@ -82,7 +82,7 @@ The conservative policy (`backend/app/policy.py`, ADR 0002) makes suppression ea
 **Release gate G2:** `test_gate_zero_unsafe_automatic_suppressions` runs every document in
 `sample_data/vex_adversarial/` against both demo targets at all four reachability states. Zero
 suppressions, zero `not_affected` statuses. A new hostile fixture is automatically in the gate, and
-`security.yml` fails if a fixture stops being referenced by any test.
+`test_every_hostile_fixture_is_loaded_by_a_test` fails if a fixture stops being loaded by any test.
 
 ### 4.2 Tampering with graded numbers
 
@@ -178,8 +178,9 @@ Each of these is a real limitation, not a solved problem.
    the switch currently only enforces a self-declared flag.
 7. **Snapshot store is a filesystem.** Immutability is enforced by this process, not by the
    filesystem. An attacker with write access to `backend/data/` can rewrite history.
-8. **Dependency and image scanning is CI-time.** A CVE published after the last run is invisible
-   until the scheduled Monday scan.
+8. **Dependency and image scanning is manual.** There is no CI and no scheduled scan since
+   7 December 2026, so a CVE published after the last hand-run scan stays invisible until someone
+   runs one.
 
 ## 6. Residual work
 

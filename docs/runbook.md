@@ -75,7 +75,8 @@ python -c "import json,sys; print(json.dumps(json.load(open('backend/data/runs/<
 The manifest covers the SBOM digest, the three feed digests (vulnerability DB, EPSS, KEV), every
 VEX document digest, the policy fingerprint, the severity bands, the catalog version, the analyzer
 version and the seed. If two runs of the same inputs produce different IDs, the manifest is wrong,
-not the data: that is what the determinism step in `ci.yml` is checking.
+not the data: that is what `test_run_id_is_stable_for_identical_inputs` and
+`test_analysis_is_deterministic_across_processes` check.
 
 `ImmutableRunError` on publish means the same run ID produced different evidence. Treat it as a
 provenance bug: some input is changing an output without being in the manifest. Do not delete the
@@ -90,15 +91,15 @@ archive to make it go away.
 | G5 provenance | `pytest backend/tests/test_provenance.py` | A run can no longer be traced to its inputs, or a snapshot write is not atomic. |
 | G6 security | `pytest backend/tests/test_security.py backend/tests/test_mcp_scope.py` | A scope, traversal, injection or resource-limit control regressed. |
 
-CI runs G1 in `ci.yml` (`eval-gates`) and G2/G5/G6 in `security.yml` (`security-gate`). The
-`security-scan` job runs bandit, semgrep, pip-audit, npm audit and trivy, all pinned; a
-high-severity finding fails the build.
+There is no CI: the GitHub Actions workflows were removed on 7 December 2026. Run G1, G2, G5 and G6
+before pushing; all four are part of `pytest backend/tests`. Bandit, semgrep, pip-audit, npm audit
+and trivy are run by hand, and nothing schedules them.
 
-**If `security-scan` goes red on a dependency CVE:** upgrade the dependency. If no fix exists, the
+**If a scanner reports a dependency CVE:** upgrade the dependency. If no fix exists, the
 decision is a judgement call that belongs in `docs/THREAT_MODEL.md` §5 with a date, not in a scanner
 ignore file.
 
-**If `security-gate` goes red:** do not weaken the test. Find which control changed. The reason code
+**If G2, G5 or G6 goes red:** do not weaken the test. Find which control changed. The reason code
 in the failure output names it: `vex_untrusted_issuer`, `vex_conflict_kev` and friends are defined in
 `backend/app/policy.py:R`.
 

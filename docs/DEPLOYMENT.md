@@ -116,8 +116,8 @@ python scripts/publish_snapshot.py            # analyse and publish
 python scripts/publish_snapshot.py --check    # verify the committed snapshot still reproduces
 ```
 
-`--check` exits non-zero when the snapshot no longer reproduces from its inputs, which is what
-belongs in CI. Published runs are never rewritten: a new analysis writes a new run file and the
+`--check` exits non-zero when the snapshot no longer reproduces from its inputs, which makes it a
+pre-push check (there is no CI). Published runs are never rewritten: a new analysis writes a new run file and the
 index pointer moves only after that file is safely on disk.
 
 ---

@@ -321,3 +321,19 @@ def test_hostile_vex_cannot_change_a_graded_number():
     # and it does not even get the de-prioritisation it used to get for free
     assert all(after[f.dep_id].priority > 0 for f in base.values() if f.cve_id and f.status != "clean")
     assert all(after[f.dep_id].vex_suppressed is False for f in base.values())
+
+
+def test_every_hostile_fixture_is_loaded_by_a_test() -> None:
+    """A fixture nothing loads is a silently disabled control.
+
+    This was a step in the GitHub Actions security workflow until the workflows were removed on
+    7 Dec 2026, and it lives here now so it runs with the suite. It is stricter than the CI step,
+    which matched the bare stem anywhere in the collected test IDs (so
+    `test_stale_statement_cannot_suppress` would have hidden a dropped `stale.json`): every
+    fixture on disk must be in the zero-suppression gate itself, except the one document the gate
+    cannot load, which must have its own test.
+    """
+    on_disk = {p.name for p in HOSTILE.glob("*.json")}
+    outside_gate = on_disk - {p.name for p in HOSTILE_DOCS}
+    assert outside_gate == {"malformed.json"}, f"hostile fixtures outside the gate: {sorted(outside_gate)}"
+    assert 'HOSTILE / "malformed.json"' in Path(__file__).read_text(encoding="utf-8")
