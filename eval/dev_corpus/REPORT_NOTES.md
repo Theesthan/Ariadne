@@ -126,3 +126,35 @@ warned against. Regression coverage for route decorators comes from the fixture 
 **Known remaining misses**, all of them abstentions rather than wrong answers: a dynamic import or
 reflection the entrypoints reach (`dynamic_frontier_reachable`, mostly Django projects), and
 entry surfaces still unmodelled (a Flask-Admin action, Django model field hooks).
+
+## Analyser 1.2.0: answering the held-out silent negatives
+
+The single held-out run of 1.1.0 found five silent negatives where this corpus had shown none:
+REACHABLE-labelled cases the engine answered NOT_OBSERVED. 1.2.0 is the response, and the held-out
+corpus was then run a second time, which is disclosed in `eval/real_corpus/REPORT_NOTES.md`. The
+held-out cases were not read to design it: the rule was derived from the product's own definition
+of NOT_OBSERVED and the fixture that defines it.
+
+- **A vulnerable call the engine lost track of abstains.** Before answering NOT_OBSERVED, the
+  engine walks back from every function that calls the vulnerable symbol. If one of those
+  functions, or one that leads to it, is mentioned somewhere the engine did not connect (a callback
+  handed to a worker pool, a method on an object of unknown type), the answer is UNKNOWN with
+  reason `unconnected_sink_caller`. Code nothing mentions at all is still dead, and still
+  NOT_OBSERVED: that is what the verdict exists for (`sample_data/repos/unreachable_known_call`).
+  The approved wording was broader ("any unconnected call site abstains") and was narrowed
+  because the broad version would have made NOT_OBSERVED mean "never called".
+- **A local assigned once from a constructor has that class's type**: `md = ArticleMarkdown(a)`
+  then `md.convert(t)` resolves when the class defines `convert` itself. A name bound any second
+  way (another assignment, a loop target, a walrus) stays untyped.
+- **An import inside a function runs the imported module's top level when the function runs.**
+- **Reads of an alias count as reads of the name it imports**, so `from .work import worker as
+  job; pool.map(job, xs)` is a mention of `worker`.
+
+The last two and the walrus rule were found by the staff review before the second held-out run;
+each one was a way for a lost thread to still answer NOT_OBSERVED.
+
+On this corpus 1.2.0 changed no verdict, so the numbers are identical to 1.1.0. Two abstentions
+on `cndreisbach/django-html-cleaner` now give `unconnected_sink_caller` rather than
+`entrypoint_coverage_insufficient`, and `Juniper/jsnapy`'s coverage rose from 0.03 to 0.06 once
+function-scope imports became edges. That is expected, since this corpus has no silent negatives left to answer, and it means
+this corpus says nothing about whether 1.2.0 works. Only the held-out run does.

@@ -20,13 +20,13 @@ Cases from one repository are correlated and cases from one advisory more so, so
 |---|---|---|---|---|
 | Precision | 100.0% | [0.72, 1.00] | >= 90.0% | INCONCLUSIVE |
 | Recall (abstentions count as misses) | 47.6% | [0.28, 0.68] | >= 85.0% | **FAIL** |
-| Exact agreement | 60.0% | | | |
-| Coverage (answered / scored) | 72.5% | | | |
+| Exact agreement | 62.5% | | | |
+| Coverage (answered / scored) | 65.0% | | | |
 
 
 A verdict is decided by the interval, not the point estimate: PASS only when the whole interval clears the target, FAIL only when it all falls below, INCONCLUSIVE when the sample cannot tell success from luck. A precision of 100% over very few answered negatives reads as INCONCLUSIVE, which is what it deserves.
 
-Confusion matrix on the 40 scored cases: TP 10 / FP 0 / FN 11 / TN 14. Analyser abstained on 11, errored on 0. 5 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
+Confusion matrix on the 40 scored cases: TP 10 / FP 0 / FN 11 / TN 15. Analyser abstained on 14, errored on 0. 5 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
 
 ## By selection route
 
@@ -35,7 +35,7 @@ A corpus built by searching for the symbol is almost all positives, so negatives
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
 | code_search_positive | 22 | 10 | 0 | 11 | 1 | 100.0% | 47.6% |
-| dependent_negative | 18 | 0 | 0 | 0 | 13 | 0.0% | 0.0% |
+| dependent_negative | 18 | 0 | 0 | 0 | 14 | 0.0% | 0.0% |
 
 ## By negative difficulty
 
@@ -43,7 +43,7 @@ A trivial negative never imports the module, so finding nothing there is easy an
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| hard | 9 | 0 | 0 | 0 | 5 | 0.0% | 0.0% |
+| hard | 9 | 0 | 0 | 0 | 6 | 0.0% | 0.0% |
 | trivial | 10 | 0 | 0 | 0 | 9 | 0.0% | 0.0% |
 
 ## By advisory
@@ -56,7 +56,7 @@ Concentration matters: a strong result driven by one advisory is one result, not
 | CVE-2020-14343 | 12 | 5 | 0 | 1 | 5 | 100.0% | 83.3% |
 | CVE-2020-6802 | 5 | 2 | 0 | 3 | 0 | 100.0% | 40.0% |
 | CVE-2021-43818 | 8 | 2 | 0 | 3 | 3 | 100.0% | 40.0% |
-| CVE-2022-22817 | 8 | 0 | 0 | 2 | 3 | 0.0% | 0.0% |
+| CVE-2022-22817 | 8 | 0 | 0 | 2 | 4 | 0.0% | 0.0% |
 
 ## By version source
 
@@ -64,7 +64,7 @@ Concentration matters: a strong result driven by one advisory is one result, not
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| constructed | 30 | 7 | 0 | 9 | 9 | 100.0% | 43.8% |
+| constructed | 30 | 7 | 0 | 9 | 10 | 100.0% | 43.8% |
 | declared | 10 | 3 | 0 | 2 | 5 | 100.0% | 60.0% |
 
 ## Diagnosis: where the recall goes
@@ -74,28 +74,25 @@ Every REACHABLE-labelled case, grouped by what the engine said. Computed from th
 | Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |
 |---|---|---|---|
 | REACHABLE | 10 | 2 / 14 / 52 | celery_task_unverified, django_template_tag, django_urlconf, import_time, main_guard, package_export, route_unverified |
-| NOT_OBSERVED | 5 | 3 / 8 / 196 | celery_task_unverified, fastapi_route, flask_route, import_time, main_guard, package_export, route_unverified |
-| UNKNOWN | 6 | 0 / 3 / 32 | import_time, main_guard, none, route_unverified |
+| NOT_OBSERVED | 1 | 4 / 4 / 4 | import_time, package_export |
+| UNKNOWN | 10 | 0 / 8 / 196 | celery_task_unverified, fastapi_route, flask_route, import_time, main_guard, none, route_unverified |
 
-**Abstained, 6 cases.** The engine declined to answer, which counts as a miss here. Grouped by the first reason the engine itself recorded:
+**Abstained, 10 cases.** The engine declined to answer, which counts as a miss here. Grouped by the first reason the engine itself recorded:
 
 | Engine's reason | Cases | Which |
 |---|---|---|
-| `entrypoint_coverage_insufficient` | 4 | `iris-sandboxedenvironment`, `landez-eval`, `nytdiff-clean`, `temporal_graph-load` |
+| `unconnected_sink_caller` | 7 | `coscup-volunteer-sandboxedenvironment`, `flack-clean`, `iris-sandboxedenvironment`, `kle_render-eval`, `landez-eval`, `nytdiff-clean`, `openwebtext-cleaner` |
 | `dynamic_frontier_reachable` | 1 | `mailur-cleaner` |
+| `entrypoint_coverage_insufficient` | 1 | `temporal_graph-load` |
 | `no_entrypoints_detected` | 1 | `requests-html-cleaner` |
 
-**Asserted a negative, 5 cases.** The serious kind of miss: NOT_OBSERVED reads as "we looked and found nothing" where the labeller found a call.
+**Asserted a negative, 1 cases.** The serious kind of miss: NOT_OBSERVED reads as "we looked and found nothing" where the labeller found a call.
 
 - `bleach_extras-clean` (4 entrypoints, import_time,package_export): call at demo.py:14; demo.py:25.
-- `coscup-volunteer-sandboxedenvironment` (196 entrypoints, celery_task_unverified,fastapi_route,flask_route,import_time,main_guard): call at module/sender.py:143; module/sender.py:145; module/sender.py:152.
-- `flack-clean` (23 entrypoints, celery_task_unverified,flask_route,import_time,main_guard,route_unverified): call at flack/models.py:145.
-- `kle_render-eval` (3 entrypoints, flask_route,import_time,main_guard): call at key.py:417; key.py:418; key.py:419.
-- `openwebtext-cleaner` (8 entrypoints, import_time,main_guard): call at scrapers.py:34.
 
-**What precision rests on.** 0 false positives, 14 true negatives (5 hard, 9 trivial), and 5 negatives on which the engine abstained. A hard negative imports and uses the package and avoids the symbol; a trivial one never imports it. Abstentions are not evidence of precision and are not counted as such.
+**What precision rests on.** 0 false positives, 15 true negatives (6 hard, 9 trivial), and 4 negatives on which the engine abstained. A hard negative imports and uses the package and avoids the symbol; a trivial one never imports it. Abstentions are not evidence of precision and are not counted as such.
 
-True negatives: `articulated-animation-eval` (hard), `articulated-animation-full_load` (hard), `bleach_extras-cleaner` (hard), `bottle-blog-engine-full_load` (hard), `bottle-blog-engine-sandboxedenvironment` (trivial), `coscup-volunteer-cleaner` (trivial), `coscup-volunteer-eval` (trivial), `coscup-volunteer-load` (trivial), `cvpr2022-dagan-full_load` (hard), `flack-sandboxedenvironment` (trivial), `kle_render-cleaner` (trivial), `openwebtext-eval` (trivial), `openwebtext-load` (trivial), `pingpongladder-sandboxedenvironment` (trivial).
+True negatives: `articulated-animation-eval` (hard), `articulated-animation-full_load` (hard), `bleach_extras-cleaner` (hard), `bottle-blog-engine-full_load` (hard), `bottle-blog-engine-sandboxedenvironment` (trivial), `coscup-volunteer-cleaner` (trivial), `coscup-volunteer-eval` (trivial), `coscup-volunteer-load` (trivial), `cvpr2022-dagan-full_load` (hard), `flack-sandboxedenvironment` (trivial), `kle_render-cleaner` (trivial), `nytdiff-eval` (hard), `openwebtext-eval` (trivial), `openwebtext-load` (trivial), `pingpongladder-sandboxedenvironment` (trivial).
 
 ## Left as an open design question, deliberately
 
@@ -166,25 +163,37 @@ name), abstained rather than being answered correctly.
 The fix for both modes was developed against `eval/dev_corpus/` only, under
 `eval/SPLIT_PROTOCOL.md`. This corpus was not run while that work was in progress.
 
+## Second run (analyser 1.2.0), disclosed before it was made
+
+This corpus has now been run twice, and that is a weaker position than once. The first run, of
+analyser 1.1.0, showed silent negatives rising from 3 to 5. The user approved a rule aimed at that
+failure and a second run to measure it. The rule was designed from the definition of NOT_OBSERVED
+and the fixture that defines it, not by reading these cases' code, but it was motivated by this
+corpus's result, so the second run is not independent of the first. Read the 1.2.0 numbers as "the
+rule did or did not close the failure this corpus found", not as a fresh accuracy estimate. No
+further run is planned against this corpus; the next fix needs new held-out cases first.
+
+This paragraph was committed to the working tree before the run, and the numbers below it were
+written after.
+
 ## Disagreements
 
-16 of 40 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
+15 of 40 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
 
 | Case | Symbol | Label | Analyser | Evidence for the label | Analyser note |
 |---|---|---|---|---|---|
 | `bleach_extras-clean` | `bleach.clean` | REACHABLE | NOT_OBSERVED | demo.py:14; demo.py:25 | no path |
-| `coscup-volunteer-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | NOT_OBSERVED | module/sender.py:143; module/sender.py:145; module/sender.py:152 | no path |
+| `coscup-volunteer-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | module/sender.py:143; module/sender.py:145; module/sender.py:152 | no path |
 | `cvpr2022-dagan-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in 4 files | no path |
 | `djangosnippets.org-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rnE '^\s*(import PIL|from PIL)' --include=*.py . -> no hits across 92 files | no path |
-| `flack-clean` | `bleach.clean` | REACHABLE | NOT_OBSERVED | flack/models.py:145 | no path |
+| `flack-clean` | `bleach.clean` | REACHABLE | UNKNOWN | flack/models.py:145 | no path |
 | `iris-load` | `yaml.load` | NOT_OBSERVED | UNKNOWN | grep -rnE '(^|[^.\w])yaml\.load\s*\(' --include=*.py . -> no hits; yaml imported in 4 files | no path |
 | `iris-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | src/iris/api.py:671; src/iris/api.py:699; src/iris/api.py:2569 | no path |
-| `kle_render-eval` | `PIL.ImageMath.eval` | REACHABLE | NOT_OBSERVED | key.py:417; key.py:418; key.py:419 | no path |
+| `kle_render-eval` | `PIL.ImageMath.eval` | REACHABLE | UNKNOWN | key.py:417; key.py:418; key.py:419 | no path |
 | `landez-eval` | `PIL.ImageMath.eval` | REACHABLE | UNKNOWN | landez/filters.py:61; landez/filters.py:91; landez/filters.py:100 | no path |
 | `mailur-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | mailur/html.py:34 | no path |
 | `nytdiff-clean` | `bleach.clean` | REACHABLE | UNKNOWN | nytdiff.py:302 | no path |
-| `nytdiff-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep -rn 'ImageMath' --include=*.py . -> no hits; PIL imported in nytdiff.py | no path |
-| `openwebtext-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | NOT_OBSERVED | scrapers.py:34 | no path |
+| `openwebtext-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | scrapers.py:34 | no path |
 | `qface-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | NOT_OBSERVED | UNKNOWN | grep -rn 'SandboxedEnvironment' --include=*.py . -> no hits; jinja2 imported in 2 files | no path |
 | `requests-html-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | requests_html.py:30 | no path |
 | `temporal_graph-load` | `yaml.load` | REACHABLE | UNKNOWN | run.py:23; run.py:76 | no path |
@@ -197,7 +206,7 @@ Published rather than dropped. These abstain because the catalogued symbol is a 
 |---|---|---|---|
 | `extruct-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | extruct/w3cmicrodata.py:253 calls cleaner.clean_html(node) on a Cleaner instance |
 | `mailur-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | mailur/html.py:43 calls cleaner.clean_html(htm) on a Cleaner instance |
-| `openwebtext-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | scrapers.py:40 calls cleaner.clean_html(html) on a Cleaner instance |
+| `openwebtext-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | scrapers.py:40 calls cleaner.clean_html(html) on a Cleaner instance |
 | `requests-html-clean_html` | `lxml.html.clean.clean_html` | UNKNOWN | requests_html.py:232 calls cleaner.clean_html(...) on a Cleaner instance, not the module function |
 | `sketchy-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | sketchy/controllers/tasks.py:135 calls cleaner.clean_html(content) on a Cleaner instance |
 
@@ -217,7 +226,7 @@ Published rather than dropped. These abstain because the catalogued symbol is a 
 | `coscup-volunteer-cleaner` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
 | `coscup-volunteer-eval` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
 | `coscup-volunteer-load` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
-| `coscup-volunteer-sandboxedenvironment` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
+| `coscup-volunteer-sandboxedenvironment` | COSCUP/COSCUP-Volunteer @ `c9f254da3990` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 196 (celery_task_unverified,fastapi_route,flask_route,import_time,main_guard) |
 | `cvpr2022-dagan-eval` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 50 (import_time,main_guard,package_export) |
 | `cvpr2022-dagan-full_load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 50 (import_time,main_guard,package_export) |
 | `cvpr2022-dagan-load` | harlanhong/CVPR2022-DaGAN @ `052ad359a019` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 4 | 50 (import_time,main_guard,package_export) |
@@ -225,20 +234,20 @@ Published rather than dropped. These abstain because the catalogued symbol is a 
 | `djangosnippets.org-eval` | django/djangosnippets.org @ `5c0723ddd099` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 52 (django_template_tag,django_urlconf,import_time,main_guard) |
 | `extruct-clean_html` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | NOT_OBSERVED | 0 | 34 (import_time,main_guard,package_export,route_unverified) |
 | `extruct-cleaner` | scrapinghub/extruct @ `d24f5414fd32` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | REACHABLE | 3 | 34 (import_time,main_guard,package_export,route_unverified) |
-| `flack-clean` | miguelgrinberg/flack @ `57ad5d2f47e8` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | NOT_OBSERVED | 0 | 23 (celery_task_unverified,flask_route,import_time,main_guard,route_unverified) |
+| `flack-clean` | miguelgrinberg/flack @ `57ad5d2f47e8` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | UNKNOWN | 0 | 23 (celery_task_unverified,flask_route,import_time,main_guard,route_unverified) |
 | `flack-sandboxedenvironment` | miguelgrinberg/flack @ `57ad5d2f47e8` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 23 (celery_task_unverified,flask_route,import_time,main_guard,route_unverified) |
 | `iris-load` | linkedin/iris @ `aa814f0953ce` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 18 (import_time,main_guard) |
 | `iris-sandboxedenvironment` | linkedin/iris @ `aa814f0953ce` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 18 (import_time,main_guard) |
 | `kle_render-cleaner` | CQCumbers/kle_render @ `a14ccea8e462` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 3 (flask_route,import_time,main_guard) |
-| `kle_render-eval` | CQCumbers/kle_render @ `a14ccea8e462` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 3 (flask_route,import_time,main_guard) |
+| `kle_render-eval` | CQCumbers/kle_render @ `a14ccea8e462` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (flask_route,import_time,main_guard) |
 | `landez-eval` | makinacorpus/landez @ `44abac070428` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (import_time,main_guard,route_unverified) |
 | `mailur-clean_html` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | UNKNOWN | UNKNOWN | 0 | 32 (import_time,main_guard,route_unverified) |
 | `mailur-cleaner` | naspeh/mailur @ `2cebe1553422` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 32 (import_time,main_guard,route_unverified) |
 | `md2pdf-sandboxedenvironment` | jmaupetit/md2pdf @ `75c9d21c7c6d` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | REACHABLE | 1 | 4 (import_time,main_guard,package_export) |
 | `nytdiff-clean` | j-e-d/NYTdiff @ `cd031b3838f1` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (import_time,main_guard) |
-| `nytdiff-eval` | j-e-d/NYTdiff @ `cd031b3838f1` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 2 (import_time,main_guard) |
-| `openwebtext-clean_html` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.clean_html` | 4.3.1 (declared) | UNKNOWN | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
-| `openwebtext-cleaner` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.Cleaner` | 4.3.1 (declared) | REACHABLE | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
+| `nytdiff-eval` | j-e-d/NYTdiff @ `cd031b3838f1` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 2 (import_time,main_guard) |
+| `openwebtext-clean_html` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.clean_html` | 4.3.1 (declared) | UNKNOWN | UNKNOWN | 0 | 8 (import_time,main_guard) |
+| `openwebtext-cleaner` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `lxml.html.clean.Cleaner` | 4.3.1 (declared) | REACHABLE | UNKNOWN | 0 | 8 (import_time,main_guard) |
 | `openwebtext-eval` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `PIL.ImageMath.eval` | 5.4.1 (declared) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
 | `openwebtext-load` | jcpeterson/openwebtext @ `2e3f21d3d26b` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 8 (import_time,main_guard) |
 | `pingpongladder-clean` | florisla/pingpongladder @ `dd8c26bbf540` | `bleach.clean` | 1.4.2 (declared) | REACHABLE | REACHABLE | 3 | 36 (import_time,main_guard,route_unverified) |

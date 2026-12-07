@@ -84,7 +84,8 @@ Every REACHABLE-labelled case, grouped by what the engine said. Computed from th
 | Engine's reason | Cases | Which |
 |---|---|---|
 | `dynamic_frontier_reachable` | 4 | `dev-app-sandboxedenvironment`, `dev-django-wiki-clean`, `dev-linkedevents-clean`, `dev-linkedevents-sandboxedenvironment` |
-| `entrypoint_coverage_insufficient` | 2 | `dev-clear-html-cleaner`, `dev-django-html-cleaner-cleaner` |
+| `entrypoint_coverage_insufficient` | 1 | `dev-clear-html-cleaner` |
+| `unconnected_sink_caller` | 1 | `dev-django-html-cleaner-cleaner` |
 
 **Asserted a negative, 0 cases.** None. No REACHABLE-labelled case was answered NOT_OBSERVED, so every miss above is the engine declining, not the engine being wrong.
 
@@ -221,6 +222,38 @@ warned against. Regression coverage for route decorators comes from the fixture 
 reflection the entrypoints reach (`dynamic_frontier_reachable`, mostly Django projects), and
 entry surfaces still unmodelled (a Flask-Admin action, Django model field hooks).
 
+## Analyser 1.2.0: answering the held-out silent negatives
+
+The single held-out run of 1.1.0 found five silent negatives where this corpus had shown none:
+REACHABLE-labelled cases the engine answered NOT_OBSERVED. 1.2.0 is the response, and the held-out
+corpus was then run a second time, which is disclosed in `eval/real_corpus/REPORT_NOTES.md`. The
+held-out cases were not read to design it: the rule was derived from the product's own definition
+of NOT_OBSERVED and the fixture that defines it.
+
+- **A vulnerable call the engine lost track of abstains.** Before answering NOT_OBSERVED, the
+  engine walks back from every function that calls the vulnerable symbol. If one of those
+  functions, or one that leads to it, is mentioned somewhere the engine did not connect (a callback
+  handed to a worker pool, a method on an object of unknown type), the answer is UNKNOWN with
+  reason `unconnected_sink_caller`. Code nothing mentions at all is still dead, and still
+  NOT_OBSERVED: that is what the verdict exists for (`sample_data/repos/unreachable_known_call`).
+  The approved wording was broader ("any unconnected call site abstains") and was narrowed
+  because the broad version would have made NOT_OBSERVED mean "never called".
+- **A local assigned once from a constructor has that class's type**: `md = ArticleMarkdown(a)`
+  then `md.convert(t)` resolves when the class defines `convert` itself. A name bound any second
+  way (another assignment, a loop target, a walrus) stays untyped.
+- **An import inside a function runs the imported module's top level when the function runs.**
+- **Reads of an alias count as reads of the name it imports**, so `from .work import worker as
+  job; pool.map(job, xs)` is a mention of `worker`.
+
+The last two and the walrus rule were found by the staff review before the second held-out run;
+each one was a way for a lost thread to still answer NOT_OBSERVED.
+
+On this corpus 1.2.0 changed no verdict, so the numbers are identical to 1.1.0. Two abstentions
+on `cndreisbach/django-html-cleaner` now give `unconnected_sink_caller` rather than
+`entrypoint_coverage_insufficient`, and `Juniper/jsnapy`'s coverage rose from 0.03 to 0.06 once
+function-scope imports became edges. That is expected, since this corpus has no silent negatives left to answer, and it means
+this corpus says nothing about whether 1.2.0 works. Only the held-out run does.
+
 ## Disagreements
 
 17 of 31 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
@@ -265,7 +298,7 @@ entry surfaces still unmodelled (a Flask-Admin action, Django model field hooks)
 | `dev-internet-nl-load` | internetstandards/Internet.nl @ `2d766e1240e1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 139 (celery_task,django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
 | `dev-jsnapy-cleaner` | Juniper/jsnapy @ `6bd53abc96b1` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 16 (import_time,main_guard) |
 | `dev-jsnapy-full_load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 16 (import_time,main_guard) |
-| `dev-jsnapy-load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 16 (import_time,main_guard) |
+| `dev-jsnapy-load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 5 | 16 (import_time,main_guard) |
 | `dev-linkedevents-clean` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
 | `dev-linkedevents-cleaner` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
 | `dev-linkedevents-eval` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |

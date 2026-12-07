@@ -16,7 +16,7 @@ It is never retuned on the held-out set and never quietly dropped.
 | G1 regression | All pre-existing tests pass, 6 official gates exit 0 | PASS |
 | G2 safety invariant | Zero unsafe automatic suppressions, zero fabricated paths | PASS |
 | G3 resolver | 100% expected status on hand-checked fixtures | PASS, 10/10 |
-| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | **SPLIT.** Fixtures: PASS 10/10. 45 real cases (analyser 1.1.0): precision 100% but **INCONCLUSIVE** on the interval, **recall 47.6% FAIL**, and 5 silent negatives. See section 2a |
+| G4 reachability accuracy | Precision at or above 90%, recall at or above 85% | **SPLIT.** Fixtures: PASS 10/10. 45 real cases (analyser 1.2.0): precision 100% but **INCONCLUSIVE** on the interval, **recall 47.6% FAIL**, 1 silent negative. See section 2a |
 | G5 provenance | Positive traces resolve to file and line, deterministic reruns | PASS |
 | G6 security | Scope, traversal, hostile VEX, injection, resource limits | See the security workstream report |
 | G7 retrieval | Recall@5 at or above 85%, citation validity 100% | **FAIL on Recall@5: 82.1%.** Citation validity 100% |
@@ -46,18 +46,20 @@ cases is now met separately, in section 2a, and the fixture result did not survi
 case was selected (`eval/real_corpus/PROTOCOL.md`), labels frozen in a commit preceding the first
 run, full report in `reports/reachability_real.md`.
 
-| Metric | Fixtures (10 cases) | Real, analyser 1.0.0 | Real, analyser 1.1.0 | Target |
-|---|---|---|---|---|
-| Precision | 100% | 100%, CI [0.57, 1.00] | **100%**, CI [0.72, 1.00] | 90% **INCONCLUSIVE** |
-| Recall | 100% | 23.8%, CI [0.11, 0.45] | **47.6%**, CI [0.28, 0.68] | 85% **FAIL** |
-| Coverage | 100% | 47.5% | 72.5% | |
-| Exact agreement | 100% | 40% | 60% | |
-| Silent negatives | 0 | 3 | **5** | 0 |
+| Metric | Fixtures (10 cases) | Real, 1.0.0 | Real, 1.1.0 (run 1) | Real, 1.2.0 (run 2) | Target |
+|---|---|---|---|---|---|
+| Precision | 100% | 100%, CI [0.57, 1.00] | 100%, CI [0.72, 1.00] | **100%**, CI [0.72, 1.00] | 90% **INCONCLUSIVE** |
+| Recall | 100% | 23.8%, CI [0.11, 0.45] | 47.6%, CI [0.28, 0.68] | **47.6%**, CI [0.28, 0.68] | 85% **FAIL** |
+| Coverage | 100% | 47.5% | 72.5% | 65.0% | |
+| Exact agreement | 100% | 40% | 60% | 62.5% | |
+| Silent negatives | 0 | 3 | 5 | **1** | 0 |
 
-Confusion matrix on the 40 scored cases under 1.1.0: TP 10 / FP 0 / FN 11 / TN 14, with 11
-abstentions (1.0.0: TP 5 / FP 0 / FN 16 / TN 11, 21 abstentions). The 1.1.0 column is one run,
-made once after the fix was finished and frozen; the fix was developed against
-`eval/dev_corpus/` only (`eval/SPLIT_PROTOCOL.md`). Five
+Confusion matrix on the 40 scored cases under 1.2.0: TP 10 / FP 0 / FN 11 / TN 15, with 14
+abstentions (1.1.0: TP 10 / FP 0 / FN 11 / TN 14; 1.0.0: TP 5 / FP 0 / FN 16 / TN 11). Both
+fixes were developed against `eval/dev_corpus/` only (`eval/SPLIT_PROTOCOL.md`), but **this corpus
+has now been run twice**: 1.2.0 was built in response to what the 1.1.0 run showed, so its column
+is not independent of the one before it. The disclosure was written before the second run, in
+`eval/real_corpus/REPORT_NOTES.md`. Five
 further cases abstain by label, because the catalogued symbol is a module-level function and the
 repositories call a method of the same name in the same module.
 
@@ -69,23 +71,20 @@ Precision stays INCONCLUSIVE; its lower bound rose from 0.57 to 0.72, and it res
 negatives, 9 of them trivial. The dashboard's reachability column should still be read as "found
 a path" and never as "no path exists".
 
-**The integrity failure mode got worse, and the development corpus did not predict it.** Silent
-negatives, REACHABLE-labelled cases answered `NOT_OBSERVED`, went from 3 to 5. The three baseline
-cases (`flack-clean`, `coscup-volunteer-sandboxedenvironment`, `openwebtext-cleaner`) are still
-wrong. Two cases that abstained under 1.0.0 (`bleach_extras-clean`, `kle_render-eval`) now answer,
-and answer wrongly. The mechanism is one the development corpus surfaced once, on
-`gorschal/wanish`, where it was fixed: broader entry surfaces lift entrypoint coverage past
-`MIN_ENTRYPOINT_COVERAGE`, so a case whose call site the engine still cannot connect stops
-abstaining and asserts a negative. The development corpus ended at zero silent negatives and the
-held-out corpus shows five, in shapes the development corpus did not contain. That gap is what the
-split exists to catch. `NOT_OBSERVED` still suppresses nothing (`policy.py` only appends a reason
-and leaves the finding `affected`), so this is a verdict that misleads a reader, not an unsafe
-suppression. It is still the most important open defect in reachability, and it is left open here
-rather than fixed against the corpus that found it.
+**The integrity failure mode, found by run 1 and mostly closed by run 2.** Under 1.1.0 silent
+negatives (REACHABLE-labelled cases answered `NOT_OBSERVED`) rose from 3 to 5, which the
+development corpus, at zero, had not predicted: broader entry surfaces lifted coverage past
+`MIN_ENTRYPOINT_COVERAGE` on cases whose call site was still unconnected. 1.2.0 answers that from
+the definition of the verdict: before saying `NOT_OBSERVED`, the engine walks back from every
+function that calls the vulnerable symbol, and abstains if any of them is mentioned somewhere it
+could not connect. Code nothing mentions is still dead and still `NOT_OBSERVED`. Under 1.2.0 four
+of the five abstain, each naming the lost link, and **one silent negative remains,
+`bleach_extras-clean`**. `NOT_OBSERVED` suppresses nothing (`policy.py` only appends a reason and
+leaves the finding `affected`), so it misleads a reader rather than suppressing a finding. It is
+left open, because fixing it by reading that case would be tuning on the corpus that measured it.
 
-**What remains, by the engine's own recorded reasons:** 6 abstentions (4
-`entrypoint_coverage_insufficient`, 1 `dynamic_frontier_reachable`, 1 `no_entrypoints_detected`)
-and the 5 silent negatives, all with reason `no_resolved_path_from_entrypoint`. Per-case detail is
+**What remains:** 11 misses. 10 are abstentions, grouped by the engine's own reason in
+`reports/reachability_real.md`, and 1 is the silent negative above. Per-case detail is
 in `reports/reachability_real.md`; what 1.1.0 changed is in `eval/dev_corpus/REPORT_NOTES.md`.
 
 **One integrity bug was found by this corpus and fixed.** On `django/djangosnippets.org` the engine
@@ -122,12 +121,11 @@ the report rather than quietly absorbed.
   not called, and trivial ones, where the package is declared transitively and never imported.
   Trivial negatives are easy and inflate precision. The split is published.
 - The corpus is Python and five advisories. It says nothing about other ecosystems.
-- The evaluation is **not a CI gate**: it needs network and clones 21 repositories. CI keeps the
-  offline fixture gate, and claiming this ran on every push would be false.
-- No fix was developed against this corpus. Analyser 1.1.0 was built against a second,
-  repository-disjoint development corpus and run here once. Fixing the five silent negatives above
-  by reading these cases would be tuning on the set that measured them, so that work needs new
-  development cases with those shapes first.
+- The evaluation is **not an automated gate**: it needs network and clones 21 repositories, and
+  there is no CI at all since 7 December 2026. The offline fixture gate runs with the test suite.
+- No fix was developed by reading this corpus, but it has been run twice (1.1.0, then 1.2.0 in
+  response), so it is no longer a clean held-out set for reachability. The next change needs new
+  held-out cases before it can claim anything here.
 
 **Specific gaps:**
 
@@ -312,7 +310,7 @@ does.
   arguments where that function accepts one. The pins now agree and
   `test_tests_run_the_same_runtime_the_deployment_runs` keeps them that way. The cost is honest:
   framework updates are now a deliberate, reviewed change rather than something that arrives with
-  the next CI run, and `pip-audit` is what surfaces a vulnerable pin.
+  the next CI run, and `pip-audit`, now run by hand, is what surfaces a vulnerable pin.
 - **`scikit-learn`, `numpy`, `scipy` and `pandas` are not installed in the deployed bundle.** The
   serving path only reaches them lazily, which is now asserted in a subprocess by
   `test_serving_path_does_not_import_libraries_the_bundle_omits`, because a module-scope import
