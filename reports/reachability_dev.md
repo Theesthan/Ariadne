@@ -20,15 +20,15 @@ Cases from one repository are correlated and cases from one advisory more so, so
 
 | Metric | Value | 95% Wilson CI | Target | Verdict |
 |---|---|---|---|---|
-| Precision | 100.0% | [0.21, 1.00] | >= 90.0% | INCONCLUSIVE |
-| Recall (abstentions count as misses) | 5.9% | [0.01, 0.27] | >= 85.0% | **FAIL** |
-| Exact agreement | 3.2% | | | |
-| Coverage (answered / scored) | 6.5% | | | |
+| Precision | 100.0% | [0.74, 1.00] | >= 90.0% | INCONCLUSIVE |
+| Recall (abstentions count as misses) | 64.7% | [0.41, 0.83] | >= 85.0% | **FAIL** |
+| Exact agreement | 45.2% | | | |
+| Coverage (answered / scored) | 45.2% | | | |
 
 
 A verdict is decided by the interval, not the point estimate: PASS only when the whole interval clears the target, FAIL only when it all falls below, INCONCLUSIVE when the sample cannot tell success from luck. A precision of 100% over very few answered negatives reads as INCONCLUSIVE, which is what it deserves.
 
-Confusion matrix on the 31 scored cases: TP 1 / FP 0 / FN 16 / TN 0. Analyser abstained on 29, errored on 0. 0 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
+Confusion matrix on the 31 scored cases: TP 11 / FP 0 / FN 6 / TN 3. Analyser abstained on 17, errored on 0. 0 further cases are excluded from precision and recall because the labeller could not settle them; they are listed in their own section.
 
 ## By selection route
 
@@ -36,9 +36,9 @@ A corpus built by searching for the symbol is almost all positives, so negatives
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| code_search_positive | 6 | 1 | 0 | 5 | 0 | 100.0% | 16.7% |
-| dependent_negative | 14 | 0 | 0 | 0 | 0 | 0.0% | 0.0% |
-| named_project | 11 | 0 | 0 | 11 | 0 | 0.0% | 0.0% |
+| code_search_positive | 6 | 4 | 0 | 2 | 0 | 100.0% | 66.7% |
+| dependent_negative | 14 | 0 | 0 | 0 | 3 | 0.0% | 0.0% |
+| named_project | 11 | 7 | 0 | 4 | 0 | 100.0% | 63.6% |
 
 ## By negative difficulty
 
@@ -46,7 +46,7 @@ A trivial negative never imports the module, so finding nothing there is easy an
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| hard | 10 | 0 | 0 | 0 | 0 | 0.0% | 0.0% |
+| hard | 10 | 0 | 0 | 0 | 3 | 0.0% | 0.0% |
 | trivial | 4 | 0 | 0 | 0 | 0 | 0.0% | 0.0% |
 
 ## By advisory
@@ -55,11 +55,11 @@ Concentration matters: a strong result driven by one advisory is one result, not
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| CVE-2019-10906 | 5 | 0 | 0 | 5 | 0 | 0.0% | 0.0% |
-| CVE-2020-14343 | 8 | 1 | 0 | 3 | 0 | 100.0% | 25.0% |
-| CVE-2020-6802 | 3 | 0 | 0 | 3 | 0 | 0.0% | 0.0% |
-| CVE-2021-43818 | 8 | 0 | 0 | 3 | 0 | 0.0% | 0.0% |
-| CVE-2022-22817 | 7 | 0 | 0 | 2 | 0 | 0.0% | 0.0% |
+| CVE-2019-10906 | 5 | 3 | 0 | 2 | 0 | 100.0% | 60.0% |
+| CVE-2020-14343 | 8 | 4 | 0 | 0 | 2 | 100.0% | 100.0% |
+| CVE-2020-6802 | 3 | 1 | 0 | 2 | 0 | 100.0% | 33.3% |
+| CVE-2021-43818 | 8 | 1 | 0 | 2 | 1 | 100.0% | 33.3% |
+| CVE-2022-22817 | 7 | 2 | 0 | 0 | 0 | 100.0% | 100.0% |
 
 ## By version source
 
@@ -67,29 +67,31 @@ Concentration matters: a strong result driven by one advisory is one result, not
 
 | Group | Scored | TP | FP | FN | TN | Precision | Recall |
 |---|---|---|---|---|---|---|---|
-| constructed | 31 | 1 | 0 | 16 | 0 | 100.0% | 5.9% |
+| constructed | 31 | 11 | 0 | 6 | 3 | 100.0% | 64.7% |
 
 ## Diagnosis: where the recall goes
 
-Two distinct failure modes, and the first guess was wrong. Entrypoint count alone does not explain the misses: one case succeeds from a single `__main__` guard, and three fail with 4, 14 and 133 entrypoints detected.
+Every REACHABLE-labelled case, grouped by what the engine said. Computed from this run's rows: no case outside this corpus is named here.
 
 | Analyser verdict on a REACHABLE label | Cases | Entrypoints detected (min/median/max) | Kinds seen |
 |---|---|---|---|
-| REACHABLE | 1 | 63 / 63 / 63 | main_guard, route_unverified |
-| NOT_OBSERVED | 1 | 1 / 1 / 1 | main_guard |
-| UNKNOWN | 15 | 0 / 1 / 217 | flask_route, main_guard, none, route_unverified |
+| REACHABLE | 10 | 2 / 37 / 2896 | celery_task, django_signal, django_template_tag, django_urlconf, import_time, main_guard, package_export, route_unverified |
+| POTENTIALLY_REACHABLE | 1 | 6 / 6 / 6 | import_time, main_guard |
+| UNKNOWN | 6 | 2 / 34 / 338 | django_signal, django_template_tag, django_urlconf, flask_route, import_time, main_guard, package_export, route_unverified |
 
-**Mode 1, 15 cases: the entry surface is not recognised, and the engine says so.** Entrypoint detection handles framework route decorators and `__main__` guards. A Django URLconf, a Celery task, a console script, a multiprocessing worker and a library's public API are all invisible to it, so there is no root to search from. These now answer UNKNOWN rather than NOT_OBSERVED, which is the honest verdict and still counts as a miss here.
+**Abstained, 6 cases.** The engine declined to answer, which counts as a miss here. Grouped by the first reason the engine itself recorded:
 
-**Mode 2, 1 cases: a silent negative with ample entrypoints.** These are the serious ones, because the engine asserts a negative it cannot support:
+| Engine's reason | Cases | Which |
+|---|---|---|
+| `dynamic_frontier_reachable` | 4 | `dev-app-sandboxedenvironment`, `dev-django-wiki-clean`, `dev-linkedevents-clean`, `dev-linkedevents-sandboxedenvironment` |
+| `entrypoint_coverage_insufficient` | 1 | `dev-clear-html-cleaner` |
+| `unconnected_sink_caller` | 1 | `dev-django-html-cleaner-cleaner` |
 
-- `dev-lsb-steganography-eval` (1 entrypoints, main_guard): call at steglsb.py:63; steglsb.py:80.
+**Asserted a negative, 0 cases.** None. No REACHABLE-labelled case was answered NOT_OBSERVED, so every miss above is the engine declining, not the engine being wrong.
 
-Reading those three call sites gives one cause. `flack` calls `bleach.clean` inside `render_markdown`, a method on a model, reached through `self` from another method. `coscup-volunteer` calls `SandboxedEnvironment()` inside a class `__init__`, reached by instantiating that class. `openwebtext` calls `Cleaner()` inside a plain function that a worker pool invokes. The first two are the receiver-type limitation `reports/limitations.md` already declares: a method call whose receiver type is unresolved is never promoted to a resolved edge. What this corpus adds is the measurement and the consequence: when an unresolved receiver prevents a path from being found, the engine reports NOT_OBSERVED, which reads as "we looked and found nothing" when nothing of the kind happened. It suppresses nothing automatically, and a person reading it will still draw the wrong conclusion.
+**What precision rests on.** 0 false positives, 3 true negatives (3 hard, 0 trivial), and 11 negatives on which the engine abstained. A hard negative imports and uses the package and avoids the symbol; a trivial one never imports it. Abstentions are not evidence of precision and are not counted as such.
 
-**What the precision figure does and does not rest on.** Zero false positives is real: nothing was ever claimed reachable that was not. But it rests on 0 true negatives, of which only 0 are hard ones, and all 0 are the same pattern: `yaml.full_load` absent in a repository that calls `yaml.load`. The other 0 are trivial, where the package is declared transitively and the module is never imported. The remaining 14 negatives abstained, including the corpus's strongest one, `bleach_extras-cleaner`, where every textual hit for lxml's `Cleaner` is in fact bleach's own class of the same name. The engine declined that case rather than getting it right, so it is not evidence of precision and is not cited as such. A precision of 100% carried mostly by trivial negatives is a weak 100%.
-
-Symbol resolution is still not the visible weak part: no import form, alias or version comparison produced a wrong positive. What fails is answering *who calls this*.
+True negatives: `dev-internet-nl-full_load` (hard), `dev-jsnapy-full_load` (hard), `dev-wanish-clean_html` (hard).
 
 ## What this corpus is for
 
@@ -185,9 +187,76 @@ than abstaining: a single-file tool whose `__main__` guard gives enough entrypoi
 receiver is not resolved. That is failure mode 2 reproduced in nine lines of context, which makes it
 the cheapest case here to debug against.
 
+## Analyser 1.1.0: what changed, and what it was checked against
+
+Developed against this corpus only. The held-out corpus was not run until the work was finished,
+and was then run once. Every rule below has a unit test in `backend/tests/test_entry_surfaces.py`
+with a negative partner that must stay negative, because a corpus whose negatives are all "the
+symbol is never called" cannot catch an entry surface that is too broad. That is a real gap in
+this corpus, and those tests are the only guard against it.
+
+- **Constructing a class runs its `__init__`**, and a class with no `__init__` runs its base's,
+  including a library base (`class BodyCleaner(Cleaner)`). This is what fixed
+  `dev-lsb-steganography-eval`, the silent negative recorded above.
+- **Framework entry surfaces**: a view a Django URLconf (`path`, `re_path`, `url`) or a DRF router
+  serves, with a class-based view's public methods; Celery tasks; Django template filters and tags
+  registered on a `template.Library()`; Django signal receivers.
+- **A library's entry surface is what its top-level package re-exports.** Re-exporting a library
+  symbol is never counted as calling it, and sub-package and test-package exports are ignored.
+- **Importing a module runs its top level.** Found because the previous rule made the engine
+  confident enough to answer on `gorschal/wanish`, and it answered NOT_OBSERVED for a `Cleaner(...)`
+  at module scope. A silent negative introduced by a fix, caught on this corpus before it shipped.
+- **A call inside a lambda body is never claimed certain**, since nothing tracks whether the lambda
+  is called. Required by the previous rule, which made module-level lambdas reachable.
+- **`from . import views; views.f()` resolves.** Django's own idiom was unresolvable before.
+
+**The control case recommended above was not added.** It was meant to be added before the work
+started, and it was not; adding one now, after seeing the results, is exactly what that note
+warned against. Regression coverage for route decorators comes from the fixture suite in
+`backend/tests/test_reachability.py`, which still passes unchanged.
+
+**Console scripts are not read.** No case here needs them (`Juniper/jsnapy` is reached through the
+`__main__` guard that calls `main()`), so the rule was not built.
+
+**Known remaining misses**, all of them abstentions rather than wrong answers: a dynamic import or
+reflection the entrypoints reach (`dynamic_frontier_reachable`, mostly Django projects), and
+entry surfaces still unmodelled (a Flask-Admin action, Django model field hooks).
+
+## Analyser 1.2.0: answering the held-out silent negatives
+
+The single held-out run of 1.1.0 found five silent negatives where this corpus had shown none:
+REACHABLE-labelled cases the engine answered NOT_OBSERVED. 1.2.0 is the response, and the held-out
+corpus was then run a second time, which is disclosed in `eval/real_corpus/REPORT_NOTES.md`. The
+held-out cases were not read to design it: the rule was derived from the product's own definition
+of NOT_OBSERVED and the fixture that defines it.
+
+- **A vulnerable call the engine lost track of abstains.** Before answering NOT_OBSERVED, the
+  engine walks back from every function that calls the vulnerable symbol. If one of those
+  functions, or one that leads to it, is mentioned somewhere the engine did not connect (a callback
+  handed to a worker pool, a method on an object of unknown type), the answer is UNKNOWN with
+  reason `unconnected_sink_caller`. Code nothing mentions at all is still dead, and still
+  NOT_OBSERVED: that is what the verdict exists for (`sample_data/repos/unreachable_known_call`).
+  The approved wording was broader ("any unconnected call site abstains") and was narrowed
+  because the broad version would have made NOT_OBSERVED mean "never called".
+- **A local assigned once from a constructor has that class's type**: `md = ArticleMarkdown(a)`
+  then `md.convert(t)` resolves when the class defines `convert` itself. A name bound any second
+  way (another assignment, a loop target, a walrus) stays untyped.
+- **An import inside a function runs the imported module's top level when the function runs.**
+- **Reads of an alias count as reads of the name it imports**, so `from .work import worker as
+  job; pool.map(job, xs)` is a mention of `worker`.
+
+The last two and the walrus rule were found by the staff review before the second held-out run;
+each one was a way for a lost thread to still answer NOT_OBSERVED.
+
+On this corpus 1.2.0 changed no verdict, so the numbers are identical to 1.1.0. Two abstentions
+on `cndreisbach/django-html-cleaner` now give `unconnected_sink_caller` rather than
+`entrypoint_coverage_insufficient`, and `Juniper/jsnapy`'s coverage rose from 0.03 to 0.06 once
+function-scope imports became edges. That is expected, since this corpus has no silent negatives left to answer, and it means
+this corpus says nothing about whether 1.2.0 works. Only the held-out run does.
+
 ## Disagreements
 
-30 of 31 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
+17 of 31 scored cases. Each one is a finding about the analyser or about the label, and both possibilities are left open here rather than resolved in the analyser's favour.
 
 | Case | Symbol | Label | Analyser | Evidence for the label | Analyser note |
 |---|---|---|---|---|---|
@@ -200,63 +269,50 @@ the cheapest case here to debug against.
 | `dev-django-wiki-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep for ImageMath across 209 files -> no hits; PIL imported only in tests/plugins/images/test_views.py | no path |
 | `dev-griptape-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep for ImageMath across 1204 files -> no hits; PIL imported in 11 files | no path |
 | `dev-griptape-load` | `yaml.load` | NOT_OBSERVED | UNKNOWN | grep for yaml.load across 1204 files -> no hits; yaml never imported | no path |
-| `dev-griptape-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | griptape/utils/j2.py:16 | no path |
-| `dev-horilla-hr-clean` | `bleach.clean` | REACHABLE | UNKNOWN | base/templatetags/basefilters.py:146; base/forms.py:2906 | no path |
 | `dev-horilla-hr-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep for ImageMath across 1555 files -> no hits; PIL imported in employee/models.py and one other | no path |
-| `dev-internet-nl-full_load` | `yaml.full_load` | NOT_OBSERVED | UNKNOWN | grep for full_load across 164 files -> no hits; yaml imported in interface/views/shared.py | no path |
-| `dev-internet-nl-load` | `yaml.load` | REACHABLE | UNKNOWN | interface/views/shared.py:253 | no path |
 | `dev-jsnapy-cleaner` | `lxml.html.clean.Cleaner` | NOT_OBSERVED | UNKNOWN | grep for lxml.html.clean across 40 files -> no hits; lxml imported in lib/jnpr/jsnapy/check.py and 3 others | no path |
-| `dev-jsnapy-full_load` | `yaml.full_load` | NOT_OBSERVED | UNKNOWN | grep for full_load across 40 files -> no hits; yaml imported in 15 files | no path |
-| `dev-jsnapy-load` | `yaml.load` | REACHABLE | UNKNOWN | lib/jnpr/jsnapy/jsnapy.py:333; lib/jnpr/jsnapy/check.py:653 | no path |
 | `dev-linkedevents-clean` | `bleach.clean` | REACHABLE | UNKNOWN | events/utils.py:304; events/utils.py:307 | no path |
 | `dev-linkedevents-cleaner` | `lxml.html.clean.Cleaner` | NOT_OBSERVED | UNKNOWN | grep for lxml.html.clean across 493 files -> no hits; lxml imported in events/importer/kulke.py | no path |
 | `dev-linkedevents-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep for ImageMath across 493 files -> no hits; PIL imported only in events/tests/test_event_images_v1.py | no path |
 | `dev-linkedevents-load` | `yaml.load` | NOT_OBSERVED | UNKNOWN | grep for yaml.load across 493 files -> no hits; yaml imported only in linkedevents/tests/test_urls.py | no path |
 | `dev-linkedevents-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | notifications/models.py:78 | no path |
-| `dev-liquidpy-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | liquid/liquid.py:119 | no path |
-| `dev-lsb-steganography-eval` | `PIL.ImageMath.eval` | REACHABLE | NOT_OBSERVED | steglsb.py:63; steglsb.py:80 | no path |
-| `dev-pillow-lut-tools-eval` | `PIL.ImageMath.eval` | REACHABLE | UNKNOWN | pillow_lut/loaders.py:111 | no path |
 | `dev-sphinx-eval` | `PIL.ImageMath.eval` | NOT_OBSERVED | UNKNOWN | grep for ImageMath across 775 files -> no hits; PIL imported in sphinx/builders/_epub_base.py and one other | no path |
-| `dev-sphinx-sandboxedenvironment` | `jinja2.sandbox.SandboxedEnvironment` | REACHABLE | UNKNOWN | sphinx/util/template.py:31; sphinx/ext/autosummary/generate.py:131 | no path |
-| `dev-vulfocus-load` | `yaml.load` | REACHABLE | UNKNOWN | vulfocus-api/layout_image/serializers.py:41; vulfocus-api/layout_image/views.py:925 | no path |
-| `dev-wanish-clean_html` | `lxml.html.clean.clean_html` | NOT_OBSERVED | UNKNOWN | grep for clean_html across 10 files -> no hits; lxml imported in wanish/cleaner.py and 2 others | no path |
-| `dev-wanish-cleaner` | `lxml.html.clean.Cleaner` | REACHABLE | UNKNOWN | wanish/cleaner.py:647 | no path |
 
 ## Every case
 
 | Case | Repository @ commit | Symbol | Version | Label | Analyser | Paths | Entrypoints |
 |---|---|---|---|---|---|---|---|
-| `dev-app-sandboxedenvironment` | simple-login/app @ `b946e9ff7d3c` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 217 (flask_route,main_guard,route_unverified) |
-| `dev-clear-html-clean_html` | zytedata/clear-html @ `3744d13f470a` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 0 (none) |
-| `dev-clear-html-cleaner` | zytedata/clear-html @ `3744d13f470a` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `dev-django-html-cleaner-clean_html` | cndreisbach/django-html-cleaner @ `c1c5f263b597` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-django-html-cleaner-cleaner` | cndreisbach/django-html-cleaner @ `c1c5f263b597` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-django-wiki-clean` | django-wiki/django-wiki @ `a5b10b19beac` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-django-wiki-eval` | django-wiki/django-wiki @ `a5b10b19beac` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-griptape-eval` | griptape-ai/griptape @ `322ee58ad792` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 3 (main_guard) |
-| `dev-griptape-load` | griptape-ai/griptape @ `322ee58ad792` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 3 (main_guard) |
-| `dev-griptape-sandboxedenvironment` | griptape-ai/griptape @ `322ee58ad792` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (main_guard) |
-| `dev-horilla-hr-clean` | horilla/horilla-hr @ `6c15617b8297` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 4 (main_guard,route_unverified) |
-| `dev-horilla-hr-eval` | horilla/horilla-hr @ `6c15617b8297` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 4 (main_guard,route_unverified) |
-| `dev-internet-nl-full_load` | internetstandards/Internet.nl @ `2d766e1240e1` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 3 (main_guard) |
-| `dev-internet-nl-load` | internetstandards/Internet.nl @ `2d766e1240e1` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 3 (main_guard) |
-| `dev-jsnapy-cleaner` | Juniper/jsnapy @ `6bd53abc96b1` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 8 (main_guard) |
-| `dev-jsnapy-full_load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 8 (main_guard) |
-| `dev-jsnapy-load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 8 (main_guard) |
-| `dev-linkedevents-clean` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-linkedevents-cleaner` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-linkedevents-eval` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-linkedevents-load` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-linkedevents-sandboxedenvironment` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 1 (main_guard) |
-| `dev-liquidpy-sandboxedenvironment` | pwwang/liquidpy @ `dedafd837c06` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `dev-lsb-steganography-eval` | Aqcurate/lsb-steganography @ `438026006cf5` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | NOT_OBSERVED | 0 | 1 (main_guard) |
-| `dev-omp-load` | CloudWise-OpenSource/OMP @ `40afb5a4b9d1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 2 | 63 (main_guard,route_unverified) |
-| `dev-pillow-lut-tools-eval` | homm/pillow-lut-tools @ `b7364cd1451b` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
-| `dev-sphinx-eval` | sphinx-doc/sphinx @ `456bf308c6fd` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 25 (main_guard,route_unverified) |
-| `dev-sphinx-sandboxedenvironment` | sphinx-doc/sphinx @ `456bf308c6fd` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 25 (main_guard,route_unverified) |
-| `dev-vulfocus-load` | fofapro/vulfocus @ `4b7a2eaacce4` | `yaml.load` | 5.3 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (main_guard) |
-| `dev-wanish-clean_html` | gorschal/wanish @ `23f1d0b0b3f6` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 0 (none) |
-| `dev-wanish-cleaner` | gorschal/wanish @ `23f1d0b0b3f6` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 0 (none) |
+| `dev-app-sandboxedenvironment` | simple-login/app @ `b946e9ff7d3c` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 338 (flask_route,import_time,main_guard,route_unverified) |
+| `dev-clear-html-clean_html` | zytedata/clear-html @ `3744d13f470a` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 4 (import_time,package_export) |
+| `dev-clear-html-cleaner` | zytedata/clear-html @ `3744d13f470a` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 4 (import_time,package_export) |
+| `dev-django-html-cleaner-clean_html` | cndreisbach/django-html-cleaner @ `c1c5f263b597` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 2 (import_time,main_guard) |
+| `dev-django-html-cleaner-cleaner` | cndreisbach/django-html-cleaner @ `c1c5f263b597` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | UNKNOWN | 0 | 2 (import_time,main_guard) |
+| `dev-django-wiki-clean` | django-wiki/django-wiki @ `a5b10b19beac` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 42 (django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-django-wiki-eval` | django-wiki/django-wiki @ `a5b10b19beac` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 42 (django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-griptape-eval` | griptape-ai/griptape @ `322ee58ad792` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 6 (import_time,main_guard) |
+| `dev-griptape-load` | griptape-ai/griptape @ `322ee58ad792` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 6 (import_time,main_guard) |
+| `dev-griptape-sandboxedenvironment` | griptape-ai/griptape @ `322ee58ad792` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | POTENTIALLY_REACHABLE | 2 | 6 (import_time,main_guard) |
+| `dev-horilla-hr-clean` | horilla/horilla-hr @ `6c15617b8297` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | REACHABLE | 1 | 2896 (django_signal,django_template_tag,django_urlconf,import_time,main_guard,package_export,route_unverified) |
+| `dev-horilla-hr-eval` | horilla/horilla-hr @ `6c15617b8297` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 2896 (django_signal,django_template_tag,django_urlconf,import_time,main_guard,package_export,route_unverified) |
+| `dev-internet-nl-full_load` | internetstandards/Internet.nl @ `2d766e1240e1` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 139 (celery_task,django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-internet-nl-load` | internetstandards/Internet.nl @ `2d766e1240e1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 139 (celery_task,django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-jsnapy-cleaner` | Juniper/jsnapy @ `6bd53abc96b1` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 16 (import_time,main_guard) |
+| `dev-jsnapy-full_load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.full_load` | 5.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 16 (import_time,main_guard) |
+| `dev-jsnapy-load` | Juniper/jsnapy @ `6bd53abc96b1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 5 | 16 (import_time,main_guard) |
+| `dev-linkedevents-clean` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `bleach.clean` | 3.1.0 (constructed) | REACHABLE | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-linkedevents-cleaner` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-linkedevents-eval` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-linkedevents-load` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `yaml.load` | 5.3 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-linkedevents-sandboxedenvironment` | City-of-Helsinki/linkedevents @ `f52a38e115cf` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | UNKNOWN | 0 | 34 (django_signal,django_template_tag,django_urlconf,import_time,main_guard) |
+| `dev-liquidpy-sandboxedenvironment` | pwwang/liquidpy @ `dedafd837c06` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | REACHABLE | 1 | 8 (import_time,package_export) |
+| `dev-lsb-steganography-eval` | Aqcurate/lsb-steganography @ `438026006cf5` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | REACHABLE | 2 | 2 (import_time,main_guard) |
+| `dev-omp-load` | CloudWise-OpenSource/OMP @ `40afb5a4b9d1` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 2 | 152 (celery_task,django_signal,import_time,main_guard,route_unverified) |
+| `dev-pillow-lut-tools-eval` | homm/pillow-lut-tools @ `b7364cd1451b` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | REACHABLE | REACHABLE | 1 | 12 (import_time,package_export) |
+| `dev-sphinx-eval` | sphinx-doc/sphinx @ `456bf308c6fd` | `PIL.ImageMath.eval` | 8.4.0 (constructed) | NOT_OBSERVED | UNKNOWN | 0 | 54 (import_time,main_guard,package_export,route_unverified) |
+| `dev-sphinx-sandboxedenvironment` | sphinx-doc/sphinx @ `456bf308c6fd` | `jinja2.sandbox.SandboxedEnvironment` | 2.10 (constructed) | REACHABLE | REACHABLE | 1 | 54 (import_time,main_guard,package_export,route_unverified) |
+| `dev-vulfocus-load` | fofapro/vulfocus @ `4b7a2eaacce4` | `yaml.load` | 5.3 (constructed) | REACHABLE | REACHABLE | 1 | 22 (celery_task,import_time,main_guard) |
+| `dev-wanish-clean_html` | gorschal/wanish @ `23f1d0b0b3f6` | `lxml.html.clean.clean_html` | 4.6.3 (constructed) | NOT_OBSERVED | NOT_OBSERVED | 0 | 37 (import_time,package_export) |
+| `dev-wanish-cleaner` | gorschal/wanish @ `23f1d0b0b3f6` | `lxml.html.clean.Cleaner` | 4.6.3 (constructed) | REACHABLE | REACHABLE | 2 | 37 (import_time,package_export) |
 
 ## Exclusions
 

@@ -53,9 +53,10 @@ from .symbol_resolution import (
 #: The value is a judgement, and it is declared rather than tuned: it was set once, before being
 #: measured against the real corpus, and it is deliberately conservative. Raising it makes the
 #: engine abstain more and claim fewer negatives; lowering it lets thinner evidence support a
-#: suppression. Entrypoint detection currently recognises framework route decorators and `__main__`
-#: guards, so a project whose real entry surface is a Django URLconf, a Celery task, a console
-#: script or a library's public API lands below this line and is told so.
+#: suppression. Entrypoint detection recognises route decorators, `__main__` guards, Django URLconf
+#: views and DRF routers, Celery tasks, Django template tags and signal receivers, and the names a
+#: library's top-level package exports. A project whose real entry surface is none of those (a
+#: console script, a worker pool, a Flask-Admin action) lands below this line and is told so.
 MIN_ENTRYPOINT_COVERAGE = 0.20
 
 #: The complete status vocabulary. Nothing outside this tuple is ever reported.
@@ -398,6 +399,17 @@ def _trace_for_pair(
     if traversal.dynamic_reachable:
         reasons.append("dynamic_frontier_reachable")
         return finish("UNKNOWN", (), reasons)
+    # The vulnerable call exists, and the function holding it, or one that leads to it, is
+    # mentioned somewhere the engine did not connect: a callback handed to a worker pool, a method
+    # on an object of unknown type. That is the engine losing the thread, not dead code, and
+    # "we looked and found nothing" would be false. The held-out run of analyser 1.1.0 found five
+    # such negatives. Code nothing mentions at all is still dead, and still NOT_OBSERVED: that is
+    # the case the verdict exists for (sample_data/repos/unreachable_known_call). Like the coverage
+    # rule below, this can only turn NOT_OBSERVED into UNKNOWN.
+    lost = _lost_thread(graph, _sink_callers(graph, resolver, sink_symbols, occurrence))
+    if lost is not None:
+        reasons.append(f"unconnected_sink_caller:{lost}")
+        return finish("UNKNOWN", (), reasons)
     # A negative is only worth as much as the scope that was actually searched. Found by the
     # real-repository evaluation: on django/djangosnippets.org the only entrypoint the detector
     # recognised was a `__main__` guard across 92 files, so "no path from the entrypoint" was
@@ -422,6 +434,53 @@ def _trace_for_pair(
 # --------------------------------------------------------------------------
 # traversal
 # --------------------------------------------------------------------------
+
+#: Edges the engine adds itself. No identifier in the source corresponds to them, so they do not
+#: account for a mention.
+SYNTHETIC_EDGE_RULES = frozenset({"class_construction", "module_import"})
+
+
+def _sink_callers(
+    graph: SourceGraph,
+    resolver: DistributionResolver,
+    sink_symbols: set[str],
+    occurrence: _Occurrence,
+) -> set[str]:
+    """Application symbols holding a call to this advisory's symbol in this occurrence."""
+    return {
+        call.caller_symbol_id
+        for call in graph.external_calls
+        if call.symbol_fqn in sink_symbols and _link_certainty(resolver, call, occurrence) is not None
+    }
+
+
+def _lost_thread(graph: SourceGraph, starts: set[str]) -> str | None:
+    """The first symbol above a sink call that is mentioned more often than it is resolvably called.
+
+    Walks resolved call edges backwards from each sink caller. A function or class whose name is
+    read more times than the engine resolved a call into it is referenced by something the engine
+    could not follow, so whatever it leads to may run. Dunder methods are skipped, because their
+    caller is the interpreter, not a name (`__init__` runs through its class, checked instead).
+    """
+    seen: set[str] = set()
+    queue: deque[str] = deque(sorted(starts))
+    while queue:
+        symbol_id = queue.popleft()
+        if symbol_id in seen:
+            continue
+        seen.add(symbol_id)
+        incoming = graph.callers(symbol_id)
+        symbol = graph.symbols.get(symbol_id)
+        if symbol is not None and symbol.kind in {"function", "method", "class"}:
+            name = symbol.qualname.rpartition(".")[2]
+            accounted = sum(1 for e in incoming if e.resolver_rule not in SYNTHETIC_EDGE_RULES)
+            if not (name.startswith("__") and name.endswith("__")) and (
+                graph.name_mentions.get(name, 0) > accounted
+            ):
+                return symbol_id
+        queue.extend(sorted(e.caller_symbol_id for e in incoming))
+    return None
+
 
 def _entrypoint_coverage(graph: SourceGraph, reached: frozenset[str]) -> float:
     """Share of the application's own callable symbols that the entrypoints actually reach.
@@ -595,7 +654,11 @@ def _build_path(
             from_node=sink_caller,
             to_node=call.symbol_fqn,
             edge_type="calls",
-            certainty="resolved" if link_certainty == "resolved" else "ambiguous",
+            certainty=(
+                "resolved"
+                if link_certainty == "resolved" and call.certainty == "resolved"
+                else "ambiguous"
+            ),
             resolver_rule=call.resolver_rule,
             location=SourceLocation.from_span(call.span),
         )

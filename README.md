@@ -77,14 +77,16 @@ The console proxies `/api/*` to the engine, so you only open the console.
 ### Prove the numbers yourself
 
 ```bash
-python -m pytest backend/tests -q -c backend/pyproject.toml   # 370 passed, 2 skipped
+python -m pytest backend/tests -q -c backend/pyproject.toml   # 558 passed, 2 skipped
 python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
 python scripts/evaluate_reachability.py                        # 10/10, precision and recall 1.00
 python scripts/evaluate_retrieval.py                           # ablation table, G7 currently FAILS
 python scripts/publish_snapshot.py --check                     # published run still reproduces
 ```
 
-The two skips need symlink privileges that Windows does not grant by default; they run in CI.
+The two skips need symlink privileges that Windows does not grant by default; they run on Linux and
+macOS. There is no CI: the GitHub Actions workflows were removed on 7 December 2026, so these
+commands are the gates, and they are run by hand before pushing.
 
 ---
 
@@ -119,8 +121,8 @@ claim is auditability does not get to publish only its wins.
 | Hostile input | SBOM upload caps size, content type, archive magic bytes, nesting depth, component count and every embedded path, before the parser runs |
 | Prompt injection | Advisory text, component names, licence strings and VEX justifications are data, never instructions. Injection fixtures prove the agent cannot gain tools, fabricate IDs or move a number |
 | Scope control | No route or MCP tool accepts a path, URL or shell argument. The one caller-supplied path (source excerpts) is resolved inside a bound snapshot or rejected |
-| Supply chain | `pip-audit`, `npm audit`, `bandit`, `semgrep` and `trivy` in CI, pinned. Ariadne publishes a CycloneDX SBOM of itself |
-| CI gates | `lint`, `typecheck`, `backend-tests`, `eval-gates`, `frontend`, `sbom`, plus a separate `security-gate` job so its failure is unambiguous |
+| Supply chain | `pip-audit`, `npm audit`, `bandit` (`bandit.yaml`), `semgrep` (`.semgrep.yml`) and `trivy`, run by hand. Until 7 December 2026 a CI job also built and analysed a CycloneDX SBOM of Ariadne itself; nothing does now |
+| Gates | No CI. `ruff check .`, the backend suite (which includes the security gate) and `scripts/self_evaluation.py`, run locally before pushing |
 
 ---
 
