@@ -18,7 +18,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .languages import SourceSpan
 
-ANALYZER_VERSION = "ariadne-ast-reachability/1.1.0"
+ANALYZER_VERSION = "ariadne-ast-reachability/1.2.0"
 
 ReachabilityStatus = Literal["REACHABLE", "POTENTIALLY_REACHABLE", "NOT_OBSERVED", "UNKNOWN"]
 EdgeType = Literal["calls", "symbol_affected_by"]

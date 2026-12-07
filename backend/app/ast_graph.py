@@ -110,11 +110,17 @@ class SourceGraph:
     diagnostics: tuple[Diagnostic, ...]
     stats: ScanStats
     dynamic_frontier: frozenset[str]
+    #: Identifier reads summed over every parsed file. See ParsedModule.mentions.
+    name_mentions: Mapping[str, int] = field(default_factory=dict)
     _callees: Mapping[str, tuple[CallEdge, ...]] = field(repr=False, default_factory=dict)
     _external: Mapping[str, tuple[ExternalCall, ...]] = field(repr=False, default_factory=dict)
+    _callers: Mapping[str, tuple[CallEdge, ...]] = field(repr=False, default_factory=dict)
 
     def callees(self, symbol_id: str) -> tuple[CallEdge, ...]:
         return self._callees.get(symbol_id, ())
+
+    def callers(self, symbol_id: str) -> tuple[CallEdge, ...]:
+        return self._callers.get(symbol_id, ())
 
     def external_from(self, symbol_id: str) -> tuple[ExternalCall, ...]:
         return self._external.get(symbol_id, ())
@@ -214,8 +220,21 @@ def build_source_graph(
         )
     )
     callees: dict[str, list[CallEdge]] = {}
+    callers: dict[str, list[CallEdge]] = {}
     for edge in call_edges:
         callees.setdefault(edge.caller_symbol_id, []).append(edge)
+        callers.setdefault(edge.callee_symbol_id, []).append(edge)
+    mentions: dict[str, int] = {}
+    for parsed_module in parsed_by_module.values():
+        for name, count in parsed_module.mentions.items():
+            mentions[name] = mentions.get(name, 0) + count
+        # `from .work import worker as job` makes every read of `job` in this file a read of
+        # `worker`. Without this, `pool.map(job, xs)` left `worker` looking unmentioned (dead).
+        for binding in parsed_module.imports:
+            if binding.attr and binding.local_name != binding.attr:
+                aliased = parsed_module.mentions.get(binding.local_name, 0)
+                if aliased:
+                    mentions[binding.attr] = mentions.get(binding.attr, 0) + aliased
     external: dict[str, list[ExternalCall]] = {}
     for call in resolution.external_calls:
         external.setdefault(call.caller_symbol_id, []).append(call)
@@ -240,8 +259,10 @@ def build_source_graph(
             directories_skipped=directories_skipped,
         ),
         dynamic_frontier=resolution.dynamic_frontier,
+        name_mentions=MappingProxyType(dict(sorted(mentions.items()))),
         _callees=MappingProxyType({k: tuple(v) for k, v in sorted(callees.items())}),
         _external=MappingProxyType({k: tuple(v) for k, v in sorted(external.items())}),
+        _callers=MappingProxyType({k: tuple(v) for k, v in sorted(callers.items())}),
     )
 
 
@@ -433,20 +454,19 @@ def _public_methods_by_class(symbols: Mapping[str, SymbolDef]) -> dict[str, list
 def _import_edges(
     parsed: Mapping[str, ParsedModule], symbols: Mapping[str, SymbolDef]
 ) -> tuple[CallEdge, ...]:
-    """An edge from a module's top level to the top level of each module it imports there.
+    """An edge from whatever executes an import to the top level of the module it imports.
 
     `from . import config` runs config.py's top level, so code at module scope in config.py runs
-    whenever the importer does. Only imports at module scope: an import inside a function runs
-    when the function does, and that is not modelled here.
+    whenever the importer does. At module scope the importer is the module's own body; inside a
+    function it is that function, because the import runs when the function does. Imports in a
+    scope that is not a symbol (a lambda, a comprehension) are not modelled.
     """
+    owner = {(s.module, s.own_scope): s.symbol_id for s in symbols.values()}
     edges: dict[tuple[str, str], CallEdge] = {}
     for module, parsed_module in parsed.items():
-        importer = f"{module}:{MODULE_QUALNAME}"
-        if importer not in symbols:
-            continue
-        scope = module or "<root>"
         for binding in parsed_module.imports:
-            if binding.scope != scope or not binding.runtime:
+            importer = owner.get((module, binding.scope))
+            if importer is None or not binding.runtime:
                 continue
             candidates = ([f"{binding.module}.{binding.attr}"] if binding.attr else []) + [binding.module]
             target = next((c for c in candidates if c in parsed and c != module), None)

@@ -13,6 +13,7 @@ from __future__ import annotations
 
 import ast
 import hashlib
+from collections import Counter
 from dataclasses import dataclass, field
 
 from . import (
@@ -144,6 +145,8 @@ class PythonAdapter:
             },
             imports=tuple(extractor.imports),
             diagnostics=tuple(extractor.diagnostics),
+            mentions=_mentions(tree),
+            constructed=extractor.constructed(),
         )
 
     def extract_symbols(self, parsed: ParsedModule) -> tuple[SymbolDef, ...]:
@@ -154,6 +157,22 @@ class PythonAdapter:
 
     def detect_entrypoints(self, parsed: ParsedModule) -> tuple[EntrypointHint, ...]:
         return _payload(parsed).entrypoints
+
+
+def _mentions(tree: ast.Module) -> dict[str, int]:
+    """Every identifier read in the file: `f` in `f(x)` or `map(f, xs)`, `m` in `obj.m`.
+
+    ponytail: counted by bare name, so an unrelated `x.clean` counts as a mention of a function
+    named `clean`, and so do type annotations. Both over-count, which only ever makes the engine
+    abstain more. Per-binding resolution is the upgrade if that abstains too often.
+    """
+    counts: Counter[str] = Counter()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Name) and isinstance(node.ctx, ast.Load):
+            counts[node.id] += 1
+        elif isinstance(node, ast.Attribute) and isinstance(node.ctx, ast.Load):
+            counts[node.attr] += 1
+    return dict(counts)
 
 
 def _is_type_checking(test: ast.expr) -> bool:
@@ -199,6 +218,8 @@ class _Extractor:
         self._symbols: list[str] = []
         self._quals: list[str] = []
         self._lambda_depth = 0
+        self._bind_counts: Counter[tuple[str, str]] = Counter()
+        self._ctor: dict[tuple[str, str], tuple[str, ...]] = {}
         self._type_checking = 0
         self._all: tuple[str, ...] | None = None
 
@@ -220,6 +241,7 @@ class _Extractor:
         self._scopes.append(scope_id)
 
     def _bind(self, name: str, kind: BindingKind, node: ast.AST) -> None:
+        self._bind_counts[(self._scopes[-1], name)] += 1
         scope = self.scopes[self._scopes[-1]]
         existing = scope.bindings.get(name)
         if existing is not None and binding_precedence(existing) >= binding_precedence(kind):
@@ -270,6 +292,25 @@ class _Extractor:
         self._symbols.pop()
         self._scopes.pop()
 
+    def _record_constructor(self, node: ast.Assign) -> None:
+        """`md = ArticleMarkdown(article)`: remember which callee a single-target name came from."""
+        if len(node.targets) != 1 or not isinstance(node.targets[0], ast.Name):
+            return
+        if not isinstance(node.value, ast.Call):
+            return
+        dotted, receiver, _ = self._callee(node.value.func)
+        if dotted and receiver in {"name", "attribute"}:
+            self._ctor[(self._scopes[-1], node.targets[0].id)] = dotted
+
+    def constructed(self) -> dict[str, dict[str, tuple[str, ...]]]:
+        """Names bound exactly once, by an assignment from a call. Any second binding of any kind
+        (another assignment, a loop target, a parameter) leaves the name untyped."""
+        out: dict[str, dict[str, tuple[str, ...]]] = {}
+        for (scope, name), dotted in self._ctor.items():
+            if self._bind_counts[(scope, name)] == 1:
+                out.setdefault(scope, {})[name] = dotted
+        return out
+
     def _record_all(self, node: ast.Assign) -> None:
         """Remember a literal `__all__` at module scope. A computed one is left alone."""
         if len(self._scopes) != 1 or not any(
@@ -304,6 +345,7 @@ class _Extractor:
             self._block(node.orelse)
         elif isinstance(node, ast.Assign):
             self._record_all(node)
+            self._record_constructor(node)
             for target in node.targets:
                 self._bind_target(target, "assign")
             self._assign_value(node)
@@ -693,6 +735,11 @@ class _Extractor:
                 self._expr(arg)
             for keyword in node.keywords:
                 self._expr(keyword.value)
+            return
+        if isinstance(node, ast.NamedExpr):
+            # `(md := Plain())` rebinds md like an assignment does, so it must count as a binding.
+            self._bind_target(node.target, "assign")
+            self._expr(node.value)
             return
         if isinstance(node, ast.Lambda):
             own_scope = f"{self._scopes[-1]}.<lambda>"

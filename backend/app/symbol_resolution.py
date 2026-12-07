@@ -168,6 +168,8 @@ def _resolve_call(
     call: RawCall,
     parsed_by_module: Mapping[str, ParsedModule],
     symbols_by_id: Mapping[str, SymbolDef],
+    *,
+    local_types: bool = True,
 ) -> CallEdge | ExternalCall | UnresolvedCall | None:
     module = call.caller_symbol_id.split(":", 1)[0]
     parsed = parsed_by_module.get(module)
@@ -202,7 +204,43 @@ def _resolve_call(
         if target in symbols_by_id:
             return CallEdge(call.caller_symbol_id, target, "resolved", "local_definition", call.span)
         return UnresolvedCall(call.caller_symbol_id, "unresolved_local_definition", head, call.span)
+    if local_types and kind == "assign" and len(call.dotted) == 2:
+        typed = _resolve_constructed_receiver(call, parsed_by_module, symbols_by_id, scope_id, head)
+        if typed is not None:
+            return typed
     return _resolve_shadowed_call(call, parsed, kind, head)
+
+
+def _resolve_constructed_receiver(
+    call: RawCall,
+    parsed_by_module: Mapping[str, ParsedModule],
+    symbols_by_id: Mapping[str, SymbolDef],
+    scope_id: str,
+    head: str,
+) -> CallEdge | None:
+    """`md = ArticleMarkdown(a); md.convert(t)` -> `ArticleMarkdown.convert`.
+
+    Only when the name is bound once in its scope, by a call that resolves to a class in this
+    repository, and that class defines the method itself. An inherited method is not looked up
+    (base lists are not modelled), and the constructor is resolved without local typing, so
+    `a = b.m(); b = a.n()` cannot recurse.
+    """
+    module = call.caller_symbol_id.split(":", 1)[0]
+    ctor = parsed_by_module[module].constructed.get(scope_id, {}).get(head)
+    if ctor is None:
+        return None
+    probe = replace(call, dotted=ctor, scope=scope_id, receiver_kind="name" if len(ctor) == 1 else "attribute")
+    owner = _resolve_call(probe, parsed_by_module, symbols_by_id, local_types=False)
+    if not isinstance(owner, CallEdge):
+        return None
+    cls = symbols_by_id.get(owner.callee_symbol_id)
+    if cls is None or cls.kind != "class":
+        return None
+    method = f"{owner.callee_symbol_id}.{call.dotted[1]}"
+    target = symbols_by_id.get(method)
+    if target is None or target.kind != "method":
+        return None
+    return CallEdge(call.caller_symbol_id, method, "resolved", "local_constructor_type", call.span)
 
 
 def _resolve_self_call(

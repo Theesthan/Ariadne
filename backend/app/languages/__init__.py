@@ -165,6 +165,12 @@ class ParsedModule:
     scopes: Mapping[str, Scope]
     imports: tuple[ImportBinding, ...]
     diagnostics: tuple[Diagnostic, ...] = ()
+    #: How often each identifier is read in this file, as a name or an attribute. Lets the engine
+    #: tell code nothing mentions (dead) from code mentioned somewhere it could not follow.
+    mentions: Mapping[str, int] = field(default_factory=dict)
+    #: scope id -> local name -> the callee of the one call it was assigned from, for names bound
+    #: exactly once in that scope. The resolver uses it to type `md = C(); md.m()`.
+    constructed: Mapping[str, Mapping[str, tuple[str, ...]]] = field(default_factory=dict)
 
 
 class ParseFailure(Exception):

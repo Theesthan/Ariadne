@@ -628,3 +628,281 @@ def test_a_task_decorator_from_a_non_celery_module_is_not_a_celery_task(tmp_path
     kinds = entry_kinds(tmp_path)
     assert "tasks:build" not in kinds
     assert kinds.get("tasks:nightly") == "celery_task_unverified"
+
+
+# --------------------------------------------------------------------------
+# a vulnerable call the engine lost track of is not dead code
+# --------------------------------------------------------------------------
+
+def test_a_sink_in_a_callback_handed_to_a_worker_pool_abstains(tmp_path: Path) -> None:
+    """`pool.map(worker, items)` never calls `worker` as an expression, so no edge reaches it. The
+    function is mentioned, though, so the engine cannot claim it found nothing."""
+    write(tmp_path, {"job.py": (
+        "from multiprocessing import Pool\n"
+        "from ariadne_fixture_lib import unsafe_eval\n\n"
+        "def worker(item):\n"
+        "    return unsafe_eval(item)\n\n"
+        "def main():\n"
+        "    with Pool() as pool:\n"
+        "        pool.map(worker, [1])\n\n"
+        "if __name__ == '__main__':\n"
+        "    main()\n"
+    )})
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "UNKNOWN"
+    assert "unconnected_sink_caller:job:worker" in trace.unresolved_reasons
+
+
+def test_a_sink_in_a_method_called_on_an_unknown_receiver_abstains(tmp_path: Path) -> None:
+    write(tmp_path, {"app.py": (
+        "from ariadne_fixture_lib import unsafe_eval\n\n"
+        "class Renderer:\n"
+        "    def render(self, text):\n"
+        "        return unsafe_eval(text)\n\n"
+        "def handle(renderer, text):\n"
+        "    return renderer.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    handle(None, 'x')\n"
+    )})
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "UNKNOWN"
+    assert "unconnected_sink_caller:app:Renderer.render" in trace.unresolved_reasons
+
+
+def test_the_lost_link_may_be_several_calls_above_the_sink(tmp_path: Path) -> None:
+    """`_apply` is reached only from `on_change`, by a resolved call. `on_change` is handed to
+    `register`, which the engine cannot follow. The thread is lost one level up."""
+    write(tmp_path, {"hooks.py": (
+        "from ariadne_fixture_lib import unsafe_eval\n\n"
+        "def _apply(value):\n"
+        "    return unsafe_eval(value)\n\n"
+        "def on_change(value):\n"
+        "    return _apply(value)\n\n"
+        "def register(fn):\n"
+        "    return fn\n\n"
+        "if __name__ == '__main__':\n"
+        "    register(on_change)\n"
+    )})
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "UNKNOWN"
+    assert "unconnected_sink_caller:hooks:on_change" in trace.unresolved_reasons
+
+
+def test_a_sink_in_code_nothing_mentions_is_still_not_observed(tmp_path: Path) -> None:
+    """Negative partner, and the reason NOT_OBSERVED exists: a vulnerable call in dead code. Every
+    mention of `_legacy` and `_older` is a call the engine resolved, all from dead code, so
+    nothing can reach them. Recursion included."""
+    write(tmp_path, {"app.py": (
+        "from ariadne_fixture_lib import unsafe_eval\n\n"
+        "def _legacy(raw, depth=0):\n"
+        "    if depth:\n"
+        "        return _legacy(raw, depth - 1)\n"
+        "    return unsafe_eval(raw)\n\n"
+        "def _older(raw):\n"
+        "    return _legacy(raw)\n\n"
+        "def ping():\n"
+        "    return 1\n\n"
+        "if __name__ == '__main__':\n"
+        "    ping()\n"
+    )})
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "NOT_OBSERVED"
+    assert "no_resolved_path_from_entrypoint" in trace.unresolved_reasons
+
+
+# --------------------------------------------------------------------------
+# a local name assigned once from a constructor has that class's type
+# --------------------------------------------------------------------------
+
+RENDERER = (
+    "from ariadne_fixture_lib import unsafe_eval\n\n"
+    "class Renderer:\n"
+    "    def render(self, text):\n"
+    "        return unsafe_eval(text)\n\n"
+    "class Plain:\n"
+    "    def render(self, text):\n"
+    "        return text\n\n"
+)
+
+
+def test_a_method_on_a_freshly_constructed_local_resolves(tmp_path: Path) -> None:
+    """django-wiki/django-wiki: `md = ArticleMarkdown(article)` then `md.convert(text)`, and the
+    vulnerable call is in `convert`. The receiver's class is on the line above."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text):\n"
+        "    md = Renderer()\n"
+        "    return md.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x')\n"
+    )})
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "REACHABLE"
+    assert path_labels(trace) == ["__main__", "article_markdown", "Renderer.render", SINK]
+    assert trace.paths[0].edges[1].resolver_rule == "local_constructor_type"
+
+
+def test_a_name_assigned_twice_has_no_single_type(tmp_path: Path) -> None:
+    """Negative partner. After `md = Plain()` and a conditional `md = Renderer()` the call could
+    be either, so a certain path through `Renderer.render` would overstate it. Ordered so that a
+    resolver keeping the last assignment would make exactly that claim."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text, plain):\n"
+        "    md = Plain()\n"
+        "    if not plain:\n"
+        "        md = Renderer()\n"
+        "    return md.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x', True)\n"
+    )})
+
+    assert verdict(tmp_path).status != "REACHABLE"
+
+
+def test_a_conditional_constructor_has_no_single_type(tmp_path: Path) -> None:
+    """Negative partner. `Renderer() if x else Plain()` is not a call to one class."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text, plain):\n"
+        "    md = Plain() if plain else Renderer()\n"
+        "    return md.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x', True)\n"
+    )})
+
+    assert verdict(tmp_path).status != "REACHABLE"
+
+
+def test_a_name_also_bound_another_way_has_no_single_type(tmp_path: Path) -> None:
+    """Negative partner. A loop target with the same name rebinds it."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text, items):\n"
+        "    md = Renderer()\n"
+        "    for md in items:\n"
+        "        pass\n"
+        "    return md.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x', [])\n"
+    )})
+
+    assert verdict(tmp_path).status != "REACHABLE"
+
+
+def test_a_method_the_class_does_not_define_stays_unresolved(tmp_path: Path) -> None:
+    """Negative partner. Only a method defined on the constructed class itself is claimed; an
+    inherited or dynamic one is not guessed at."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text):\n"
+        "    md = Plain()\n"
+        "    return md.missing(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x')\n"
+    )})
+
+    edges = {(e.caller_symbol_id, e.callee_symbol_id) for e in build_source_graph(tmp_path).call_edges}
+    assert not any(callee.endswith("missing") for _, callee in edges)
+
+
+# --------------------------------------------------------------------------
+# found by the second staff review, before the second held-out run
+# --------------------------------------------------------------------------
+
+def test_a_callback_imported_under_an_alias_still_counts_as_mentioned(tmp_path: Path) -> None:
+    """`from .work import worker as job; pool.map(job, xs)` reads `job`, never `worker`."""
+    write(tmp_path, {
+        "app/__init__.py": "",
+        "app/work.py": (
+            "from ariadne_fixture_lib import unsafe_eval\n\n"
+            "def worker(item):\n"
+            "    return unsafe_eval(item)\n"
+        ),
+        "app/main.py": (
+            "from multiprocessing import Pool\n"
+            "from .work import worker as job\n\n"
+            "def main():\n"
+            "    Pool().map(job, [1])\n\n"
+            "if __name__ == '__main__':\n"
+            "    main()\n"
+        ),
+    })
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "UNKNOWN"
+    assert "unconnected_sink_caller:app.work:worker" in trace.unresolved_reasons
+
+
+def test_an_aliased_call_that_resolves_is_not_a_lost_thread(tmp_path: Path) -> None:
+    """Negative partner. Crediting an alias's reads to the original name must not leave a resolved
+    aliased call looking unaccounted for: dead code reached only that way stays NOT_OBSERVED."""
+    write(tmp_path, {
+        "app/__init__.py": "",
+        "app/work.py": (
+            "from ariadne_fixture_lib import unsafe_eval\n\n"
+            "def worker(item):\n"
+            "    return unsafe_eval(item)\n"
+        ),
+        "app/old.py": (
+            "from .work import worker as job\n\n"
+            "def _unused():\n"
+            "    return job(1)\n"
+        ),
+        "app/main.py": (
+            "def main():\n"
+            "    return 1\n\n"
+            "if __name__ == '__main__':\n"
+            "    main()\n"
+        ),
+    })
+
+    assert verdict(tmp_path).status == "NOT_OBSERVED"
+
+
+def test_an_import_inside_a_function_runs_the_module_when_the_function_runs(
+    tmp_path: Path,
+) -> None:
+    write(tmp_path, {
+        "app/__init__.py": "",
+        "app/cfg.py": (
+            "from ariadne_fixture_lib import unsafe_eval\n\n"
+            "RULES = unsafe_eval('x')\n"
+        ),
+        "app/main.py": (
+            "def main():\n"
+            "    from . import cfg\n"
+            "    return cfg\n\n"
+            "if __name__ == '__main__':\n"
+            "    main()\n"
+        ),
+    })
+
+    trace = verdict(tmp_path)
+
+    assert trace.status == "REACHABLE"
+    assert [n.node_id for n in trace.paths[0].nodes] == [
+        "app.main:__main__", "app.main:main", "app.cfg:<module>", SINK,
+    ]
+
+
+def test_a_walrus_rebinding_leaves_a_local_untyped(tmp_path: Path) -> None:
+    """`md = Renderer()` then `(md := Plain())`: md is Plain when the call runs, so a certain path
+    through `Renderer.render` would be invented."""
+    write(tmp_path, {"app.py": RENDERER + (
+        "def article_markdown(text):\n"
+        "    md = Renderer()\n"
+        "    if (md := Plain()):\n"
+        "        pass\n"
+        "    return md.render(text)\n\n"
+        "if __name__ == '__main__':\n"
+        "    article_markdown('x')\n"
+    )})
+
+    assert verdict(tmp_path).status != "REACHABLE"
