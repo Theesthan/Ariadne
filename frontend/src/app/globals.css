@@ -1,69 +1,57 @@
 @import "tailwindcss";
 
 /*
-  Ariadne console, visual language v2.
+  Ariadne console: the category standard, played straight.
 
-  The subject is a dependency graph: risk is not a property of one package, it travels along edges
-  and pools where several applications share a component. So the interface is built to show
-  structure first and numbers second, and every count that can be drawn is drawn.
+  A dark security-posture console of the kind an AppSec analyst already uses daily, finished to
+  the level of the best in the category. Three colour jobs, kept apart:
 
-  Three colour jobs, kept strictly apart:
-
-  1. SEVERITY is the only thing that carries a warm hue. It is an ordered scale, so it is a
-     single-hue sequential ramp rather than the conventional red/amber/green set. That set cannot
-     be made colourblind-safe: red, orange and amber are neighbours, and an adjacent-pair check on
-     this surface fails every stepping of them (worst normal-vision deltaE 8.4 to 12.1 against a
-     floor of 15). This ramp is monotonic in luminance and every step clears 3:1 on --slab, so it
-     survives both colour-vision deficiency and a greyscale print. Brighter means worse.
-  2. CLEAN is the absence of colour, not green. Nothing to see reads as nothing lit.
-  3. INDIGO means "you can act on this" and never encodes data. If it is indigo, it is a control.
-
-  Measured with the data-viz validator against --slab, not chosen by eye.
+  1. SEVERITY uses the conventional scale (critical red, high orange, medium yellow, low grey).
+     Red, orange and yellow are neighbours for colour-vision deficiency, so a hue never stands
+     alone: every severity mark carries a drawn glyph (diamond, triangle, square, hollow circle)
+     and a word. Shape is the channel that survives greyscale; colour only speeds the scan.
+  2. VIOLET means "you can act on this" and never encodes data.
+  3. Neutrals are the GitHub-dark family the category reads as home; no tinted near-black.
 */
 
 :root {
   color-scheme: dark;
 
-  /* Surfaces. Tinted toward the accent's hue rather than a neutral near-black, so the dark is a
-     decision rather than the default #111. */
-  --ink: #0b0f1a;
-  --slab: #141a26;
-  --slab-2: #1a2130;
-  --rule: #232c3c;
-  --rule-strong: #35415a;
+  --ink: #0d1117; /* page ground */
+  --slab: #161b22; /* panels */
+  --slab-2: #1c2128; /* raised rows, hover */
+  --rule: #30363d;
+  --rule-strong: #3d444d;
 
-  /* Measured against --slab, the surface small text actually sits on, not against --ink.
-     --paper-3 was #6b7689 at 3.80:1, which is below the 4.5:1 floor for normal-size text, and it
-     carries captions and metadata at 11.5px throughout. Raised until it clears: 4.74:1 on --slab
-     and 5.20:1 on --ink. */
-  --paper: #e9edf6;  /* 14.9:1 on --slab */
-  --paper-2: #9aa6bd; /* 7.1:1 */
-  --paper-3: #7b8699; /* 4.7:1 */
+  --paper: #e6edf3; /* 15.6:1 on --slab */
+  --paper-2: #9ea7b3; /* 6.9:1 */
+  --paper-3: #8b949e; /* 5.6:1, the floor for small text */
 
-  /* Interaction only. */
-  --accent: #6366f1;
+  --accent: #6e56cf; /* white text on it: 5.6:1 */
+  --accent-hover: #7d66d9;
   --accent-ink: #ffffff;
-  --accent-soft: #6366f11f;
+  --accent-text: #a99bf0; /* links and selected labels on dark: 7.2:1 on --slab */
+  --accent-soft: #6e56cf29;
 
-  /* Severity ramp: monotonic luminance 0.135 -> 0.414, all >= 3:1 on --slab. */
-  --sev-1: #b14047; /* low */
-  --sev-2: #d05057; /* medium */
-  --sev-3: #ea666c; /* high */
-  --sev-4: #ff8a8e; /* critical */
-  --sev-0: #2a313d; /* clean: unlit */
+  --sev-4: #e5484d; /* critical */
+  --sev-4-text: #f2555a; /* critical as text on panels: 5.1:1 on slab, where sev-4 is 4.4:1 */
+  --kev-fill: #c9292f; /* the solid KEV tag: white on it is 5.5:1, on sev-4 only 3.9:1 */
+  --sev-3: #f76b15; /* high */
+  --sev-2: #ffc53d; /* medium */
+  --sev-1: #8b949e; /* low */
+  --sev-0: #30363d; /* clean: unlit */
 
-  /* Non-severity series, capped at three. Validated all-pairs. */
-  --series-1: #338ced;
-  --series-2: #e76624;
-  --series-3: #00a888;
+  --ok: #3fb950; /* risk removed, engine healthy */
+  --series-1: #4493f8; /* non-severity magnitude */
+  --series-2: #a371f7;
+  --series-3: #3fb950;
 
-  /* Radius carries hierarchy: the page frame is softer than the controls inside it. */
   --r-sm: 6px;
-  --r-md: 10px;
-  --r-lg: 16px;
+  --r-md: 8px;
+  --r-lg: 8px;
 
-  --shell: 248px;
-  --topbar: 60px;
+  --shell: 220px;
+  --topbar: 56px;
 }
 
 @theme inline {
@@ -76,6 +64,8 @@
   --color-paper-2: var(--paper-2);
   --color-paper-3: var(--paper-3);
   --color-accent: var(--accent);
+  --color-accent-text: var(--accent-text);
+  --color-ok: var(--ok);
   --color-sev-0: var(--sev-0);
   --color-sev-1: var(--sev-1);
   --color-sev-2: var(--sev-2);
@@ -85,7 +75,7 @@
   --color-series-2: var(--series-2);
   --color-series-3: var(--series-3);
 
-  --font-display: var(--font-display-face);
+  --font-display: var(--font-sans-face);
   --font-sans: var(--font-sans-face);
   --font-mono: var(--font-mono-face);
 
@@ -123,10 +113,17 @@ body {
 h1,
 h2,
 h3 {
-  font-family: var(--font-display-face), ui-sans-serif, system-ui, sans-serif;
-  font-weight: 620;
-  letter-spacing: -0.021em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   text-wrap: balance;
+}
+
+body {
+  font-feature-settings: "cv11", "ss01";
+}
+
+a {
+  text-underline-offset: 3px;
 }
 
 /* One visible focus treatment everywhere, including inside SVG. */
@@ -137,8 +134,17 @@ h3 {
 }
 
 ::selection {
-  background: var(--accent-soft);
+  background: #6e56cf66;
   color: var(--paper);
+}
+
+input,
+textarea {
+  caret-color: var(--accent-text);
+}
+
+input::placeholder {
+  color: var(--paper-3);
 }
 
 /* Scrollbars, so a dark panel does not get a bright gutter. */
@@ -167,7 +173,6 @@ h3 {
   background: var(--slab);
   border: 1px solid var(--rule);
   border-radius: var(--r-lg);
-  box-shadow: inset 0 1px 0 0 #ffffff0a;
   /* A grid or flex child defaults to min-width:auto, so a long identifier or a wide table inside
      a panel pushes the panel past its track and the whole page scrolls sideways. Panels are
      always laid out by their container, so none of them should ever size to their content. */
@@ -175,7 +180,7 @@ h3 {
 }
 
 .panel-quiet {
-  background: #ffffff04;
+  background: var(--ink);
   border: 1px solid var(--rule);
   border-radius: var(--r-md);
 }

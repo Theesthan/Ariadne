@@ -1,16 +1,22 @@
 import Link from "next/link";
-import { Topbar } from "@/components/shell/Topbar";
+import { PageHeader } from "@/components/shell/PageHeader";
 import { SharedExposure } from "@/components/charts/SharedExposure";
-import { Arc, DepthHistogram, SeverityBar } from "@/components/charts/primitives";
+import { DepthHistogram, SeverityBar } from "@/components/charts/primitives";
 import {
+  Banner,
   Button,
+  Empty,
+  Kpi,
+  LinkTabs,
   Panel,
   PanelHead,
   SeverityMark,
+  Tag,
   severityOf,
   type Severity,
 } from "@/components/ui/primitives";
 import { API_BASE, type Action, type AppRisk, type ContagionTarget, type Finding } from "@/lib/api";
+import { filterApps, parseSort, sortApps, type SortKey } from "@/lib/applications";
 
 export const dynamic = "force-dynamic";
 
@@ -19,14 +25,11 @@ type Summary = {
   dependencies: number;
   findings: number;
   kev: number;
-  critical: number;
-  transitive: number;
-  license_conflicts: number;
-  unmaintained: number;
   exploitable: number;
-  portfolio_risk: number;
   max_depth: number;
 };
+
+type Params = { [key: string]: string | string[] | undefined };
 
 async function load<T>(path: string, fallback: T): Promise<T> {
   try {
@@ -38,16 +41,18 @@ async function load<T>(path: string, fallback: T): Promise<T> {
   }
 }
 
+const first = (v: string | string[] | undefined) => (Array.isArray(v) ? v[0] : v) ?? "";
+const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? one : many}`;
+const listOf = (items: string[]) => new Intl.ListFormat("en", { type: "conjunction" }).format(items);
+
 /**
- * Severity and depth distributions are computed from the findings themselves.
+ * Everything the page draws that is not on `/api/summary` comes from the findings themselves.
  *
- * There is no distribution endpoint, and the counts on `/api/summary` are status counts, not
- * severities: a licence conflict is not a "medium severity". Deriving one from the other would be
- * inventing a number, which is the one thing this product must never do, so the dashboard pays for
- * the real rows instead. Ten parallel reads against a local engine, on a page that is already
- * server-rendered per request.
+ * There is no distribution endpoint, and the summary's counts are status counts, not severities.
+ * Deriving one from the other would be inventing a number, so the page reads the real rows: ten
+ * parallel reads against a local engine, on a page that is already rendered per request.
  */
-async function distributions(apps: AppRisk[]) {
+async function readFindings(apps: AppRisk[]) {
   const perApp = await Promise.all(
     apps.map((a) => load<Finding[]>(`/api/apps/${a.app_id}/findings`, [])),
   );
@@ -55,25 +60,72 @@ async function distributions(apps: AppRisk[]) {
 
   const severity: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, clean: 0 };
   const byDepth = new Map<number, number>();
-
   for (const f of findings) {
     severity[severityOf(f.severity)] += 1;
     if (f.cve_id) byDepth.set(f.depth, (byDepth.get(f.depth) ?? 0) + 1);
   }
+  // Depth is a distance, not a risk, so its bars stay in the neutral series colour.
+  const depthBins = [...byDepth.keys()]
+    .sort((a, b) => a - b)
+    .map((depth) => ({ depth, value: byDepth.get(depth) ?? 0 }));
 
-  const depths = [...byDepth.keys()].sort((a, b) => a - b);
-  const depthBins = depths.map((depth) => ({
-    depth,
-    value: byDepth.get(depth) ?? 0,
-    // Deeper means nobody wrote it down, which is the harder case. The tone is a reading aid, and
-    // the number above each bar is the value.
-    severity: (depth === 0 ? "medium" : depth === 1 ? "high" : "critical") as Severity,
-  }));
+  // What the search box can find for each application: its packages and its advisories.
+  const terms = Object.fromEntries(
+    apps.map((a, i) => [
+      a.app_id,
+      perApp[i].flatMap((f) => (f.cve_id ? [f.library_name, f.cve_id] : [f.library_name])),
+    ]),
+  );
 
-  return { severity, depthBins, counted: findings.length };
+  return { severity, depthBins, counted: findings.length, terms, kev: worstKev(findings) };
 }
 
-export default async function DashboardPage() {
+/** The known-exploited component installed in the most applications, if there is one. */
+function worstKev(findings: Finding[]) {
+  const groups = new Map<string, Finding[]>();
+  for (const f of findings.filter((x) => x.kev)) {
+    const key = `${f.library_name}@${f.version}`;
+    groups.set(key, [...(groups.get(key) ?? []), f]);
+  }
+  const rows = [...groups.values()].sort((a, b) => b.length - a.length)[0];
+  if (!rows) return null;
+  const depths = [...new Set(rows.map((r) => r.depth))].sort((a, b) => a - b);
+  return {
+    library: rows[0].library_name,
+    version: rows[0].version,
+    cves: [...new Set(rows.map((r) => r.cve_id).filter((c): c is string => Boolean(c)))],
+    apps: new Set(rows.map((r) => r.app_id)).size,
+    depth: depths.length === 1 ? `${depths[0]}` : `${depths[0]} to ${depths[depths.length - 1]}`,
+  };
+}
+
+function actionTitle(a: Action) {
+  if (a.to_version) return `${a.kind === "upgrade" ? "Upgrade" : "Refresh"} ${a.library} ${a.from_versions[0]} to ${a.to_version}`;
+  return a.action.split(":")[0];
+}
+
+function tableHref(p: { q: string; sort: SortKey; crit: string }) {
+  const sp = new URLSearchParams();
+  if (p.q) sp.set("q", p.q);
+  if (p.sort !== "risk") sp.set("sort", p.sort);
+  if (p.crit) sp.set("crit", p.crit);
+  const s = sp.toString();
+  return `/dashboard${s ? `?${s}` : ""}#applications`;
+}
+
+const SORT_LABEL: Record<SortKey, string> = {
+  risk: "By risk score",
+  criticality: "By criticality",
+  owner: "By owner",
+};
+const CRITS = ["", "critical", "high", "medium", "low"];
+
+export default async function DashboardPage({ searchParams }: { searchParams: Promise<Params> }) {
+  const params = await searchParams;
+  const q = first(params.q).trim().slice(0, 80);
+  const sort = parseSort(params.sort);
+  const crit = CRITS.includes(first(params.crit)) ? first(params.crit) : "";
+
   const [summary, apps, actions, targets] = await Promise.all([
     load<Summary | null>("/api/summary", null),
     load<AppRisk[]>("/api/apps", []),
@@ -84,10 +136,10 @@ export default async function DashboardPage() {
   if (!summary) {
     return (
       <>
-        <Topbar title="Exposure" />
-        <main className="p-7">
+        <PageHeader title="Exposure" />
+        <main className="px-5 pb-8 lg:px-7">
           <Panel className="p-8">
-            <h2 className="text-[16px]">The engine is not answering</h2>
+            <h2 className="text-[16px] font-semibold">The engine is not answering</h2>
             <p className="mt-2 max-w-[60ch] text-[13.5px] text-paper-2">
               Nothing on this page can be shown without it. Start the analyzer and reload:
               <code className="ident ml-1.5 text-paper">uvicorn app.main:app</code>
@@ -98,237 +150,240 @@ export default async function DashboardPage() {
     );
   }
 
-  const { severity, depthBins, counted } = await distributions(apps);
-  const top = actions[0];
-  const worst = [...apps].sort((a, b) => b.risk_score - a.risk_score);
-
-  const criticalityMix = apps.reduce<Record<Severity, number>>(
-    (acc, a) => {
-      acc[severityOf(a.business_criticality)] += 1;
-      return acc;
-    },
-    { critical: 0, high: 0, medium: 0, low: 0, clean: 0 },
+  const { severity, depthBins, counted, terms, kev } = await readFindings(apps);
+  const nameOf = new Map(apps.map((a) => [a.app_id, a.name]));
+  const tiers = apps.reduce<Record<string, number>>(
+    (acc, a) => ({ ...acc, [a.business_criticality]: (acc[a.business_criticality] ?? 0) + 1 }),
+    {},
   );
-  const criticalApps = worst.filter((a) => a.business_criticality === "critical");
-
-  // Whether every application carries the same component mix is a property of the dataset, and a
-  // reader comparing ten near-identical rows deserves to be told which it is rather than left to
-  // wonder whether the table is broken.
-  const mixes = new Set(
-    apps.map((a) =>
-      [a.counts?.vulnerable, a.counts?.transitive_vuln, a.counts?.license_conflict].join("/"),
-    ),
-  );
-  const uniform = mixes.size === 1 && apps.length > 1;
+  const [top, next] = actions;
+  const rows = sortApps(filterApps(apps, { q, crit, cves: terms }), sort);
+  const filtered = Boolean(q || crit);
 
   return (
     <>
-      <Topbar title="Exposure">
-        <Button href="/contagion" variant="primary">
-          Trace a component
-        </Button>
-      </Topbar>
+      <PageHeader
+        title="Exposure"
+        scope={`${plural(summary.apps, "application")}, ${plural(summary.dependencies, "component")}`}
+      >
+        <Button href="/report">Export report</Button>
+      </PageHeader>
 
-      <main className="space-y-5 p-5 lg:p-7">
-        {/* Hero: shared structure, which no arrangement of counters can show. */}
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <Panel>
-            <PanelHead
-              title="One component, several applications"
-              hint={`${summary.dependencies} components across ${summary.apps} applications, ${summary.max_depth} hops at the deepest`}
-            />
-            <SharedExposure targets={targets} apps={apps} />
-          </Panel>
+      <main className="space-y-4 px-5 pb-10 lg:px-7">
+        {kev ? (
+          <Banner action={<Link href="/remediation" className="text-[13px] font-medium text-accent-text hover:underline">Review fix</Link>}>
+            <b className="ident font-medium">
+              {kev.library} {kev.version}
+            </b>{" "}
+            is known exploited ({kev.cves.join(", ")}). It sits at depth {kev.depth} in{" "}
+            {plural(kev.apps, "application")}.
+          </Banner>
+        ) : null}
 
-          <div className="flex flex-col gap-5">
-            {top ? (
-              <Panel>
-                <PanelHead title="Fix this first" hint="Largest risk removed for one upgrade" />
-                <div className="px-5 pb-5">
-                  <p className="ident text-[14.5px] text-paper">
-                    {top.library} {top.from_versions[0]} to {top.to_version}
-                  </p>
-                  <p className="mt-2 text-[13px] text-paper-2">
-                    Clears {top.cves.length} {top.cves.length === 1 ? "advisory" : "advisories"} in{" "}
-                    {top.apps.length} {top.apps.length === 1 ? "application" : "applications"}.
-                  </p>
-                  <div className="mt-4 flex flex-wrap items-end gap-x-5 gap-y-3">
-                    <div>
-                      <div
-                        className="tabular text-[30px] leading-none font-medium"
-                        style={{ color: "var(--series-3)" }}
-                      >
-                        {Math.round(Math.abs(top.delta_risk))}
-                      </div>
-                      <div className="mt-1 text-[12px] text-paper-3">risk points removed</div>
-                    </div>
-                    <Button href="/remediation" className="ml-auto">
-                      Open the queue
-                    </Button>
-                  </div>
-                </div>
-              </Panel>
-            ) : null}
-
-            <Panel className="flex-1">
-              <PanelHead
-                title="What is actually exploitable"
-                hint={`of ${summary.findings} findings`}
-              />
-              <div className="flex items-start justify-around gap-3 px-5 pb-5">
-                <Arc
-                  value={summary.kev}
-                  total={summary.findings}
-                  label="on the exploited list"
-                  tone="var(--sev-4)"
-                />
-                <Arc
-                  value={summary.exploitable}
-                  total={summary.findings}
-                  label="likely to be attacked"
-                  tone="var(--sev-3)"
-                />
-              </div>
-            </Panel>
-          </div>
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
+          <Kpi
+            id="applications"
+            href="/dashboard?sort=criticality#applications"
+            label="Applications"
+            value={summary.apps}
+            sub={`${tiers.critical ?? 0} critical, ${tiers.high ?? 0} high`}
+          />
+          <Kpi id="components" href="/report" label="Components" value={summary.dependencies} sub="across all applications" />
+          <Kpi
+            id="known-exploited"
+            href="/contagion"
+            label="Known exploited"
+            tag={<Tag kind="kev" />}
+            value={summary.kev}
+            tone="var(--sev-4)"
+            sub="findings on the CISA KEV list"
+          />
+          <Kpi
+            id="likely-exploited"
+            href="/remediation"
+            label="Likely exploited"
+            tag={<Tag kind="epss" />}
+            value={summary.exploitable}
+            tone="var(--sev-3)"
+            sub="findings with EPSS of 8.8% or more"
+          />
         </div>
 
-        <div className="grid items-start gap-5 lg:grid-cols-3">
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.15fr)]">
           <Panel>
-            <PanelHead
-              title="How severe the findings are"
-              hint={`${counted} components assessed`}
-            />
-            <div className="px-5 pb-5">
-              <SeverityBar counts={severity} height={12} />
+            <PanelHead title="Findings by severity" hint={`${counted} components assessed`} />
+            <div className="px-4 pb-4">
+              <SeverityBar counts={severity} height={10} legend="list" />
             </div>
           </Panel>
 
           <Panel>
-            <PanelHead
-              title="How deep they are buried"
-              hint="Hops from the application to the vulnerable package"
-            />
-            <div className="px-5 pb-5">
-              <DepthHistogram bins={depthBins} />
-            </div>
-          </Panel>
-
-          <Panel>
-            <PanelHead
-              title="What the business depends on"
-              hint="Criticality is set by the owning team, not by the scanner"
-            />
-            <div className="px-5 pb-5">
-              <SeverityBar counts={criticalityMix} height={12} />
-              <ul className="mt-4 space-y-1.5">
-                {criticalApps.map((a) => (
-                  <li key={a.app_id} className="flex items-center gap-2.5">
-                    <SeverityMark severity={severityOf(a.business_criticality)} withLabel={false} />
-                    <Link
-                      href={`/apps/${a.app_id}`}
-                      className="truncate text-[13px] text-paper-2 hover:text-[var(--accent)]"
-                    >
-                      {a.name}
-                    </Link>
-                    <span className="ident ml-auto shrink-0 text-[11.5px] text-paper-3">
-                      {a.owner}
+            <PanelHead title="Top shared exposures" hint="One fix clears every application listed" />
+            <ul className="px-4 pb-2">
+              {targets.slice(0, 4).map((t) => (
+                <li key={t.target} className="border-t border-rule first:border-t-0">
+                  <Link
+                    href={`/contagion?target=${encodeURIComponent(t.target)}`}
+                    className="-mx-2 flex items-center gap-3 rounded-[var(--r-sm)] px-2 py-2.5 transition-colors duration-150 hover:bg-slab-2"
+                  >
+                    <span className="min-w-0 flex-1">
+                      <span className="ident block truncate text-[13px] text-paper">{t.target}</span>
+                      <span className="ident block truncate text-[12px] text-paper-3">
+                        {t.cves.length === 1 ? t.cves[0] : plural(t.cves.length, "CVE")}
+                      </span>
                     </span>
-                  </li>
-                ))}
-              </ul>
-            </div>
+                    {t.kev ? <Tag kind="kev" /> : null}
+                    <span className="tabular shrink-0 text-[13px] text-paper-2">{plural(t.apps.length, "app")}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
           </Panel>
+
+          {top ? (
+            <Panel className="flex flex-col lg:col-span-2 xl:col-span-1">
+              <PanelHead title="Fix this first" hint="Largest risk removed by one change" />
+              <div className="flex flex-1 flex-col gap-3.5 px-4 pb-4">
+                <p className="ident text-[16px] leading-snug font-medium text-paper">{actionTitle(top)}</p>
+                <dl className="grid grid-cols-3 gap-3">
+                  {[
+                    [top.clears.length, "findings cleared"],
+                    [Math.round(Math.abs(top.delta_risk)), "risk points"],
+                    [top.apps.length, top.apps.length === 1 ? "application" : "applications"],
+                  ].map(([n, label]) => (
+                    <div key={label}>
+                      <dd className="tabular text-[24px] leading-none font-semibold text-paper">{n}</dd>
+                      <dt className="mt-1 text-[12px] text-paper-3">{label}</dt>
+                    </div>
+                  ))}
+                </dl>
+                <p className="text-[13px] text-paper-2">
+                  Clears {top.cves.length ? listOf(top.cves) : "the finding"} in{" "}
+                  {listOf(top.apps.map((id) => nameOf.get(id) ?? id))}.
+                </p>
+                <div className="mt-auto flex flex-wrap items-center gap-3 pt-1">
+                  <Button href="/remediation" variant="primary">
+                    Open remediation
+                  </Button>
+                  <span className="text-[12px] text-paper-3">Effort: {plural(top.effort, "change")}</span>
+                </div>
+                {next ? (
+                  <p className="border-t border-rule pt-3 text-[12.5px] text-paper-3">
+                    Next: <span className="text-paper-2">{actionTitle(next)}</span>,{" "}
+                    {Math.round(Math.abs(next.delta_risk))} points
+                  </p>
+                ) : null}
+              </div>
+            </Panel>
+          ) : null}
         </div>
 
         <Panel>
-          <PanelHead
-            title="Applications"
-            hint="Ordered by risk, then by how much the business depends on them"
-          />
-          <div className="overflow-x-auto">
-            <table className="w-full min-w-[760px] border-collapse">
-              <thead>
-                <tr className="border-y border-rule text-left text-[12px] text-paper-3">
-                  <th className="px-5 py-2.5 font-normal">Application</th>
-                  <th className="px-3 py-2.5 font-normal">Business criticality</th>
-                  <th className="w-[32%] px-3 py-2.5 font-normal">
-                    Components by state
-                  </th>
-                  <th className="px-3 py-2.5 font-normal">Worst component</th>
-                  <th className="px-5 py-2.5 text-right font-normal">Risk</th>
-                </tr>
-              </thead>
-              <tbody>
-                {worst.map((a) => {
-                  const c = a.counts ?? {};
-                  const states = [
-                    { key: "vulnerable", label: "Vulnerable", n: c.vulnerable ?? 0, tone: "var(--sev-4)" },
-                    { key: "transitive_vuln", label: "Vulnerable and undeclared", n: c.transitive_vuln ?? 0, tone: "var(--sev-3)" },
-                    { key: "license_conflict", label: "Licence conflict", n: c.license_conflict ?? 0, tone: "var(--series-1)" },
-                    { key: "unmaintained", label: "Unmaintained", n: c.unmaintained ?? 0, tone: "var(--series-3)" },
-                    { key: "clean", label: "Clean", n: c.clean ?? 0, tone: "var(--sev-0)" },
-                  ].filter((s) => s.n > 0);
-                  const total = states.reduce((sum, s) => sum + s.n, 0) || 1;
-                  return (
-                    <tr
-                      key={a.app_id}
-                      className="border-b border-rule/70 transition-colors last:border-0 hover:bg-[#ffffff05]"
-                    >
-                      <td className="px-5 py-3">
-                        <Link href={`/apps/${a.app_id}`} className="group block">
-                          <span className="block text-[13.5px] text-paper group-hover:text-[var(--accent)]">
-                            {a.name}
-                          </span>
-                          <span className="ident mt-0.5 block text-[11.5px] text-paper-3">
-                            {a.app_id}, {a.owner}
-                          </span>
-                        </Link>
-                      </td>
-                      <td className="px-3 py-3">
-                        <SeverityMark severity={severityOf(a.business_criticality)} />
-                      </td>
-                      <td className="px-3 py-3">
-                        {/* Component state, not severity: a licence conflict has no CVSS. */}
-                        <span
-                          className="flex h-2 w-full overflow-hidden rounded-full"
-                          style={{ gap: 2 }}
-                          role="img"
-                          aria-label={states.map((s) => `${s.n} ${s.label}`).join(", ")}
-                        >
-                          {states.map((s) => (
-                            <span
-                              key={s.key}
-                              title={`${s.label}: ${s.n}`}
-                              style={{
-                                width: `${(s.n / total) * 100}%`,
-                                background: s.tone,
-                                borderRadius: 999,
-                              }}
-                            />
-                          ))}
-                        </span>
-                      </td>
-                      <td className="ident px-3 py-3 text-[12.5px] text-paper-2">
-                        {a.top_finding ?? "nothing outstanding"}
-                      </td>
-                      <td className="tabular px-5 py-3 text-right text-[15px] text-paper">
-                        {Math.round(a.risk_score)}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+          <div id="applications" className="flex scroll-mt-24 flex-wrap items-center gap-x-4 gap-y-2 px-4 pt-3.5 pb-3">
+            <h2 className="text-[14px] font-semibold text-paper">Applications</h2>
+            <LinkTabs
+              label="Sort applications"
+              tabs={(Object.keys(SORT_LABEL) as SortKey[]).map((key) => ({
+                href: tableHref({ q, sort: key, crit }),
+                label: SORT_LABEL[key],
+                current: key === sort,
+              }))}
+            />
+            <div className="ml-auto">
+              <LinkTabs
+                label="Filter by criticality"
+                tabs={CRITS.map((c) => ({
+                  href: tableHref({ q, sort, crit: c }),
+                  label: c ? c[0].toUpperCase() + c.slice(1) : "All",
+                  current: c === crit,
+                }))}
+              />
+            </div>
           </div>
-          <p className="border-t border-rule px-5 py-3 text-[12px] text-paper-3">
-            Vulnerable, undeclared, licence and unmaintained are component states, not severity
-            grades. Severity is in the chart above.
-            {uniform
-              ? " Every application in this dataset carries the same component mix, so these bars are alike by construction rather than by coincidence."
-              : ""}
-          </p>
+
+          {filtered ? (
+            <p className="flex items-center gap-3 border-t border-rule px-4 py-2 text-[12.5px] text-paper-2">
+              {`${rows.length} of ${plural(apps.length, "application")} match`}
+              {q ? <span className="ident text-paper">&ldquo;{q}&rdquo;</span> : null}
+              {crit ? ` at ${crit} criticality` : null}
+              <Link href="/dashboard#applications" className="ml-auto font-medium text-accent-text hover:underline">
+                Clear
+              </Link>
+            </p>
+          ) : null}
+
+          {rows.length === 0 ? (
+            <Empty
+              title={`No application matches${q ? ` "${q}"` : ""}. Search by application, owner, package or CVE.`}
+              action={<Button href="/dashboard#applications">Show all applications</Button>}
+            />
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full min-w-[980px] border-collapse text-[13px]">
+                <thead>
+                  <tr className="border-y border-rule text-left text-[12px] text-paper-3">
+                    <th className="px-4 py-2 font-medium">Application</th>
+                    <th className="px-3 py-2 font-medium" aria-sort={sort === "criticality" ? "descending" : undefined}>
+                      Criticality
+                    </th>
+                    <th className="px-3 py-2 font-medium" aria-sort={sort === "owner" ? "ascending" : undefined}>
+                      Owner
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium" aria-sort={sort === "risk" ? "descending" : undefined}>
+                      Risk score
+                    </th>
+                    <th className="px-3 py-2 text-right font-medium">Vulnerable</th>
+                    <th className="px-3 py-2 text-right font-medium">Transitive</th>
+                    <th className="px-3 py-2 text-right font-medium">License</th>
+                    <th className="px-3 py-2 text-right font-medium">Unmaintained</th>
+                    <th className="px-4 py-2 font-medium">Top finding</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.map((a) => {
+                    const c = a.counts ?? {};
+                    return (
+                      <tr key={a.app_id} data-app-row={a.app_id} className="border-b border-rule last:border-0 hover:bg-slab-2">
+                        <td className="px-4 py-2.5">
+                          <Link href={`/apps/${a.app_id}`} className="font-medium text-paper hover:text-accent-text">
+                            {a.name}
+                          </Link>
+                          <span className="ident ml-2 text-[12px] text-paper-3">{a.app_id}</span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <SeverityMark severity={severityOf(a.business_criticality)} />
+                        </td>
+                        <td className="px-3 py-2.5 text-paper-2">{a.owner}</td>
+                        <td className="tabular px-3 py-2.5 text-right font-semibold text-paper">{a.risk_score.toFixed(1)}</td>
+                        <td className="tabular px-3 py-2.5 text-right text-paper-2">{c.vulnerable ?? 0}</td>
+                        <td className="tabular px-3 py-2.5 text-right text-paper-2">{c.transitive_vuln ?? 0}</td>
+                        <td className="tabular px-3 py-2.5 text-right text-paper-2">{c.license_conflict ?? 0}</td>
+                        <td className="tabular px-3 py-2.5 text-right text-paper-2">{c.unmaintained ?? 0}</td>
+                        <td className="ident px-4 py-2.5 text-[12.5px] text-paper-2">{a.top_finding ?? "nothing outstanding"}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </Panel>
+
+        <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
+          <Panel>
+            <PanelHead
+              title="Where one fix clears several applications"
+              hint="Components on the left, every application they are installed in on the right"
+            />
+            <SharedExposure targets={targets} apps={apps} />
+          </Panel>
+          <Panel>
+            <PanelHead title="How deep the advisories sit" hint="Advisory findings at each dependency depth" />
+            <div className="px-4 pb-4">
+              <DepthHistogram bins={depthBins} />
+            </div>
+          </Panel>
+        </div>
       </main>
     </>
   );

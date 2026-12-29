@@ -137,8 +137,8 @@ export function SharedExposure({
                     x={LEFT_W - 26}
                     y={y + 16}
                     textAnchor="end"
-                    fontSize="10"
-                    fill="var(--sev-4)"
+                    fontSize="11"
+                    fill="var(--sev-4-text)"
                   >
                     exploited in the wild
                   </text>

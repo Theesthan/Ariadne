@@ -2,38 +2,25 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { NAV, activeSection } from "@/components/shell/nav";
 
-/**
- * Navigation below the sidebar's breakpoint.
- *
- * A horizontal strip rather than a hamburger: there are five destinations, they all fit, and a
- * menu that hides five things hides the product. The current one is marked by a filled pill and a
- * brighter ink, never by colour alone.
- */
-const NAV = [
-  { href: "/dashboard", label: "Exposure" },
-  { href: "/contagion", label: "Blast radius" },
-  { href: "/reachability", label: "Reachability" },
-  { href: "/remediation", label: "Remediation" },
-  { href: "/report", label: "Report" },
-];
-
+/** The sections below the sidebar's breakpoint: a strip, because five destinations fit. */
 export function MobileNav() {
-  const pathname = usePathname() ?? "";
+  const current = activeSection(usePathname() ?? "");
   return (
     <nav
-      aria-label="Console"
-      className="sticky top-[var(--topbar)] z-10 flex gap-1.5 overflow-x-auto border-b border-rule bg-[#0b0f1acc] px-4 py-2 backdrop-blur lg:hidden"
+      aria-label="Sections, compact"
+      className="fixed inset-x-0 top-[var(--topbar)] z-20 flex gap-1 overflow-x-auto [scrollbar-width:none] border-b border-rule bg-ink px-3 py-2 lg:hidden"
     >
       {NAV.map((item) => {
-        const active = pathname.startsWith(item.href);
+        const on = item.href === current;
         return (
           <Link
             key={item.href}
             href={item.href}
-            aria-current={active ? "page" : undefined}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-[13px] transition-colors ${
-              active ? "bg-[#ffffff14] text-paper" : "text-paper-2 hover:bg-[#ffffff08]"
+            aria-current={on ? "page" : undefined}
+            className={`shrink-0 rounded-[var(--r-sm)] px-3 py-1.5 text-[13px] font-medium transition-colors duration-150 ${
+              on ? "bg-[var(--accent-soft)] text-paper" : "text-paper-3 hover:text-paper"
             }`}
           >
             {item.label}
