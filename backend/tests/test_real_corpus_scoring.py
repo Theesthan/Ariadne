@@ -264,3 +264,58 @@ def test_a_large_clean_sample_does_pass() -> None:
 def test_an_empty_sample_is_inconclusive_not_a_failure() -> None:
     s = ev.score([])
     assert ev.verdict(s["precision"], s["precision_ci"], 0.90) == "INCONCLUSIVE"
+
+
+# --------------------------------------------------------------------------
+# the diagnosis section describes the run it is printed in, and nothing else
+# --------------------------------------------------------------------------
+
+def miss(case_id: str, reason: str) -> dict:
+    return row("REACHABLE", "UNKNOWN", case_id=case_id, reasons=[reason], evidence=["a.py:1"],
+               entrypoints=0, entrypoint_kinds="none")
+
+
+def test_the_diagnosis_names_only_cases_from_this_run() -> None:
+    """The first version narrated the held-out baseline in prose (`flack`, `coscup-volunteer`,
+    `bleach_extras-cleaner`, "a Django URLconf ... invisible to it") and printed that prose into
+    every report, including the development corpus's, which contains none of those cases."""
+    rows = [
+        miss("dev-a", "no_entrypoints_detected"),
+        row("NOT_OBSERVED", "NOT_OBSERVED", case_id="dev-b", negative_kind="hard",
+            entrypoints=1, entrypoint_kinds="main_guard", reasons=[]),
+    ]
+
+    text = "\n".join(ev.diagnosis(rows))
+
+    assert "dev-a" in text
+    for stale in ("flack", "coscup", "openwebtext", "bleach_extras", "invisible"):
+        assert stale not in text, stale
+
+
+def test_abstentions_are_grouped_by_the_engines_own_reason() -> None:
+    rows = [
+        miss("dev-a", "entrypoint_coverage_insufficient:0.07"),
+        miss("dev-b", "entrypoint_coverage_insufficient:0.13"),
+        miss("dev-c", "dynamic_frontier_reachable"),
+    ]
+
+    text = "\n".join(ev.diagnosis(rows))
+
+    assert "| `entrypoint_coverage_insufficient` | 2 | `dev-a`, `dev-b` |" in text
+    assert "| `dynamic_frontier_reachable` | 1 | `dev-c` |" in text
+
+
+def test_a_run_without_silent_negatives_says_so() -> None:
+    text = "\n".join(ev.diagnosis([miss("dev-a", "no_entrypoints_detected")]))
+
+    assert "**Asserted a negative, 0 cases.** None." in text
+
+
+def test_a_silent_negative_is_listed_with_its_evidence() -> None:
+    rows = [row("REACHABLE", "NOT_OBSERVED", case_id="dev-s", evidence=["steg.py:63"],
+                entrypoints=1, entrypoint_kinds="main_guard", reasons=["no_resolved_path_from_entrypoint"])]
+
+    text = "\n".join(ev.diagnosis(rows))
+
+    assert "**Asserted a negative, 1 cases.**" in text
+    assert "`dev-s`" in text and "steg.py:63" in text

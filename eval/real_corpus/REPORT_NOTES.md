@@ -46,3 +46,45 @@ Published because `PROTOCOL.md` section 2 requires it.
   since its interval tops out at 0.45 against an 0.85 target. Found while building the development
   corpus, whose own baseline printed "Precision 100% PASS" on a single true positive.
 - **No label was changed** after any run.
+
+## Baseline diagnosis (2026-12-05, reachability analyser 1.0.0)
+
+Kept as history. Until analyser 1.1.0 this was printed by the evaluator as if it described every
+run; it describes the first held-out run only, and the evaluator now computes its diagnosis from
+the rows instead.
+
+The baseline found two failure modes. First, entrypoint detection handled framework route
+decorators and `__main__` guards only, so a Django URLconf, a Celery task, a console script, a
+multiprocessing worker and a library's public API had no root to search from. Second, three
+silent negatives: `flack` calls `bleach.clean` inside `render_markdown`, a method on a model
+reached through `self`; `coscup-volunteer` calls `SandboxedEnvironment()` inside a class
+`__init__`, reached by instantiating the class; `openwebtext` calls `Cleaner()` inside a plain
+function a worker pool invokes. The engine answered NOT_OBSERVED on all three. On precision, the
+baseline's zero false positives rested mostly on trivial negatives, and its strongest negative,
+`bleach_extras-cleaner` (every textual hit for lxml's `Cleaner` is bleach's own class of the same
+name), abstained rather than being answered correctly.
+
+The fix for both modes was developed against `eval/dev_corpus/` only, under
+`eval/SPLIT_PROTOCOL.md`. This corpus was not run while that work was in progress.
+
+## Second run (analyser 1.2.0), disclosed before it was made
+
+This corpus has now been run twice, and that is a weaker position than once. The first run, of
+analyser 1.1.0, showed silent negatives rising from 3 to 5. The user approved a rule aimed at that
+failure and a second run to measure it. The rule was designed from the definition of NOT_OBSERVED
+and the fixture that defines it, not by reading these cases' code, but it was motivated by this
+corpus's result, so the second run is not independent of the first. Read the 1.2.0 numbers as "the
+rule did or did not close the failure this corpus found", not as a fresh accuracy estimate. No
+further run is planned against this corpus; the next fix needs new held-out cases first.
+
+This paragraph was committed to the working tree before the run, and the numbers below it were
+written after.
+
+**Result of the second run.** Silent negatives fell from 5 to 1. Four of the five now abstain, each
+with a reason naming the link the engine lost: `flack.models:Message.render_markdown`,
+`scrapers:raw_scraper`, `module.sender:SenderMailer` and `key:Key.render`. One remains wrong,
+`bleach_extras-clean`, and it was not read to fix it. Recall and precision did not move (TP 10,
+FP 0). One more negative is answered correctly (`nytdiff-eval`, TN 14 to 15) because imports
+inside functions now count toward coverage, and one labeller-unsettled case moved from NOT_OBSERVED
+to UNKNOWN. Coverage fell from 72.5% to 65%, which is the price of abstaining where the engine
+cannot see, paid knowingly.

@@ -6,7 +6,7 @@
  *
  * Rules applied from the data-viz method, so they are not re-litigated per chart:
  *   - the form follows the data's job, and a count that can be drawn is drawn;
- *   - severity is the validated single-hue ramp, monotonic in luminance;
+ *   - severity colour never stands alone: every legend entry carries the drawn shape and the word;
  *   - a 2px surface-coloured gap separates adjacent fills, so segments read as separate marks;
  *   - data-ends are rounded 4px and anchored to the baseline;
  *   - text wears text inks, never the series colour;
@@ -14,7 +14,7 @@
  *   - a single series needs no legend, the heading names it.
  */
 import { useId, useState } from "react";
-import { SEVERITY, SEVERITY_ORDER, type Severity } from "@/components/ui/primitives";
+import { SEVERITY, SEVERITY_ORDER, SeverityGlyph, type Severity } from "@/components/ui/primitives";
 
 export type SeverityCounts = Partial<Record<Severity, number>>;
 
@@ -26,10 +26,13 @@ export function SeverityBar({
   counts,
   height = 10,
   showLegend = true,
+  legend = "inline",
 }: {
   counts: SeverityCounts;
   height?: number;
   showLegend?: boolean;
+  /** "list" is one ruled row per level with the count right-aligned, for a panel of its own. */
+  legend?: "inline" | "list";
 }) {
   const order = [...SEVERITY_ORDER].reverse() as Severity[];
   const entries = order.map((s) => [s, counts[s] ?? 0] as const).filter(([, n]) => n > 0);
@@ -59,13 +62,21 @@ export function SeverityBar({
           />
         ))}
       </div>
-      {showLegend ? (
+      {showLegend && legend === "list" ? (
+        <ul className="mt-4">
+          {entries.map(([s, n]) => (
+            <li key={s} className="flex h-[30px] items-center gap-2 border-t border-rule text-[13px]">
+              <SeverityGlyph severity={s} />
+              <span className="font-medium text-paper">{SEVERITY[s].label}</span>
+              <span className="ident tabular ml-auto text-paper">{n}</span>
+            </li>
+          ))}
+        </ul>
+      ) : showLegend ? (
         <ul className="mt-2.5 flex flex-wrap gap-x-4 gap-y-1">
           {entries.map(([s, n]) => (
             <li key={s} className="flex items-center gap-1.5 text-[12px] text-paper-2">
-              <span aria-hidden style={{ color: SEVERITY[s].token }}>
-                {SEVERITY[s].glyph}
-              </span>
+              <SeverityGlyph severity={s} size={9} />
               <span>{SEVERITY[s].label}</span>
               <span className="tabular text-paper-3">{n}</span>
             </li>
@@ -176,7 +187,7 @@ export function DepthHistogram({
               onBlur={() => setHover(null)}
               title={`${b.value} at depth ${b.depth}`}
             >
-              <span className="tabular text-[11px] text-paper-3" style={{ opacity: on ? 1 : 0.55 }}>
+              <span className={`tabular text-[12px] transition-colors duration-150 ${on ? "text-paper" : "text-paper-3"}`}>
                 {b.value}
               </span>
               <span

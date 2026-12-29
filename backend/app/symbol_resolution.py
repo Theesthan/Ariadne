@@ -16,11 +16,17 @@ from __future__ import annotations
 import builtins
 import re
 from collections.abc import Iterable, Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Literal
 
 from .languages import BindingKind, Diagnostic, ParsedModule, RawCall, SourceSpan, SymbolDef
-from .languages.python import DYNAMIC_IMPORT_SYMBOLS, REFLECTION_NAMES
+from .languages.python import (
+    DJANGO_URLCONF,
+    DYNAMIC_IMPORT_SYMBOLS,
+    ENTRY_REFERENCES,
+    INHERITED_CONSTRUCTION,
+    REFLECTION_NAMES,
+)
 
 BUILTIN_NAMES = frozenset(dir(builtins))
 Certainty = Literal["resolved", "ambiguous"]
@@ -73,6 +79,9 @@ class ResolutionResult:
     diagnostics: tuple[Diagnostic, ...]
     builtin_calls: int
     dynamic_frontier: frozenset[str]
+    #: Entry references (a view a URLconf serves, a name a package exports) that resolved to a
+    #: symbol here. Kept apart from call edges: nothing calls these, a framework or a user does.
+    references: tuple[CallEdge, ...] = ()
 
 
 def resolve_calls(
@@ -82,6 +91,7 @@ def resolve_calls(
 ) -> ResolutionResult:
     """Bind every call site, recording exactly how each one was decided."""
     edges: list[CallEdge] = []
+    references: list[CallEdge] = []
     external: list[ExternalCall] = []
     unresolved: list[UnresolvedCall] = []
     diagnostics: list[Diagnostic] = []
@@ -90,6 +100,28 @@ def resolve_calls(
 
     for call in sorted(calls, key=_call_sort_key):
         outcome = _resolve_call(call, parsed_by_module, symbols_by_id)
+        if call.note in ENTRY_REFERENCES:
+            # A reference that resolves outside this repository (a framework's own view, a
+            # re-exported library name) names no application code. Only an unresolvable one is
+            # worth a diagnostic, and neither is a call site, so neither counts toward coverage.
+            if isinstance(outcome, CallEdge):
+                references.append(replace(outcome, resolver_rule=call.note))
+            elif isinstance(outcome, UnresolvedCall) and call.note == DJANGO_URLCONF:
+                # A package `__init__` exports submodules and constants as often as callables, so
+                # only a route that names nothing resolvable is worth telling a reader about.
+                diagnostics.append(
+                    Diagnostic(
+                        code="unresolved_entry_reference",
+                        path=call.span.path,
+                        message=f"{call.note} names {'.'.join(call.dotted)}, which did not resolve",
+                        span=call.span,
+                    )
+                )
+            continue
+        if call.note == INHERITED_CONSTRUCTION and isinstance(outcome, (CallEdge, ExternalCall)):
+            outcome = replace(outcome, resolver_rule=INHERITED_CONSTRUCTION)
+        if call.deferred and isinstance(outcome, (CallEdge, ExternalCall)):
+            outcome = replace(outcome, certainty="ambiguous")
         if isinstance(outcome, CallEdge):
             edges.append(outcome)
         elif isinstance(outcome, ExternalCall):
@@ -118,6 +150,7 @@ def resolve_calls(
         diagnostics=tuple(diagnostics),
         builtin_calls=builtin_calls,
         dynamic_frontier=frozenset(frontier),
+        references=tuple(references),
     )
 
 
@@ -135,6 +168,8 @@ def _resolve_call(
     call: RawCall,
     parsed_by_module: Mapping[str, ParsedModule],
     symbols_by_id: Mapping[str, SymbolDef],
+    *,
+    local_types: bool = True,
 ) -> CallEdge | ExternalCall | UnresolvedCall | None:
     module = call.caller_symbol_id.split(":", 1)[0]
     parsed = parsed_by_module.get(module)
@@ -169,7 +204,43 @@ def _resolve_call(
         if target in symbols_by_id:
             return CallEdge(call.caller_symbol_id, target, "resolved", "local_definition", call.span)
         return UnresolvedCall(call.caller_symbol_id, "unresolved_local_definition", head, call.span)
+    if local_types and kind == "assign" and len(call.dotted) == 2:
+        typed = _resolve_constructed_receiver(call, parsed_by_module, symbols_by_id, scope_id, head)
+        if typed is not None:
+            return typed
     return _resolve_shadowed_call(call, parsed, kind, head)
+
+
+def _resolve_constructed_receiver(
+    call: RawCall,
+    parsed_by_module: Mapping[str, ParsedModule],
+    symbols_by_id: Mapping[str, SymbolDef],
+    scope_id: str,
+    head: str,
+) -> CallEdge | None:
+    """`md = ArticleMarkdown(a); md.convert(t)` -> `ArticleMarkdown.convert`.
+
+    Only when the name is bound once in its scope, by a call that resolves to a class in this
+    repository, and that class defines the method itself. An inherited method is not looked up
+    (base lists are not modelled), and the constructor is resolved without local typing, so
+    `a = b.m(); b = a.n()` cannot recurse.
+    """
+    module = call.caller_symbol_id.split(":", 1)[0]
+    ctor = parsed_by_module[module].constructed.get(scope_id, {}).get(head)
+    if ctor is None:
+        return None
+    probe = replace(call, dotted=ctor, scope=scope_id, receiver_kind="name" if len(ctor) == 1 else "attribute")
+    owner = _resolve_call(probe, parsed_by_module, symbols_by_id, local_types=False)
+    if not isinstance(owner, CallEdge):
+        return None
+    cls = symbols_by_id.get(owner.callee_symbol_id)
+    if cls is None or cls.kind != "class":
+        return None
+    method = f"{owner.callee_symbol_id}.{call.dotted[1]}"
+    target = symbols_by_id.get(method)
+    if target is None or target.kind != "method":
+        return None
+    return CallEdge(call.caller_symbol_id, method, "resolved", "local_constructor_type", call.span)
 
 
 def _resolve_self_call(
@@ -211,11 +282,14 @@ def _resolve_import_call(
             return UnresolvedCall(
                 call.caller_symbol_id, "module_object_called", binding.module, call.span
             )
-        target = f"{binding.module}:{'.'.join(tail)}"
-        if target in symbols_by_id:
+        target = _internal_target(binding.module, tail, symbols_by_id)
+        if target is not None:
             return CallEdge(call.caller_symbol_id, target, "resolved", rule, call.span)
         return UnresolvedCall(
-            call.caller_symbol_id, "unresolved_internal_attribute", target, call.span
+            call.caller_symbol_id,
+            "unresolved_internal_attribute",
+            f"{binding.module}:{'.'.join(tail)}",
+            call.span,
         )
 
     if not tail:
@@ -243,6 +317,23 @@ def _resolve_shadowed_call(
         reason = "shadowed_parameter" if kind == "param" else "shadowed_assignment"
         return UnresolvedCall(call.caller_symbol_id, reason, head, call.span)
     return UnresolvedCall(call.caller_symbol_id, "opaque_callee", f"{kind}:{head}", call.span)
+
+
+def _internal_target(
+    module: str, tail: Sequence[str], symbols_by_id: Mapping[str, SymbolDef]
+) -> str | None:
+    """Find which prefix of `tail` is a submodule: `from . import views; views.render()`.
+
+    Tries the attribute on the module itself first, then on each deeper submodule, and returns
+    the first that names a symbol. Python resolves it the same way: a submodule imported into a
+    package is an attribute of it.
+    """
+    for split in range(len(tail)):
+        owner = ".".join([module, *tail[:split]])
+        candidate = f"{owner}:{'.'.join(tail[split:])}"
+        if candidate in symbols_by_id:
+            return candidate
+    return None
 
 
 def _is_internal(module: str, symbols_by_id: Mapping[str, SymbolDef]) -> bool:

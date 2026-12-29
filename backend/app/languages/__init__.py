@@ -93,6 +93,8 @@ class ImportBinding:
     span: SourceSpan
     scope: str
     level: int = 0
+    #: False under `if TYPE_CHECKING:`, which is never true at run time.
+    runtime: bool = True
 
 
 @dataclass(frozen=True, slots=True)
@@ -128,6 +130,8 @@ class RawCall:
     scope: str
     receiver_kind: ReceiverKind
     note: str = ""
+    #: Inside a lambda body: it runs when the lambda is called, which nothing here tracks.
+    deferred: bool = False
 
 
 @dataclass(frozen=True, slots=True)
@@ -161,6 +165,12 @@ class ParsedModule:
     scopes: Mapping[str, Scope]
     imports: tuple[ImportBinding, ...]
     diagnostics: tuple[Diagnostic, ...] = ()
+    #: How often each identifier is read in this file, as a name or an attribute. Lets the engine
+    #: tell code nothing mentions (dead) from code mentioned somewhere it could not follow.
+    mentions: Mapping[str, int] = field(default_factory=dict)
+    #: scope id -> local name -> the callee of the one call it was assigned from, for names bound
+    #: exactly once in that scope. The resolver uses it to type `md = C(); md.m()`.
+    constructed: Mapping[str, Mapping[str, tuple[str, ...]]] = field(default_factory=dict)
 
 
 class ParseFailure(Exception):

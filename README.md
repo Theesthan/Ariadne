@@ -3,7 +3,7 @@
 **Evidence-grounded software supply-chain security intelligence.**
 Follow the thread from a buried CVE to every exposed application, with the evidence attached.
 
-> 370 tests · 6/6 evaluation gates · 10/10 reachability fixtures · conservative VEX policy with
+> 561 backend tests · 6/6 evaluation gates · 10/10 reachability fixtures · conservative VEX policy with
 > 20 named suppression invariants · zero API keys · zero running cost
 
 ---
@@ -77,14 +77,28 @@ The console proxies `/api/*` to the engine, so you only open the console.
 ### Prove the numbers yourself
 
 ```bash
-python -m pytest backend/tests -q -c backend/pyproject.toml   # 370 passed, 2 skipped
+python -m pytest backend/tests -q -c backend/pyproject.toml   # 561 passed, 2 skipped
 python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
 python scripts/evaluate_reachability.py                        # 10/10, precision and recall 1.00
 python scripts/evaluate_retrieval.py                           # ablation table, G7 currently FAILS
 python scripts/publish_snapshot.py --check                     # published run still reproduces
 ```
 
-The two skips need symlink privileges that Windows does not grant by default; they run in CI.
+The console has its own checks, run with the dev server up (`npm run dev` in `frontend/`):
+
+```bash
+cd frontend
+node --test src/lib/applications.test.mjs                        # sort and filter logic
+UI_BASE=http://localhost:3000 node --test tests/ui.test.mjs      # every route's contract
+```
+
+The second reads the server-rendered HTML of every route and checks what the design contract
+promises: the shell, the KPI links, the KEV banner, URL-driven sort and search, no unicode glyphs
+standing in for icons, and no em dashes in copy. Node's own test runner, so no new dependency.
+
+The two skips need symlink privileges that Windows does not grant by default; they run on Linux and
+macOS. There is no CI: the GitHub Actions workflows were removed on 7 December 2026, so these
+commands are the gates, and they are run by hand before pushing.
 
 ---
 
@@ -119,8 +133,8 @@ claim is auditability does not get to publish only its wins.
 | Hostile input | SBOM upload caps size, content type, archive magic bytes, nesting depth, component count and every embedded path, before the parser runs |
 | Prompt injection | Advisory text, component names, licence strings and VEX justifications are data, never instructions. Injection fixtures prove the agent cannot gain tools, fabricate IDs or move a number |
 | Scope control | No route or MCP tool accepts a path, URL or shell argument. The one caller-supplied path (source excerpts) is resolved inside a bound snapshot or rejected |
-| Supply chain | `pip-audit`, `npm audit`, `bandit`, `semgrep` and `trivy` in CI, pinned. Ariadne publishes a CycloneDX SBOM of itself |
-| CI gates | `lint`, `typecheck`, `backend-tests`, `eval-gates`, `frontend`, `sbom`, plus a separate `security-gate` job so its failure is unambiguous |
+| Supply chain | `pip-audit`, `npm audit`, `bandit` (`bandit.yaml`), `semgrep` (`.semgrep.yml`) and `trivy`, run by hand. Until 7 December 2026 a CI job also built and analysed a CycloneDX SBOM of Ariadne itself; nothing does now |
+| Gates | No CI. `ruff check .`, the backend suite (which includes the security gate) and `scripts/self_evaluation.py`, run locally before pushing |
 
 ---
 
@@ -155,6 +169,34 @@ the exact integrity risk the threat model names.
 A published run is identified by a SHA-256 over its full input manifest (dataset digests, feed
 digests, config, analyzer version, runtime), so two runs with the same ID are the same run by
 construction, and published runs are never rewritten.
+
+---
+
+## How the interface was designed
+
+The console and landing page were designed with [Impeccable](https://github.com/pbakaus/impeccable),
+an agent skill for design work. In short, it works in four steps:
+
+1. **Context.** `impeccable init` interviews the project and writes [`PRODUCT.md`](PRODUCT.md): who
+   the users are, what each page is for, and what the brand commits to.
+2. **Direction.** Each surface gets a mode (the console is *operate*: a bank AppSec analyst finishing
+   a task; the landing is *persuade*: a judge deciding whether to look closer). Impeccable then
+   proposes several visual worlds as sketches. The user picked the category standard, a dark
+   security console played straight at the craft level of Wiz, Snyk and Linear. The decision is
+   written down as a contract in `.impeccable/surfaces/` (thesis, palette, type, first viewport,
+   finish), so later edits are checked against it rather than against taste.
+3. **Craft floor.** Before any edit the agent reads a list of bans and minimums: no labels above
+   headings, no one-sided accent bars, no unicode characters standing in for icons, no invented
+   data, contrast of at least 4.5:1, every state (hover, focus, loading, empty, error) designed.
+4. **Review.** The build is screenshotted at the sizes it ships at, run through Impeccable's
+   detector, and checked by a separate reviewer agent against the contract. The finished system is
+   recorded in `DESIGN.md`.
+
+What came from that here: severity is always a drawn shape and a word (critical diamond, high
+triangle, medium square, low ring), never colour alone; every headline figure is a link to the rows
+that prove it; sort, filter and search live in the URL; one motion moment, the guided walk through a
+component's blast radius. Impeccable's per-edit hook is deliberately not installed, so no edit
+waits on a design scan.
 
 ---
 
