@@ -341,6 +341,15 @@ def app_findings(app_id: str, risky_only: bool = True) -> list[Finding]:
     return sorted(items, key=engine.scoring.finding_order, reverse=True)
 
 
+@app.get("/api/findings", response_model=list[Finding])
+def all_findings(risky_only: bool = True) -> list[Finding]:
+    """Every application's findings in one read, so the overview never loops per app."""
+    # ponytail: unpaginated, like the per-app route; page it if a portfolio outgrows one response.
+    run = current()
+    items = run.risky() if risky_only else run.findings
+    return sorted(items, key=engine.scoring.finding_order, reverse=True)
+
+
 @app.get("/api/findings/{dep_id}/narrative")
 def finding_narrative(dep_id: str, llm: bool = True) -> dict:
     """Grounded narrative for one finding. Never a graded number: the model may only phrase facts.

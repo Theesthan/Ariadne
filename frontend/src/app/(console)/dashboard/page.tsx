@@ -49,20 +49,21 @@ const listOf = (items: string[]) => new Intl.ListFormat("en", { type: "conjuncti
  * Everything the page draws that is not on `/api/summary` comes from the findings themselves.
  *
  * There is no distribution endpoint, and the summary's counts are status counts, not severities.
- * Deriving one from the other would be inventing a number, so the page reads the real rows: ten
- * parallel reads against a local engine, on a page that is already rendered per request.
+ * Deriving one from the other would be inventing a number, so the page reads the real rows, every
+ * application's in one request.
  */
 async function readFindings(apps: AppRisk[]) {
-  const perApp = await Promise.all(
-    apps.map((a) => load<Finding[]>(`/api/apps/${a.app_id}/findings`, [])),
-  );
-  const findings = perApp.flat();
+  const findings = await load<Finding[]>("/api/findings", []);
 
   const severity: Record<Severity, number> = { critical: 0, high: 0, medium: 0, low: 0, clean: 0 };
   const byDepth = new Map<number, number>();
+  const byApp = new Map<string, string[]>();
   for (const f of findings) {
     severity[severityOf(f.severity)] += 1;
     if (f.cve_id) byDepth.set(f.depth, (byDepth.get(f.depth) ?? 0) + 1);
+    const own = byApp.get(f.app_id) ?? [];
+    byApp.set(f.app_id, own);
+    own.push(f.library_name, ...(f.cve_id ? [f.cve_id] : []));
   }
   // Depth is a distance, not a risk, so its bars stay in the neutral series colour.
   const depthBins = [...byDepth.keys()]
@@ -70,12 +71,7 @@ async function readFindings(apps: AppRisk[]) {
     .map((depth) => ({ depth, value: byDepth.get(depth) ?? 0 }));
 
   // What the search box can find for each application: its packages and its advisories.
-  const terms = Object.fromEntries(
-    apps.map((a, i) => [
-      a.app_id,
-      perApp[i].flatMap((f) => (f.cve_id ? [f.library_name, f.cve_id] : [f.library_name])),
-    ]),
-  );
+  const terms = Object.fromEntries(apps.map((a) => [a.app_id, byApp.get(a.app_id) ?? []]));
 
   return { severity, depthBins, counted: findings.length, terms, kev: worstKev(findings) };
 }
