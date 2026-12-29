@@ -3,7 +3,7 @@
 **Evidence-grounded software supply-chain security intelligence.**
 Follow the thread from a buried CVE to every exposed application, with the evidence attached.
 
-> 561 backend tests · 6/6 evaluation gates · 10/10 reachability fixtures · conservative VEX policy with
+> 564 backend tests · 6/6 evaluation gates · 10/10 reachability fixtures · conservative VEX policy with
 > 20 named suppression invariants · zero API keys · zero running cost
 
 ---
@@ -77,7 +77,7 @@ The console proxies `/api/*` to the engine, so you only open the console.
 ### Prove the numbers yourself
 
 ```bash
-python -m pytest backend/tests -q -c backend/pyproject.toml   # 561 passed, 2 skipped
+python -m pytest backend/tests -q -c backend/pyproject.toml   # 564 passed, 2 skipped
 python scripts/self_evaluation.py sample_data outputs/predictions.csv   # 6/6 PASS, exit 0
 python scripts/evaluate_reachability.py                        # 10/10, precision and recall 1.00
 python scripts/evaluate_retrieval.py                           # ablation table, G7 currently FAILS
@@ -88,7 +88,7 @@ The console has its own checks, run with the dev server up (`npm run dev` in `fr
 
 ```bash
 cd frontend
-node --test src/lib/applications.test.mjs                        # sort and filter logic
+node --test src/lib/applications.test.mjs tests/dashboard-fetch.test.mjs   # sort, filter, one findings read
 UI_BASE=http://localhost:3000 node --test tests/ui.test.mjs      # every route's contract
 ```
 
