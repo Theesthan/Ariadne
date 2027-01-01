@@ -1,7 +1,9 @@
 import Link from "next/link";
-import { ThreadTrace, type Thread } from "@/components/landing/ThreadTrace";
+import { Detonation, type Blast } from "@/components/landing/Detonation";
+import { LandingMotion } from "@/components/landing/LandingMotion";
+import { Pipeline, type PipelineData } from "@/components/landing/Pipeline";
 import { Button } from "@/components/ui/primitives";
-import { API_BASE, type AppRisk, type Contagion, type Health } from "@/lib/api";
+import { API_BASE, type Action, type AppRisk, type Contagion, type Health } from "@/lib/api";
 
 export const dynamic = "force-dynamic";
 
@@ -26,52 +28,72 @@ async function load<T>(path: string): Promise<T | null> {
   }
 }
 
-/** The first real path the engine has for the demo target, with application names attached. */
-function threadOf(c: Contagion | null, apps: AppRisk[] | null): Thread | null {
-  const finding = c?.findings.find((f) => f.paths.length > 0);
-  const path = finding?.paths[0];
-  if (!c || !finding || !path) return null;
+const split = (label: string) => {
+  const at = label.lastIndexOf("@");
+  return at > 0 ? { name: label.slice(0, at), version: label.slice(at + 1) } : { name: label, version: "" };
+};
+
+/** Every real path the engine resolved to the demo target, one per exposed application. */
+function blastOf(c: Contagion | null, apps: AppRisk[] | null): Blast | null {
+  const first = c?.findings.find((f) => f.paths.length > 0);
+  if (!c || !first) return null;
   const nameOf = new Map((apps ?? []).map((a) => [a.app_id, a.name]));
+  const seen = new Set<string>();
+  const chains = c.findings
+    .flatMap((f) => f.paths)
+    .filter((p) => (seen.has(p.app_id) ? false : (seen.add(p.app_id), true)))
+    .map((p) => ({
+      app: { id: p.app_id, name: nameOf.get(p.app_id) ?? p.app_id },
+      hops: p.labels.slice(0, -1).map(split),
+    }));
   return {
-    target: c.target,
-    app: { id: path.app_id, name: nameOf.get(path.app_id) ?? path.app_id },
-    labels: path.labels,
-    cve: finding.cve_id,
-    cvss: finding.cvss,
-    epss: finding.epss,
-    kev: finding.kev,
-    reach: c.apps.map((id) => nameOf.get(id) ?? id),
+    target: first.library_name,
+    version: first.version,
+    cve: first.cve_id,
+    cvss: first.cvss,
+    epss: first.epss,
+    kev: first.kev,
+    chains,
   };
 }
 
-const STEPS = [
-  {
-    title: "Ingest the SBOM",
-    body: "Read CycloneDX or SPDX bills of materials and normalise every component to a package URL.",
-  },
-  {
-    title: "Resolve the dependency graph",
-    body: "Build the full graph, so every package a declared dependency pulled in has a known path back to the application.",
-  },
-  {
-    title: "Match advisories",
-    body: "Match each component and version to advisories deterministically, then weigh them with EPSS, the CISA KEV catalogue and VEX, all from offline snapshots.",
-  },
-  {
-    title: "Score and plan fixes",
-    body: "Score every application from those signals and order the upgrades by the risk each one removes.",
-  },
-];
+/** What each pipeline step did to the demo target, read from the same run. */
+function pipelineOf(c: Contagion | null, apps: AppRisk[] | null, actions: Action[] | null): PipelineData | null {
+  const f = c?.findings.find((x) => x.paths.length > 0);
+  const path = f?.paths[0];
+  if (!f || !path) return null;
+  const app = (apps ?? []).find((a) => a.app_id === path.app_id);
+  const fix = (actions ?? []).find((a) => a.library === f.library_name && a.to_version);
+  return {
+    purl: f.purl,
+    target: f.library_name,
+    version: f.version,
+    app: { name: app?.name ?? path.app_id, score: app?.risk_score ?? null },
+    hops: path.labels.slice(0, -1).map(split),
+    cve: f.cve_id,
+    cvss: f.cvss,
+    epss: f.epss,
+    kev: f.kev,
+    fix: fix
+      ? { library: fix.library, from: fix.from_versions[0], to: fix.to_version ?? "", apps: fix.apps.length, findings: fix.clears.length }
+      : null,
+  };
+}
+
+const navLink =
+  "relative text-paper-2 transition-colors duration-200 hover:text-paper after:absolute after:inset-x-0 after:-bottom-1 after:h-px after:origin-left after:scale-x-0 after:bg-current after:transition-transform after:duration-200 hover:after:scale-x-100";
 
 export default async function LandingPage() {
-  const [summary, health, contagion, apps] = await Promise.all([
+  const [summary, health, contagion, apps, actions] = await Promise.all([
     load<Summary>("/api/summary"),
     load<Health>("/api/health"),
     load<Contagion>(`/api/contagion/${DEMO_TARGET}`),
     load<AppRisk[]>("/api/apps"),
+    load<Action[]>("/api/remediation?limit=5"),
   ]);
   const synthetic = (health?.data ?? "").includes("sample");
-  const thread = threadOf(contagion, apps);
+  const blast = blastOf(contagion, apps);
+  const steps = pipelineOf(contagion, apps, actions);
 
   const figures: [string, number][] = summary
     ? [
@@ -86,46 +108,39 @@ export default async function LandingPage() {
     <div className="min-h-full">
       <header className="border-b border-rule">
         <nav aria-label="Main" className="mx-auto flex h-[var(--topbar)] w-full max-w-[1180px] items-center gap-6 px-6">
-          <Link href="/" className="flex items-center gap-2.5">
-            <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-accent" aria-hidden>
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--accent-ink)" strokeWidth="2" strokeLinecap="round">
-                <circle cx="6" cy="6" r="2" />
-                <circle cx="18" cy="12" r="2" />
-                <circle cx="8" cy="19" r="2" />
-                <path d="M8 6h4a4 4 0 0 1 4 4M16.5 13.5 10 18" />
-              </svg>
-            </span>
-            <span className="text-[16px] font-bold tracking-[-0.01em] text-paper">Ariadne</span>
+          <Link href="/" className="text-[17px] font-bold tracking-[-0.02em] text-paper">
+            Ariadne
           </Link>
           <div className="ml-auto flex items-center gap-5 text-[13.5px] font-medium">
-            <a href="#how-it-works" className="text-paper-2 transition-colors duration-150 hover:text-paper">
+            <a href="#how-it-works" className={navLink}>
               How it works
             </a>
-            <Link href="/dashboard" className="text-paper-2 transition-colors duration-150 hover:text-paper">
+            <Link href="/dashboard" className={navLink}>
               Console
             </Link>
           </div>
         </nav>
       </header>
 
-      <main>
+      <main data-landing data-armed>
+        <LandingMotion />
         <section className="mx-auto grid w-full max-w-[1180px] items-center gap-12 px-6 pt-14 pb-16 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] lg:pt-20">
           <div>
-            <h1 className="text-[clamp(2.25rem,4.6vw,3.5rem)] leading-[1.06] font-bold tracking-[-0.03em] text-paper">
+            <h1 data-intro data-intro-title className="text-[clamp(2.25rem,4.6vw,3.5rem)] leading-[1.06] font-bold tracking-[-0.03em] text-paper">
               Follow the thread from a buried CVE to every exposed application.
             </h1>
-            <p className="mt-5 max-w-[52ch] text-[16px] leading-relaxed text-paper-2">
+            <p data-intro data-intro-fade className="mt-5 max-w-[52ch] text-[16px] leading-relaxed text-paper-2">
               Ariadne reads your SBOMs, resolves every package your packages pulled in, and draws the
               exact path from each advisory to the applications that ship it.
             </p>
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div data-intro data-intro-fade className="mt-8 flex flex-wrap items-center gap-3">
               <Button href="/dashboard" variant="primary">
                 Open the console
               </Button>
               <Button href={`/contagion?target=${DEMO_TARGET}`}>Detonate a CVE</Button>
             </div>
           </div>
-          <ThreadTrace thread={thread} />
+          <Detonation blast={blast} />
         </section>
 
         <section data-metric-strip aria-labelledby="figures" className="border-y border-rule bg-slab">
@@ -166,17 +181,7 @@ export default async function LandingPage() {
             Four steps, in order. Every figure they produce comes from the deterministic engine; the
             AI layer can explain a finding but never authors a number.
           </p>
-          <ol className="mt-8 grid gap-4 md:grid-cols-2 xl:grid-cols-4">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="panel p-5">
-                <span className="tabular grid h-7 w-7 place-items-center rounded-full border border-rule-strong text-[12.5px] font-semibold text-paper-2">
-                  {i + 1}
-                </span>
-                <h3 className="mt-4 text-[15px] font-semibold text-paper">{s.title}</h3>
-                <p className="mt-1.5 text-[13.5px] leading-relaxed text-paper-2">{s.body}</p>
-              </li>
-            ))}
-          </ol>
+          <Pipeline data={steps} />
           <div className="mt-10 flex flex-wrap items-center gap-4 border-t border-rule pt-8">
             <p className="text-[14.5px] text-paper-2">Open any figure in the console to see the rows behind it.</p>
             <Button href="/dashboard" variant="primary">
