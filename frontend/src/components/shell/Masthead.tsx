@@ -21,16 +21,8 @@ export function Masthead({ health }: { health: Health | null }) {
 
   return (
     <header className="fixed inset-x-0 top-0 z-30 flex h-[var(--topbar)] items-center gap-4 border-b border-rule bg-ink px-4 lg:px-0">
-      <Link href="/" className="flex shrink-0 items-center gap-2.5 lg:w-[var(--shell)] lg:px-5">
-        <span className="grid h-6 w-6 place-items-center rounded-[6px] bg-[var(--accent)]" aria-hidden>
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round">
-            <circle cx="6" cy="6" r="2" />
-            <circle cx="18" cy="12" r="2" />
-            <circle cx="8" cy="19" r="2" />
-            <path d="M8 6h4a4 4 0 0 1 4 4M16.5 13.5 10 18" />
-          </svg>
-        </span>
-        <span className="text-[16px] font-bold tracking-[-0.01em] text-paper">Ariadne</span>
+      <Link href="/" className="shrink-0 text-[17px] font-bold tracking-[-0.02em] text-paper lg:w-[var(--shell)] lg:px-5">
+        Ariadne
       </Link>
 
       <Suspense fallback={<SearchBoxFallback />}>

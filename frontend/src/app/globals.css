@@ -210,41 +210,104 @@ input::placeholder {
 }
 
 /*
-  The landing thread. One sweep, once, on load. Written as CSS keyframes rather than JavaScript so
-  the figure is correct with no client bundle at all, and so the reduced-motion rule above
-  neutralises it without a second code path.
+  The landing's detonation (components/landing/Detonation.tsx). The SVG is rendered in its final
+  state; LandingMotion animates from a starting frame it sets itself. Base layer: the graph in
+  neutral ink. Burn layer: the same edges and nodes in the critical hue, which is risk.
 */
-.thread-sweep {
-  stroke-dashoffset: var(--thread-len);
-  animation: thread-draw 1100ms cubic-bezier(0.22, 0.61, 0.36, 1) 150ms forwards;
+.det-rail text {
+  fill: var(--paper-3);
+  font-size: 11px;
 }
 
-.thread-node,
-.thread-reveal {
-  opacity: 0;
-  animation: thread-in 420ms ease forwards;
+.det-edge {
+  fill: none;
+  stroke: var(--rule-strong);
+  stroke-width: 1.5;
 }
 
-@keyframes thread-draw {
+.det-node {
+  fill: var(--slab);
+  stroke: var(--rule-strong);
+  stroke-width: 1.5;
+}
+
+.det-hop {
+  fill: var(--paper);
+  font-size: 12px;
+}
+
+.det-ver,
+.det-target-ver {
+  fill: var(--paper-2);
+  font-size: 11px;
+}
+
+.det-app-pill {
+  fill: var(--slab-2);
+  stroke: var(--rule-strong);
+}
+
+.det-app {
+  fill: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.det-burn {
+  fill: none;
+  stroke: var(--sev-4);
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.det-lit {
+  fill: none;
+  stroke: var(--sev-4);
+  stroke-width: 2;
+}
+
+.det-flare {
+  fill: color-mix(in srgb, var(--sev-4) 14%, transparent);
+  stroke: var(--sev-4);
+  stroke-width: 1.5;
+}
+
+.det-spark {
+  fill: var(--sev-4-text);
+  stroke: var(--slab);
+  stroke-width: 2;
+}
+
+.det-shock {
+  fill: none;
+  stroke: var(--sev-4);
+  stroke-width: 1.5;
+}
+
+.det-epicenter {
+  fill: var(--sev-4);
+}
+
+.det-target {
+  fill: var(--paper);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+/*
+  The intro hides only when motion is allowed and a script will run to play it. LandingMotion sets
+  each starting frame, then removes data-armed. If the script never arrives, the failsafe brings
+  everything back to its final state, so the page is never left blank.
+*/
+@media (prefers-reduced-motion: no-preference) and (scripting: enabled) {
+  [data-armed] [data-intro] {
+    opacity: 0;
+    animation: armed-failsafe 1ms linear 2.5s forwards;
+  }
+}
+
+@keyframes armed-failsafe {
   to {
-    stroke-dashoffset: 0;
-  }
-}
-
-@keyframes thread-in {
-  to {
-    opacity: 1;
-  }
-}
-
-/* With motion suppressed the animations are instant, so the end state has to be the visible one. */
-@media (prefers-reduced-motion: reduce) {
-  .thread-sweep {
-    stroke-dashoffset: 0;
-  }
-
-  .thread-node,
-  .thread-reveal {
     opacity: 1;
   }
 }
